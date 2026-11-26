@@ -233,6 +233,10 @@ reveals it. What that means for each tab is settled with the user as each game i
   shows them, each row a titled block of stats four to a line (src/components/StatBlocks.tsx, every game's stat table); a support
   table shows every level (C, B, A, S and any half levels) with narrow level columns, the partner's name wrapping, other facts under
   the name; long per-level lists (Engage's bond levels and Bond Rings) stack a block per level.
+- **A stat at its cap shows green, as the games show it, with a small "max" by its number** (user, 2026-11-26), so the cap doesn't
+  rest on colour alone. On a phone it sits under the number, pinned to its right edge, so it never widens a cell four to a line or
+  runs into the next stat; from the `sm` width up it follows the number (`CapMark` and `CAP_ROOM` in src/components/StatBlocks.tsx:
+  every game's stat table, and Fates' planner).
 - **Wording works for every game** ("Lord", not "Corrin", in shared screens).
 
 ## Process

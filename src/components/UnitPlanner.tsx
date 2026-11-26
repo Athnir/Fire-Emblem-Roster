@@ -32,6 +32,7 @@ import type { WorkingSetEntry } from '../state/savedBuildsStore'
 import { useScreenshotContextStore } from '../state/screenshotContextStore'
 import { RouteFilter } from './RouteFilter'
 import { BuildSetManager } from './BuildSetManager'
+import { CAP_ROOM, CapMark } from './StatBlocks'
 import { useFatesVisible } from '../logic/fatesSpoiler'
 
 const STAT_LABELS: Record<string, string> = {
@@ -82,7 +83,8 @@ function StatTable({
   stats: StatBlock
   round?: boolean
   className?: string
-  /** When given, a stat that's reached its cap renders green, same convention the game itself uses —
+  /** When given, a stat that's reached its cap renders green, same convention the game itself uses, with a small "max" beside
+   * it (`CapMark`) —
    * only while it's actually AT the cap, so a promotion raising the cap turns it back to normal
    * until growth catches up to the new ceiling again. */
   capStats?: StatBlock
@@ -97,7 +99,10 @@ function StatTable({
           return (
             <div key={key} className="flex justify-between gap-2">
               <span className="text-neutral-500">{STAT_LABELS[key]}</span>
-              <span className={`font-mono ${capped ? 'text-green-400' : 'text-neutral-100'}`}>{value}</span>
+              <span className={`relative text-right font-mono ${capped ? `text-green-400 ${CAP_ROOM}` : 'text-neutral-100'}`}>
+                {value}
+                {capped && <CapMark />}
+              </span>
             </div>
           )
         })}

@@ -8,7 +8,7 @@ export interface StatBlockRow<K extends string> {
   /** Shown in place of the label: a title with a picker in it (the caps' class). */
   title?: ReactNode
   values: Partial<Record<K, number>>
-  /** A stat at its cap shows green. */
+  /** A stat at its cap shows green, with a small "max" beside it (`CapMark`). */
   caps?: Partial<Record<K, number>>
   suffix?: string
   /** A plus sign on the positive values (a change). */
@@ -18,6 +18,27 @@ export interface StatBlockRow<K extends string> {
   /** A small second line under a stat (a child's Luck range). */
   below?: Partial<Record<K, ReactNode>>
 }
+
+/** The mark beside a stat at its cap (user, 2026-11-26): a small "max", so the cap doesn't rest on the green alone (colour
+ * blindness). On a phone it sits under the number, in the room `CAP_ROOM` leaves there, pinned to the number's right edge so it never
+ * widens a cell four to a line; from the `sm` width up it follows the number, with a space it can drop under at. Either way it never
+ * runs into the next stat. It takes the number's colour. */
+export function CapMark() {
+  return (
+    <>
+      {' '}
+      <span
+        title="At its cap"
+        className="absolute bottom-0 right-0 whitespace-nowrap font-sans text-[10px] font-semibold leading-none opacity-80 sm:static sm:inline"
+      >
+        max
+      </span>
+    </>
+  )
+}
+
+/** The classes a capped stat's number takes: room under it for its `CapMark` on a phone (the number's span is `relative`). */
+export const CAP_ROOM = 'pb-2.5 sm:pb-0'
 
 export function StatBlocks<K extends string>({
   stats,
@@ -42,14 +63,16 @@ export function StatBlocks<K extends string>({
               .map((s) => {
                 const v = row.values[s] as number
                 const cap = row.caps?.[s]
+                const capped = cap !== undefined && v >= cap
                 return (
                   <div key={s} className="flex justify-between gap-1">
                     <span className="text-neutral-500">{labels[s]}</span>
-                    <span className={`text-right tabular-nums ${cap !== undefined && v >= cap ? 'text-emerald-400' : 'text-neutral-100'}`}>
+                    <span className={`relative text-right tabular-nums ${capped ? `text-emerald-400 ${CAP_ROOM}` : 'text-neutral-100'}`}>
                       {row.signed && v > 0 ? '+' : ''}
                       {fmt(v)}
                       {row.suffix ?? ''}
                       {row.after?.[s]}
+                      {capped && <CapMark />}
                       {row.below?.[s] && <span className="block text-[10px] leading-tight text-neutral-500">{row.below[s]}</span>}
                     </span>
                   </div>
