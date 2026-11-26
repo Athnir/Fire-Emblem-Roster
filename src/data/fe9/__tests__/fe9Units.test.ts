@@ -84,6 +84,40 @@ describe('Path of Radiance units', () => {
     const ids = new Set(FE9_DATA.chapters.map((c) => c.id))
     for (const unit of FE9_DATA.units) expect(ids.has(unit.joinChapter)).toBe(true)
   })
+
+  it('names only the speakers of the talks that hand a unit over', () => {
+    // Ch.13: Ike's talk (36) recruits Astrid; hers with Gatrie (37) recruits Gatrie, not her.
+    expect(unitByName.get('Astrid')!.join.with).toEqual(['Ike'])
+    // Ch.11: each of Zihark's four talks calls handler 30 (opcode 0x37), which hands him over.
+    expect(unitByName.get('Zihark')!.join.with).toEqual(['Lethe', 'Mordecai'])
+    expect(unitByName.get('Devdan')!.join.with).toEqual(['Mist', 'Rolf', 'Soren', 'Sothe', 'Tormod'])
+  })
+
+  it('says what the scripts make a join wait on', () => {
+    const note = (name: string) => unitByName.get(name)!.join.note
+    // C04's talk 17 sets the flag C10's turn-4 handler needs; C12's end sets Jill's only if she's on the map.
+    expect(note('Marcia')).toBe('Only if Ike talked to her in Ch.3 (she flies off after that talk). She comes back on turn 4, flies to Ike, and their talk recruits her.')
+    expect(note('Jill')).toMatch(/^Only if she's still on the map when Ch\.11 ends/)
+    // C16 handler 23: Lethe or Mordecai, else the Vague Katti for whoever got there and he walks off.
+    expect(note('Stefan')).toMatch(/Lethe or Mordecai is the first.*he gives that unit his Vague Katti and leaves for good\.$/)
+    // C29 ends three ways; only the Black Knight's death sets the flag C30 places Nasir by.
+    expect(note('Nasir')).toMatch(/If the chapter ends another way \(Ike escapes, or turn 5's ally phase comes\), Ena joins instead\.$/)
+    expect(note('Ena')).toMatch(/^Joins if Ch\.27-2 ends without the Black Knight's defeat/)
+    expect(FE9_DATA.choices!.find((c) => c.id === 'fe9-black-knight')!.options.map((o) => o.label)).toEqual([
+      'Defeated: Nasir joins',
+      'Not defeated (Ike escaped, or held out to turn 5): Ena joins',
+    ])
+  })
+
+  it('says when units leave and come back: Gatrie and Shinon after Ch.7, Jill on Hard', () => {
+    const away = (name: string) => unitByName.get(name)!.away ?? []
+    expect(away('Gatrie')).toHaveLength(2)
+    expect(away('Gatrie')[0]).toBe('Leaves at the start of Ch.8, with Shinon, if alive; his items go to the convoy.')
+    expect(away('Gatrie')[1]).toMatch(/^Back in Ch\.13 as a green unit with a Steel Lance and a Vulnerary/)
+    expect(away('Shinon')[1]).toMatch(/^Back in Ch\.18 as a foe, with a Brave Bow he drops: rejoins at the chapter's end only if Rolf/)
+    expect(away('Jill')).toEqual([expect.stringMatching(/^Hard only: .* On Easy and Normal the talk only comes with that support, and she stays\.$/)])
+    expect(FE9_DATA.units.filter((u) => u.away).map((u) => u.name).sort()).toEqual(['Gatrie', 'Jill', 'Shinon'])
+  })
 })
 
 describe('Path of Radiance trial map units', () => {
@@ -96,6 +130,15 @@ describe('Path of Radiance trial map units', () => {
       expect(u.unconfirmed).toBeDefined()
     }
     expect(trial.map((u) => u.join.note?.match(/(\d+) times/)?.[1])).toEqual(['3', '5', '7', '10', '15'])
+    // The clear counts are Serenes Forest's: the groups' names carry the numbers, and nothing found says what they count.
+    for (const u of trial) expect(u.unconfirmed).toMatch(/number of clears is Serenes Forest's/)
+  })
+
+  it('says on its step what opens each trial map (the program: main.dol 0x801e3400, 0x801f5544, 0x801f7880)', () => {
+    const step = FE9_DATA.chapters.find((c) => c.id === 'fe9-trial')!
+    expect(step.title).toBe('Unlocked by clearing the story or by a Game Boy Advance link')
+    expect(step.note).toMatch(/^Trial 1 opens once the story is cleared, on any difficulty; Trial 2 once it's cleared on Normal or Hard; Trial 3 once it's cleared on Hard\./)
+    expect(step.note).toMatch(/Trial 4 opens with a Game Boy Advance link to The Blazing Blade or The Sacred Stones, Trial 5 with a link to The Blazing Blade, and Trial 6 with a link to The Sacred Stones\.$/)
   })
 
   it("matches Serenes Forest's King Daein Ashnard, the one whose stats are only his class's and his own", () => {

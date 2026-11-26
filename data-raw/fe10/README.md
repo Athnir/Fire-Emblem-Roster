@@ -127,6 +127,12 @@ event:
 All 73 match Serenes Forest's recruitment page (tested), except Sothe's turn: Serenes says turn 2, when he only walks
 through a scene and off the map; turn 3 places him.
 
+Conditions the notes give from the scripts (`NOTES`): Volke's talks in Part 4 Ch.5 (C0406's 39, Elincia, and 40, Bastian)
+call handler 38, which with at least 3,000 gold (`BMGetMoney`) takes it (`BMSetMoney`) and hands him over
+(`UnitTransferToForce(UnitGetByPID('PID_VOLKE'), 0)`), and with less plays the NOMONEY talk and sends him off the map
+(`UnitRunAway`, `UnitEscape`); no later chapter brings him. Stefan's tile (C0404 handler 3) is an area event with no turn
+condition that asks `MindGetMe()` who stopped there: Micaiah, or Lethe or Mordecai with the save above; anyone else, nothing.
+
 Who's in your army each chapter: the teams followed through the chapters: openings' moves, then team 5 and whoever joins
 during the chapter (less `UnitNeverSallyByPID`), then the `_ED` moves. A move out of a map side (1-4) is taken from
 wherever the unit is. Whole-army moves outside the TEAM_ functions only stage cutscenes and are skipped. A recruit by

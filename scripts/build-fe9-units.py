@@ -22,15 +22,60 @@ STORY = range(1, 32)
 # Variants of a person that only stand in for them in a scene or one map (PID_IKE_EV1, PID_BOLE_MAP1).
 SCENE_SUFFIXES = ('_EV', '_EV1', '_EV2', '_EV3', '_MAP1', '_MAP9')
 
-# Joins the scripts make on a condition, read from the scripts named here. What isn't traced yet is said
-# under `unconfirmed`, not as fact.
+# Joins the scripts make on a condition, read from the scripts named here, by chapter file ({c4} is Ch.3's label). What isn't
+# traced yet is said under `unconfirmed`, not as fact. Each sentence stands alone: under the spoiler block one naming a chapter
+# or unit still to come is held back.
 CONDITIONS = {
-    # C30's RestoreSallyDisposition and Opening1: bmap30_m02_c (Nasir) if G_漆黒の騎士倒した is set, else
-    # bmap30_m01_c (Ena). C29's handler 12 (the Black Knight defeated) sets the flag and ends the chapter; handler 13
-    # (five turns survived) ends it without. C30's and C31's Opening0 set it only on the debug starts (when
-    # DBG_最初からやってる, which the Prologue sets, is unset).
-    'PID_NASIR': 'Joins if the Black Knight is defeated in {c29}. If the five turns run out first, Ena joins instead.',
-    'PID_ENA': "Joins if the Black Knight isn't defeated in {c29} (the five turns run out). If he is, Nasir joins instead.",
+    # C04's talk 17 (Ike and Marcia) sends her off the map (UnitEscapeByPID) and sets G_Ｍａｐ４マーシャ会話; her death (handler 18)
+    # sets G_マーシャ死亡. C10's turn-4 handler (23, player phase) places her (bmap10_m04_c, green, SEQ_TALKMOVE_TO_IKE) only with
+    # the first flag set and the second not, and talk 28 (Ike and Marcia) hands her over.
+    'PID_MARCIA': 'Only if Ike talked to her in {c4} (she flies off after that talk). She comes back on turn 4, flies to Ike, and '
+                  'their talk recruits her.',
+    # C12's end (handler 53) sets G_ジル仲間条件 only if UnitCheckExistsByPID(PID_JILL): she's a foe there who arrives on turn 5
+    # (handler 27). C13's turn-2 handler (13, ally phase) needs the flag to place her (bmap13_jill_c, green,
+    # SEQ_TALKMOVE_TO_IKE), and talk 14 (Jill to Ike) hands her over.
+    'PID_JILL': "Only if she's still on the map when {c12} ends (she arrives there on turn 5 as a foe and mustn't be defeated). "
+                'On turn 2 she flies in and talks to Ike herself, which recruits her.',
+    # C16: a one-tile area (handler 4, game tile (27, 3)) sets ソーンバルケ登場トリガ, and the after-every-action handler 23 then
+    # runs once and asks MindGetMe(): for Lethe or Mordecai he's placed (bmap16_m01_c) and joins (UnitTransferToForceByPID);
+    # anyone else gets his Vague Katti (MindGetItem('IID_WATOU'); Soren has lines of his own) and he walks off (UnitEscapeByPID).
+    'PID_SOANVALCKE': 'Only if Lethe or Mordecai is the first of your units to stop on his hidden tile in the desert. If anyone '
+                      'else gets there first, he gives that unit his Vague Katti and leaves for good.',
+    # C29 ends three ways: handler 12 (the Black Knight's death) sets G_漆黒の騎士倒した and wins; the exit tiles (handlers 1-3)
+    # call handler 0, which wins when Ike leaves by them, or the unit carrying him; handler 13 (turn 5's ally phase) wins. Only
+    # the first sets the flag. C30's RestoreSallyDisposition and Opening1 (handlers 15 and 19) place bmap30_m02_c (Nasir) with
+    # it, else bmap30_m01_c (Ena). C30's and C31's Opening0 set it only on the debug starts (when DBG_最初からやってる, which the
+    # Prologue sets, is unset).
+    'PID_NASIR': 'Joins if the Black Knight is defeated in {c29}. If the chapter ends another way (Ike escapes, or turn 5\'s ally '
+                 'phase comes), Ena joins instead.',
+    'PID_ENA': "Joins if {c29} ends without the Black Knight's defeat (Ike escapes by the exit, or turn 5's ally phase comes). If "
+               "he's defeated, Nasir joins instead.",
+}
+# When units leave your army and come back (the Roster's rule: shown, and blank under the spoiler block), by chapter file as
+# CONDITIONS.
+AWAY = {
+    # C09's Opening0 (handler 12) sends Shinon's and Gatrie's items to the convoy (UnitPutToWarehouse, all eight slots: main.dol
+    # 0x800bbfd0), each if alive, then moves both to team 7 (UnitTransferToForceByPID(pid, 7)). C14's FinalDisposition (handler
+    # 18) places Gatrie green (bmap14_gatrie_c; a soldier stands in if he's dead) and gives him a Steel Lance and a Vulnerary,
+    # having no weapon; talk 37 (Astrid to Gatrie, so she must be yours: Ike's talk 36 recruits her) hands him over. The end
+    # (handler 54) sends every green unit off the map, and no later script hands him over.
+    'PID_GATRIE': ['Leaves at the start of {c9}, with Shinon, if alive; his items go to the convoy.',
+                   'Back in {c14} as a green unit with a Steel Lance and a Vulnerary: rejoins when Astrid, once Ike has recruited '
+                   "her, talks to him. If not, he leaves with the other green units at the chapter's end, for good."],
+    # C19's FinalDisposition (handler 14) places Shinon as a foe (bmap19_chinon) and gives him a Brave Bow, set to drop, and a
+    # Vulnerary, having no weapon. The end (handler 49) hands him over only with both flags: Rolf's talk (22) sets シノン会話ヨファ
+    # (Mist's and Rhys's talks don't), and his death event (38) sets シノンを倒したのがアイク when Ike lands it; it also takes the
+    # Brave Bow back.
+    'PID_CHINON': ['Leaves at the start of {c9}, with Gatrie, if alive; his items go to the convoy.',
+                   "Back in {c19} as a foe, with a Brave Bow he drops: rejoins at the chapter's end only if Rolf talked to him "
+                   'and Ike is the one who beats him; otherwise gone for good.'],
+    # C21's talks 26 and 27 (Jill and Shiharam, either way round) send her to army 1 (UnitTransferToForceByPID(PID_JILL, 1))
+    # unless she has an A support (PersonGetYellLevel 3) with Mist or Lethe; Shiharam's AI is SEQ_NOMOVATK100_NOJILL_AND_TALK.
+    # Opening1 (handler 22) sets the talks' flag (会話ジル−シハラム) under Normal(), true on Easy too, unless she has that support,
+    # so on Easy and Normal the talk only comes with it. No later script brings her back.
+    'PID_JILL': ['Hard only: if she and Shiharam talk in {c21} (either can start it) while she has no A support with Mist or '
+                 'Lethe, she goes over to the enemy for good. On Easy and Normal the talk only comes with that support, and she '
+                 'stays.'],
 }
 # C31: a four-way question, BMSetValue(0, DialogGetRes()): Tibarn 0, Naesala 1, Giffca 2, "Don't call." 3. The turn-3
 # handlers place bmap31_m_tibarn_c, _m_naesala_c or _m_giffca_c by the answer. On Easy and Normal (the script's
@@ -46,7 +91,7 @@ UNCONFIRMED = {
 CHOICES = [
     {'id': 'fe9-black-knight', 'file': 30, 'question': 'Was the Black Knight defeated in {c29}?',
      'options': [{'label': 'Defeated: Nasir joins', 'units': ['PID_NASIR']},
-                 {'label': 'Not defeated: Ena joins', 'units': ['PID_ENA']}]},
+                 {'label': 'Not defeated (Ike escaped, or held out to turn 5): Ena joins', 'units': ['PID_ENA']}]},
     {'id': 'fe9-royal', 'file': 31, 'question': 'Who did you call in the Endgame?',
      'options': [{'label': 'Tibarn', 'units': ['PID_TIBARN']}, {'label': 'Naesala', 'units': ['PID_NAESALA']},
                  {'label': 'Giffca', 'units': ['PID_GIFFCA']}, {'label': "Don't call", 'units': []}]},
@@ -72,7 +117,14 @@ TRIAL_STATS = {
     'PID_BURAISU': (54, 28, 13, 26, 18, 17, 27, 18),
     'PID_ASHNARD': (60, 35, 16, 27, 27, 0, 35, 26),
 }
-TRIAL_CHAPTER = {'id': 'fe9-trial', 'label': 'Trial maps', 'title': 'Unlocked by clearing the game'}
+# What opens each trial map is the program's, not a script's (the Armory's words): clearing the Endgame sets bits of the trial
+# word by difficulty (main.dol 0x801e3400: Easy 0x1, Normal 0x1 and 0x2, Hard 0x1, 0x2 and 0x4), a Game Boy Advance link sets
+# 0x10 for The Blazing Blade and 0x20 for The Sacred Stones (0x801f5544), and the trial menu (0x801f7880) opens Trial 1 on 0x1,
+# 2 on 0x2, 3 on 0x4, 4 on 0x10 or 0x20, 5 on 0x10 and 6 on 0x20.
+TRIAL_CHAPTER = {'id': 'fe9-trial', 'label': 'Trial maps', 'title': 'Unlocked by clearing the story or by a Game Boy Advance link',
+                 'note': "Trial 1 opens once the story is cleared, on any difficulty; Trial 2 once it's cleared on Normal or Hard; "
+                         'Trial 3 once it\'s cleared on Hard. Trial 4 opens with a Game Boy Advance link to The Blazing Blade or The '
+                         'Sacred Stones, Trial 5 with a link to The Blazing Blade, and Trial 6 with a link to The Sacred Stones.'}
 
 
 class Reloc:
@@ -127,6 +179,30 @@ def calls(script, h):
             args = stack[len(stack) - argc:] if argc else []
             del stack[len(stack) - argc:]
             out.append((fn, args))
+    return out
+
+
+def talk_handovers(script, handlers):
+    """{PID: [the other speaker of each talk that hands them over]}: a talk (kind 8) recruits whoever its own code, or a handler
+    it calls (opcode 0x37: Ch.11's four talks with Zihark each call handler 30, which shows the talk and hands him over), moves to
+    your army. A talk that hands over its other speaker isn't the first's: Ch.13's Astrid-to-Gatrie talk (37) recruits Gatrie,
+    so only Ike's talk (36) recruits Astrid."""
+    by_i = {h['i']: h for h in handlers}
+
+    def followed(h, depth=0):
+        out = calls(script, h)
+        for _, op, a in script.disasm(h):
+            callee = by_i.get(int(a, 16)) if op == 'stmt' and depth < 6 else None
+            if callee and callee['i'] != h['i']:
+                out += followed(callee, depth + 1)
+        return out
+    out = {}
+    for h in handlers:
+        if h['kind'] == 8 and len(h['args']) >= 2:
+            pair = [script.string(x) for x in h['args'][:2]]
+            for fn, a in followed(h):
+                if fn == 'UnitTransferToForceByPID' and len(a) == 2 and a[1] == 0 and a[0] in pair:
+                    out.setdefault(a[0], []).extend(p for p in pair if p != a[0] and p not in out[a[0]])
     return out
 
 
@@ -186,12 +262,7 @@ def joins(t, persons):
         script = Script(f'C{n:02d}.cmb')
         handlers = script.handlers()
         # Talks (kind 8) name both speakers; a talk recruits whoever a handover in it, or in the function it calls, moves.
-        talkers = {}
-        for h in handlers:
-            if h['kind'] == 8 and len(h['args']) >= 2:
-                a, b = (script.string(x) for x in h['args'][:2])
-                talkers.setdefault(b, []).append(a)
-                talkers.setdefault(a, []).append(b)
+        talkers = talk_handovers(script, handlers)
         for h in handlers:
             opening = h['name'].startswith(('Opening', 'FinalDisposition', 'RestoreSally'))
             for fn, a in calls(script, h):
@@ -266,7 +337,7 @@ def main():
     persons, jobs, sk = people(t), classes(t), skills(t)
     joined = joins(t, persons)
     order = sorted(joined, key=lambda p: (joined[p][0], persons[p]['name']))
-    c29 = chapter_label(text, 29)
+    labels = {f'c{n}': chapter_label(text, n) for n in STORY}  # CONDITIONS' and AWAY's chapters, by file: {c29} is Ch.27-2
     promotions = story_promotions()
 
     bio = fe9_person_biorhythm(t)
@@ -291,7 +362,9 @@ def main():
             'biorhythm': {'curve': str(bio[pid]['period']), 'phase': bio[pid]['phase']},
         }
         if pid in CONDITIONS:
-            unit['join']['note'] = CONDITIONS[pid].format(c29=c29)
+            unit['join']['note'] = CONDITIONS[pid].format(**labels)
+        if pid in AWAY:
+            unit['away'] = [line.format(**labels) for line in AWAY[pid]]
         if pid in promotions:
             unit['storyPromotions'] = [{'chapter': chapter_id(text, k), 'when': w,
                                         **({'note': PROMOTION_NOTES[pid]} if pid in PROMOTION_NOTES else {})}
@@ -320,7 +393,9 @@ def main():
                 'ranks': ranks(p['ranks']),
                 'skills': visible(p['skills'], sk),
                 'biorhythm': {'curve': str(bio[pid]['period']), 'phase': bio[pid]['phase']},
-                'unconfirmed': "Stats from Serenes Forest's boss data (the game's enemy level-ups aren't decoded yet).",
+                'unconfirmed': "Stats from Serenes Forest's boss data (the game's enemy level-ups aren't decoded yet). The number "
+                               f"of clears is Serenes Forest's too: the game names the group {group}, and nothing found in its "
+                               f"scripts or program says what the {clears} counts.",
             })
 
     # The classes your units start in, what those promote or transform into, and the promoted classes a choice
@@ -400,7 +475,7 @@ def main():
 
     chapters = [{'id': chapter_id(text, n), 'label': chapter_label(text, n),
                  'title': ' '.join(text[f'MCT{n:02d}'].split(':', 1)[-1].split())} for n in STORY] + [TRIAL_CHAPTER]
-    choices = [{'id': c['id'], 'chapter': chapter_id(text, c['file']), 'question': c['question'].format(c29=c29),
+    choices = [{'id': c['id'], 'chapter': chapter_id(text, c['file']), 'question': c['question'].format(**labels),
                 'options': c['options']} for c in CHOICES]
     ids = {u['id'] for u in units}
     for c in choices:

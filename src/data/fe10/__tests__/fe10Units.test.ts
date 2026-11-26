@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { barName } from '../../../components/ChapterBar'
 import { FE10_DATA } from '../../../games/fe10'
 import { bondsOf, learnableSkills, levelUpsIn, openSupportsOf, project, promotionsOf } from '../../../tellius/logic'
 import { TELLIUS_STATS } from '../../../tellius/types'
@@ -61,6 +62,27 @@ describe('Radiant Dawn units', () => {
     // him for good (C0103.cmb). Under his `unconfirmed`.
     expect(unit('Sothe').join).toMatchObject({ how: 'event', turn: 3 })
     expect(unit('Sothe').unconfirmed).toBeDefined()
+  })
+
+  it("words Volke's and Stefan's joins as the scripts make them", () => {
+    // C0406 handler 38: at least 3,000 gold and the talk takes it; with less, the refusal and he runs off the map.
+    expect(unit('Volke').join.note).toBe(
+      'Talk with Elincia or Bastian with at least 3,000 gold: the talk takes it and he joins. With less, he refuses and leaves the map for good.',
+    )
+    // C0404 handler 3, an area event with no turn condition, asks who stopped on the tile.
+    expect(unit('Stefan').join.note).toBe(
+      'Found when Micaiah stops on his hidden tile. Lethe or Mordecai can find him there too, but only with a Path of Radiance save in which he joined. If anyone else stops there, nothing happens.',
+    )
+  })
+
+  it('names chapters on the bar in full, the Endgame by its five parts, as the Armory does', () => {
+    const bar = FE10_DATA.chapters.map((c) => barName(c.label))
+    expect(bar).toContain('Part 1, Chapter 3')
+    expect(bar.slice(-5)).toEqual([1, 2, 3, 4, 5].map((n) => `Part 4, Endgame (${n})`))
+    // The game's titles: Rebirth (1) to (5) (e_common.m MCT0407a-e), the Armory's too.
+    expect(FE10_DATA.chapters.slice(-5).map((c) => c.title)).toEqual([1, 2, 3, 4, 5].map((n) => `Rebirth (${n})`))
+    // Part 1 Ch.6 is one chapter in the game (one record, map and script), one step here.
+    expect(FE10_DATA.chapters.filter((c) => c.label === 'Part 1 Ch.6')).toHaveLength(1)
   })
 
   it("starts in classes with Serenes Forest's caps", () => {

@@ -51,6 +51,8 @@ export interface TelliusChapter {
   /** Radiant Dawn: the part ('Part 3') and the chapter within it ('Ch.4'). */
   part?: string
   short?: string
+  /** What opens it, where the step isn't a story chapter (Path of Radiance's trial maps). */
+  note?: string
 }
 
 export interface TelliusJoin {
@@ -112,6 +114,9 @@ export interface TelliusUnit {
   porSupports?: string[]
   /** Radiant Dawn: chapters the maps keep them half-transformed for (Volug in Part 1). */
   halfTransformed?: string[]
+  /** When they leave the army and come back, or leave for good (Path of Radiance's Gatrie, Shinon and Jill): shown in the
+   * Roster, blank under the spoiler block. */
+  away?: string[]
 }
 
 export interface TelliusClass {

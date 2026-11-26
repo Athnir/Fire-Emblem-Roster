@@ -110,9 +110,11 @@ Chapter file `Cnn` is the chapter before it in the game's numbering (01 the Prol
   14, an Info conversation) that's a join at the base: Sothe (`always_saza`), Calill (`always_kariru`), Largo (`always_rarugo`). In
   a chapter's `Opening0`, at its start: Lethe and Mordecai (Ch.10), Tormod and Muarim (`always_c16`, Ch.16). The `always_dbg_*`
   groups are the debug starts' and `always_T_03`...`always_T_15` the bonus units (Oliver, Shiharam, Petrine, Bryce, Ashnard),
-  which the app doesn't list yet;
+  which the app lists on its trial step (below);
 - calls `UnitTransferToForceByPID(pid, 0)`. In a talk handler (trigger kind 8, whose first two arguments are the two speakers'
-  PIDs), or a function only talks call, it's a talk recruit;
+  PIDs), or a function only talks call, it's a talk recruit, with whoever speaks with them in the talks whose code (or a
+  handler they call, opcode 0x37) hands them over (`talk_handovers`): Ch.11's four talks with Zihark each call handler 30, and
+  Ch.13's Astrid-to-Gatrie talk (37) recruits Gatrie, not her, so only Ike recruits Astrid (talk 36);
 - sets down a group with a side-0 unit that isn't a deployment template (not `mikata`/`mik...`) or a cutscene (`event`): Ranulf's
   `bmap24_m01_c`, Bastian's and Lucia's `bmap25_m01_c` (a turn-2 handler), the Endgame royals' turn-3 groups;
 - sets down a `mikata` group with `InstantDisposFirst`: how the first chapters bring in their new units.
@@ -121,17 +123,39 @@ The other `mikata` groups are deployment templates. They can list units before t
 its Normal copy has Calill in his slot), so they count only for a unit nothing else joins (Geoffrey, Ch.25). Every join matches
 Serenes Forest's recruitment page (Kieran, Brom and Nephenee are freed during Ch.10, which Serenes counts as Ch.11).
 
-Conditions the scripts put on joins:
+Conditions the scripts put on joins (`CONDITIONS` in the generator):
 
+- **Marcia (Ch.9, C10):** Ike's talk with her in Ch.3 (C04 talk 17) sends her off the map and sets `G_Ｍａｐ４マーシャ会話`; her
+  death (handler 18) sets `G_マーシャ死亡`. C10's turn-4 handler (23, player phase) places her green (`SEQ_TALKMOVE_TO_IKE`) only
+  with the first flag and not the second, and talk 28 hands her over.
+- **Jill (Ch.12, C13):** Ch.11's end (C12 handler 53) sets `G_ジル仲間条件` only if `UnitCheckExistsByPID(PID_JILL)`: she's a foe
+  there who arrives on turn 5. C13's turn-2 handler (13, ally phase) needs the flag; she flies to Ike and talk 14 hands her over.
+- **Stefan (Ch.15, C16):** a one-tile area (handler 4) sets `ソーンバルケ登場トリガ`, and the after-every-action handler 23 asks
+  `MindGetMe()`: Lethe or Mordecai, and he joins (`bmap16_m01_c`, `UnitTransferToForceByPID`); anyone else gets his Vague Katti
+  (`MindGetItem('IID_WATOU')`) and he walks off the map for good.
 - **Nasir or Ena (Ch.28, C30):** `RestoreSallyDisposition` and `Opening1` add `bmap30_m02_c` (Nasir) when the flag
-  `G_漆黒の騎士倒した` is set, `bmap30_m01_c` (Ena) otherwise. C29's handler 12 sets it when the Black Knight is defeated and ends
-  the chapter; handler 13, the five turns survived, ends it without. C30's and C31's `Opening0` set it only on the debug starts
-  (when `DBG_最初からやってる`, set by the Prologue, is unset).
+  `G_漆黒の騎士倒した` is set, `bmap30_m01_c` (Ena) otherwise. Ch.27-2 (C29) ends three ways: handler 12 sets the flag when the
+  Black Knight is defeated and ends the chapter; the exit tiles (handlers 1-3, calling 0) end it when Ike leaves by them, or the
+  unit carrying him; handler 13, turn 5's ally phase, ends it. Only the first sets the flag. C30's and C31's `Opening0` set it
+  only on the debug starts (when `DBG_最初からやってる`, set by the Prologue, is unset).
 - **Tibarn, Naesala or Giffca (Endgame, C31):** `BMSetValue(0, DialogGetRes())` after a four-way question: Tibarn 0, Naesala 1,
   Giffca 2, "Don't call." 3 (none). A turn-3 handler places `bmap31_m_tibarn_c`, `_m_naesala_c` or `_m_giffca_c` by the answer.
   On Easy and Normal (the script's `Normal()`) it's asked on turn 2 (handler 18); on Hard, after Ashnard's first defeat (51, 22, 23).
 
 The Roster lets you pick both (`FE9_CHOICES`), and the other options' units drop out of every tab's lists.
+
+When units leave and come back (`AWAY`, shown in the Roster, blank under the spoiler block):
+
+- **Gatrie and Shinon:** Ch.8's `Opening0` (C09 handler 12) sends each one's items to the convoy (`UnitPutToWarehouse`, all eight
+  slots: main.dol 0x800bbfd0), if alive, then moves both to team 7 (`UnitTransferToForceByPID(pid, 7)`); C07's and C14's own
+  transfers to 7 are inside the debug starts' branch. Ch.13's `FinalDisposition` (C14 handler 18) places Gatrie green and gives
+  him a Steel Lance and a Vulnerary, having no weapon; talk 37 (Astrid to Gatrie) hands him over, and the end (handler 54) sends
+  the green units off. Ch.18's `FinalDisposition` (C19 handler 14) places Shinon as a foe with a Brave Bow (set to drop) and a
+  Vulnerary; the end (handler 49) hands him over only if Rolf's talk (22) set `シノン会話ヨファ` and his death event (38) set
+  `シノンを倒したのがアイク` (Ike beat him), and takes the Brave Bow back.
+- **Jill (Ch.20, C21):** talks 26 and 27 (with Shiharam, either way round) send her to army 1 unless she has an A support with
+  Mist or Lethe (`PersonGetYellLevel` 3). `Opening1` (handler 22) sets the talks' flag under `Normal()`, true on Easy too, when
+  she has neither, so only on Hard can the talk take her; no later script brings her back.
 
 ## Bands (ItemData)
 
@@ -162,6 +186,14 @@ Lv 10), Petrine (Paladin, Lv 18), Bryce (General, Lv 20) and Ashnard (King Daein
 maps once the game has been cleared that many times from beginning to end, Oliver, Shiharam and Ashnard with their Normal mode
 stats and Petrine and Bryce with their Hard mode ones. Only Ashnard's are his class's bases plus his own; the others include the
 game's enemy level-ups, which aren't decoded, so their stats are Serenes Forest's boss tables (`TRIAL_STATS` in the generator).
+The clear counts are Serenes Forest's too (unconfirmed): the groups' names carry the numbers, and nothing found in the scripts or
+the program's strings says what they count.
+
+What opens each trial map is the program's, worded as the Armory words it, on the Roster's trial step: clearing the Endgame (the
+chapter byte reaching 32, 0x8002e3a4) calls 0x801e3400, which sets bits of the trial word by difficulty (Easy 0x1, Normal 0x1 and
+0x2, Hard 0x1, 0x2 and 0x4); a Game Boy Advance link (0x801f5544) sets 0x10 for The Blazing Blade and 0x20 for The Sacred Stones
+(0x08 for The Binding Blade opens nothing); the trial menu (0x801f7880) opens Trial 1 on 0x1, 2 on 0x2, 3 on 0x4, 4 on 0x10 or
+0x20, 5 on 0x10 and 6 on 0x20.
 
 ## Portraits and icons (`Face/`, `window/icon.tpl`; `scripts/tellius_art.py`)
 

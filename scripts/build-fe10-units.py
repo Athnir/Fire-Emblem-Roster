@@ -35,10 +35,16 @@ ALL_TO, TEAM_CHECK, UNIT_CHECK, TEAM_PID = 382, 383, 384, 385
 # Joins the scripts make on a condition: what isn't traced is said under `unconfirmed`, not as fact.
 NOTES = {
     'PID_FRIEDA': 'Joins if she survived {c0107}.',
-    # C0404 handler 3: Micaiah always; Lethe or Mordecai only if IsInheritFE8Data() and FE8UnitCheckExistsByPID(him).
-    'PID_SOANEVALCKE': ('Found by moving Micaiah onto a tile partway through the chapter. Lethe or Mordecai can find him '
-                        'there too, but only with a Path of Radiance save in which he joined.'),
-    'PID_VOLKE': 'Joins if paid 3,000 gold (Serenes Forest: by Bastian or Elincia).',
+    # C0404 handler 3, a one-tile area event with no turn condition, asks MindGetMe() who stopped there: Micaiah always (handler 0
+    # places bmap0404_z02 and hands him over); Lethe or Mordecai only if IsInheritFE8Data() and FE8UnitCheckExistsByPID(him);
+    # anyone else, no branch at all.
+    'PID_SOANEVALCKE': ('Found when Micaiah stops on his hidden tile. Lethe or Mordecai can find him there too, but only with a '
+                        'Path of Radiance save in which he joined. If anyone else stops there, nothing happens.'),
+    # C0406's talks 39 (Elincia) and 40 (Bastian) call handler 38: with BMGetMoney() under 3000 it plays the NOMONEY talk and
+    # sends him off the map (UnitRunAway, UnitEscape); otherwise BMSetMoney takes the 3,000 and UnitTransferToForce(UnitGetByPID
+    # ('PID_VOLKE'), 0) hands him over. No later chapter brings him.
+    'PID_VOLKE': ('Talk with Elincia or Bastian with at least 3,000 gold: the talk takes it and he joins. With less, he refuses '
+                  'and leaves the map for good.'),
     'PID_PELLEAS': 'Second playthrough on, if he was spared in {c0314} (Serenes Forest).',
     'PID_ERLAN': 'Second playthrough on (Serenes Forest: once Ike\'s memory scene was seen in {c0407b}).',
     'PID_NASIR': 'Joins if he survived {c0407c}.',

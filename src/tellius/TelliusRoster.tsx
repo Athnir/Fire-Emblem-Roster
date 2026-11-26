@@ -54,6 +54,18 @@ function UnitDetail({ data, unit }: { data: TelliusData; unit: TelliusUnit }) {
           )}
         </div>
       </div>
+      {/* When the unit leaves and comes back (Path of Radiance's Gatrie, Shinon and Jill). These are spoilers: under the spoiler
+          block, which is on when the view carries allChapters, they stay blank (the Roster's rule, as Thracia's and Three Houses'). */}
+      {unit.away && !data.allChapters && (
+        <div className="space-y-1 text-sm">
+          <h4 className="text-sm font-semibold text-neutral-200">Time away</h4>
+          <ul className="list-disc space-y-0.5 pl-5 text-neutral-400">
+            {unit.away.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Biorhythm data={data} unit={unit} />
       <StoryPromotions data={data} unit={unit} />
 
@@ -138,6 +150,8 @@ export function TelliusRoster({ data }: { data: TelliusData }) {
               <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 {ch.label}: {ch.title}
               </h3>
+              {/* What opens a step that isn't a story chapter (Path of Radiance's trial maps), as the GBA rosters note theirs. */}
+              <Held text={ch.note} className="mb-1 text-xs text-neutral-500" />
               {choices.map((c) => (
                 <ChoicePicker key={c.id} data={data} choice={c} />
               ))}
