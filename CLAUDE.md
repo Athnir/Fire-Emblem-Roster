@@ -237,7 +237,8 @@ reveals it. What that means for each tab is settled with the user as each game i
 - **Engage's bar has the chapters alone** (user, 2026-11-11): no paralogues, Divine Paralogues or Fell Xenologue. A paralogue (an
   Emblem's, Jean's, Anna's) counts as cleared from the chapter after the one that opens it, and the Expansion Pass's the same (opened
   by Chapter 6, so from Chapter 7). A tick box above the tabs shows the Expansion Pass's content at all (its units, Emblems, Bond Rings
-  and classes, flagged in the game's data); shown, it follows those rules.
+  and classes, flagged in the game's data), off until ticked as any paid DLC is (the user's call, 2026-11-26); shown, it follows those
+  rules.
 - **Engage's rings show with their Emblem** (user, 2026-11-03): an Emblem Ring (major), and the Bond Rings (minor) of its world;
   the six rings taken after Chapter 10 don't hide again. The Emblems tab shows Major or Minor rings, picked at its top. An Emblem counts
   from the first chapter after it's reached, the first base after (user, 2026-11-26, as the Armory counts all a battle hands over;
@@ -269,6 +270,11 @@ reveals it. What that means for each tab is settled with the user as each game i
   runs into the next stat; from the `sm` width up it follows the number (`CapMark` and `CAP_ROOM` in src/components/StatBlocks.tsx:
   every game's stat table, and Fates' planner).
 - **Wording works for every game** ("Lord", not "Corrin", in shared screens).
+- **The look-over's game-by-game calls** (user, 2026-11-26): The Blazing Blade is one walk, Lyn's story then a split into Eliwood's or
+  Hector's, as the Armory's (Lyn's records build no supports); Fates' bar starts at Chapter 1 (its Prologue brings no one), its pair-up
+  words the game's (Attack Stance, Guard Stance, Avo, Ddg) and its Butler and Maid named apart by gender (one class to the game, one
+  saved id); Awakening's DLC episodes "Xenologue: ..."; Engage's bracelets "Edelgard, Dimitri and Claude", "Chrom and Robin"; Mystery of
+  the Emblem's Book 2 Final Chapter in four parts as the Armory names them; The Binding Blade's manaketes use a "Stone".
 - **The two apps match** (user, 2026-11-26): American English in the app's own prose (color, gray, Defense; the games' own words
   keep their spelling), no em dashes, the partner app called "the Armory", the switches lowercase ("Spoiler block: on"), and the
   update button the Armory's: nothing updates on its own (registerType 'prompt'); "Check for updates" looks, a found version shows
