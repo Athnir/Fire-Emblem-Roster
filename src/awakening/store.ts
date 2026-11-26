@@ -23,6 +23,9 @@ interface Fe13State {
   /** {child id: the parent the Roster shows their hair from}, a quick look independent of the plan (as Fates' Roster has it). */
   hairParents: Record<string, string>
   setHairParent: (childId: string, parentId: string | null) => void
+  /** Whether the DLC's recruits show at all (the Outrealm Gate's episodes, all paid: off until ticked). */
+  showDlc?: boolean
+  setShowDlc: (on: boolean) => void
   marry: (a: string, b: string | null) => void
   setPlan: (unitId: string, plan: Fe13Plan | null) => void
   clearSpouses: () => void
@@ -44,6 +47,7 @@ export const useFe13Store = create<Fe13State>()(
       avatar: { asset: null, flaw: null },
       setAvatar: (avatar) => set({ avatar }),
       hairParents: {},
+      setShowDlc: (on) => set({ showDlc: on }),
       setHairParent: (childId, parentId) =>
         set((state) => {
           const hairParents = { ...state.hairParents }

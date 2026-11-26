@@ -66,7 +66,9 @@ ALL_ROUTES = ['cf', 'ss', 'am', 'vw']
 
 # Persons 0-34 and the DLC's (1040-1043, 1045, 1046) are the playable characters; Jeralt, Rhea and Sothis have records but aren't.
 NOT_PLAYABLE = {35, 36, 37, 1044}
-DLC = {1040, 1041, 1042, 1043, 1045, 1046}
+# The paid DLC's (Cindered Shadows' Ashen Wolves, the Expansion Pass's Anna), behind the Roster's switch (the user's call, 2026-11-26:
+# any paid DLC off by default, what came free on). Jeritza (1045) came with the free update 1.1.0, so he isn't one.
+DLC = {1040, 1041, 1042, 1043, 1046}
 NO_RECRUIT = {2, 3, 4, 5, 12}   # the house leaders, Hubert and Dedue: no requirement to meet (fixed_lobby_common.bin section 4)
 
 # Routes each unit can be yours on, where it isn't simply "every route" (a student, recruited or in their own house). Joins the
@@ -132,8 +134,8 @@ NOTES = {
     1043: 'Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
           'and talking to her there recruits her once Chapter 5 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is '
           'Black Market Scheme.',
-    1045: 'Expansion Pass (DLC). The paralogues The Secret Merchant and the next place him as your unit; the conditions aren\'t '
-          'traced.',
+    1045: 'Added by the free update 1.1.0 (not DLC). He joins your army on Crimson Flower from Chapter 13 (Fire Emblem Wiki); the '
+          'conditions aren\'t traced.',
     1046: 'Expansion Pass (DLC). Joins after the paralogue The Secret Merchant, which places her as your unit; the conditions '
           'aren\'t traced.',
 }

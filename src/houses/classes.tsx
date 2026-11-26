@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useScreenshotContextStore } from '../state/screenshotContextStore'
 import { chip, useArmy } from './hooks'
-import { BYLETH_PART_TWO, CLASS_TIERS, labelOf, PART_TWO, routeOf, SPLIT_CHAPTER, type Fe16Data } from './logic'
+import { BYLETH_PART_TWO, CLASS_TIERS, labelOf, offered, PART_TWO, routeOf, SPLIT_CHAPTER, type Fe16Data } from './logic'
 import { FE16_SKILL_LABELS, type Fe16Class, type Fe16Route, type Fe16Skill } from './types'
 import { ExamCalculator } from './exam'
 import { SkillChips, StatTable } from './ui'
@@ -109,6 +109,7 @@ export function Fe16Classes({ data }: { data: Fe16Data }) {
   const { picks, chapter } = useArmy(data)
   const route = routeOf(picks)
   const classes = Object.values(data.classes).filter((c) => {
+    if (!offered(data, c)) return false
     const story = STORY_CLASSES[c.id]
     if (chapter === undefined || !story) return true
     return story.from <= chapter && (!story.routes || (route !== undefined && chapter >= SPLIT_CHAPTER && story.routes.includes(route)))

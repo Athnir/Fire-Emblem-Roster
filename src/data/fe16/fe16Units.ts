@@ -7684,7 +7684,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "notes": [
-      "Expansion Pass (DLC). The paralogues The Secret Merchant and the next place him as your unit; the conditions aren't traced."
+      "Added by the free update 1.1.0 (not DLC). He joins your army on Crimson Flower from Chapter 13 (Fire Emblem Wiki); the conditions aren't traced."
     ],
     "joinsAt": {
       "be": 13
@@ -7693,8 +7693,7 @@ export const FE16_UNITS: Fe16Unit[] = [
     "recruitClasses": [
       "91",
       "91"
-    ],
-    "dlc": true
+    ]
   },
   {
     "id": "fe16-anna",

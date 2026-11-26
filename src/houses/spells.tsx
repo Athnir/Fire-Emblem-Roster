@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SpellBook, type SpellCard, type SpellSection } from '../components/SpellBook'
 import { useArmy, useScreenshotUnit } from './hooks'
-import { labelOf, learnsOf, type Fe16Data } from './logic'
+import { labelOf, learnsOf, offered, type Fe16Data } from './logic'
 import { FE16_SKILL_LABELS } from './types'
 import { UnitPortrait, UnitSelect } from './ui'
 
@@ -43,7 +43,7 @@ export function Fe16Spells({ data }: { data: Fe16Data }) {
     }
   }
   // The classes whose own abilities double a kind's uses (each class's abilities, fixed_classdata.bin section 3).
-  const doubling = USES.map((a) => ({ ability: a, classes: Object.values(data.classes).filter((c) => c.abilities.includes(a)).map((c) => c.name) })).filter(
+  const doubling = USES.map((a) => ({ ability: a, classes: Object.values(data.classes).filter((c) => offered(data, c) && c.abilities.includes(a)).map((c) => c.name) })).filter(
     (x) => x.classes.length > 0,
   )
   return (

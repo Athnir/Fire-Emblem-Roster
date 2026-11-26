@@ -17,7 +17,7 @@ import { FE13_DATA } from '../../games/fe13'
 import { FE15_DATA } from '../../games/fe15'
 import { FE16_DATA } from '../../games/fe16'
 import { FE17_DATA } from '../../games/fe17'
-import { LAST_CHAPTER } from '../../houses/logic'
+import { classesFor, LAST_CHAPTER, offered } from '../../houses/logic'
 import { fe13FromOld, fe13OpenerOf, fe13Reached, fe13Story, isFe13Side } from '../../awakening/spoiler'
 import { withoutUnits } from '../../state/avatarStore'
 import { FATES_ENDGAME, fatesAvatarHides, fatesVisible } from '../fatesSpoiler'
@@ -114,5 +114,25 @@ describe("the Avatar's gender (Settings)", () => {
     expect(shown.units.some((u) => u.id === 'fe16-byleth-f')).toBe(false)
     expect(shown.supports.some((s) => s.a === 'fe16-byleth-f' || s.b === 'fe16-byleth-f')).toBe(false)
     expect(shown.supports.length).toBeGreaterThan(0)
+  })
+})
+
+describe("the paid DLC, off until its switch is ticked (the user's call, 2026-11-26)", () => {
+  it("is Three Houses' Ashen Wolves and Anna, not Jeritza (a free update's), and Cindered Shadows' four classes", () => {
+    expect(FE16_DATA.units.filter((u) => u.dlc).map((u) => u.name).sort()).toEqual(['Anna', 'Balthus', 'Constance', 'Hapi', 'Yuri'])
+    expect(FE16_DATA.units.find((u) => u.name === 'Jeritza')?.dlc).toBeUndefined()
+    const off = { ...FE16_DATA, noDlc: true }
+    const dlcClasses = Object.values(FE16_DATA.classes).filter((c) => c.dlc)
+    expect(dlcClasses.map((c) => c.id).sort()).toEqual(['84', '85', '86', '87'])
+    // Off, no tab offers them, but the data keeps them, so a saved plan through one still reads.
+    for (const u of FE16_DATA.units) expect(classesFor(off, u).some((c) => c.dlc && c.id !== u.classId), u.name).toBe(false)
+    expect(dlcClasses.every((c) => off.classes[c.id] && !offered(off, c) && offered(FE16_DATA, c))).toBe(true)
+  })
+  it("is Awakening's recruits from the Outrealm Gate's episodes", () => {
+    const dlc = FE13_DATA.units.filter((u) => u.joinChapter.startsWith('fe13-e'))
+    expect(dlc.length).toBeGreaterThan(0)
+    expect(dlc.some((u) => u.name === 'Pr. Marth')).toBe(true)
+    // Nobody else joins on a DLC chapter, and no story unit is among them.
+    expect(dlc.every((u) => FE13_DATA.chapters.find((c) => c.id === u.joinChapter)?.opensAfter === 'fe13-004')).toBe(true)
   })
 })

@@ -27,6 +27,8 @@ import { matchSkillIcons } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
 import { useAvatarGender, withoutUnits } from '../state/avatarStore'
+import { DlcBox } from '../components/DlcBox'
+import { useFe16Store } from '../houses/store'
 import type { GameParts } from './index'
 
 export const FE16_DATA: Fe16Data = {
@@ -52,10 +54,28 @@ const UPLOAD_DATA = { gameId: 'fe16', units: FE16_UNITS.map((u) => ({ ...u, name
 const SKILL_NAMES = [...Object.keys(FE16_ABILITIES), ...Object.keys(FE16_ARTS)]
 const UPLOAD_ART = fe16Art(UPLOAD_DATA, SKILL_NAMES)
 
-/** The data with the Byleth the Settings don't play left out, with their supports (the user's call, 2026-11-26). */
+/** The data with the Byleth the Settings don't play left out, with their supports (the user's call, 2026-11-26), and the paid DLC's
+ * units off until its switch is ticked (the user's call, 2026-11-26: any paid DLC off by default, what came free on: Jeritza, a free
+ * update's, stays), its classes kept for saved plans but offered nowhere. */
 function useFe16Data(): Fe16Data {
   const gender = useAvatarGender('fe16')
-  return useMemo(() => (gender ? withoutUnits(FE16_DATA, [gender === 'M' ? 'fe16-byleth-f' : 'fe16-byleth-m']) : FE16_DATA), [gender])
+  const showDlc = useFe16Store((s) => s.showDlc ?? false)
+  return useMemo(() => {
+    const hidden = [...(gender ? [gender === 'M' ? 'fe16-byleth-f' : 'fe16-byleth-m'] : []), ...(showDlc ? [] : FE16_DATA.units.filter((u) => u.dlc).map((u) => u.id))]
+    const data = hidden.length ? withoutUnits(FE16_DATA, hidden) : FE16_DATA
+    return showDlc ? data : { ...data, noDlc: true }
+  }, [gender, showDlc])
+}
+
+/** The tick box above the tabs: whether the paid DLC shows at all. */
+function Fe16DlcBox() {
+  const show = useFe16Store((s) => s.showDlc ?? false)
+  const setShow = useFe16Store((s) => s.setShowDlc)
+  return (
+    <DlcBox checked={show} onChange={setShow}>
+      Show the paid DLC (Cindered Shadows' Ashen Wolves and its four classes, the Expansion Pass's Anna)
+    </DlcBox>
+  )
 }
 
 const fe16: GameParts = {
@@ -72,6 +92,7 @@ const fe16: GameParts = {
   ],
   spoiler: "Every tab follows the chapter you're on: units show once they can be yours, the bar names the house until Chapter 12 and the route from it, the Black Eagles' route is asked at the split, and when units leave stays blank.",
   spoilerBar: () => <Fe16SpoilerBar data={useFe16Data()} />,
+  banner: Fe16DlcBox,
   bulkUpload: ({ onClose }) => (
     <TelliusBulkUpload
       data={UPLOAD_DATA}

@@ -251,6 +251,11 @@ reveals it. What that means for each tab is settled with the user as each game i
   by Chapter 6, so from Chapter 7). A tick box above the tabs shows the Expansion Pass's content at all (its units, Emblems, Bond Rings
   and classes, flagged in the game's data), off until ticked as any paid DLC is (the user's call, 2026-11-26); shown, it follows those
   rules.
+- **Paid DLC is off until its tick box is ticked** (the user's call, 2026-11-26: "Any dlc or extra thing should be off by default but
+  if it's in for free we can have it on by default"): Engage's Expansion Pass, Three Houses' Cindered Shadows (the Ashen Wolves and its
+  four classes) and Expansion Pass (Anna), Awakening's DLC recruits (the Outrealm Gate's episodes), each game's box above its tabs
+  (`src/components/DlcBox.tsx`). A class it hides stays in the data, so a saved plan through it still reads, but no tab offers it.
+  What came free stays on: Three Houses' Jeritza, the free update 1.1.0's.
 - **Awakening's bar has the story chapters alone too** (the user's call, 2026-11-26, as the Armory's bar and Engage's): the
   Prologue, Chapters 1 to 25 and the Endgame. A paralogue or DLC episode counts from the chapter after the one whose clearing opens it
   (the chapter data's +0x14, `opensAfter`: the Outrealm Gate's episodes from Chapter 5), so a child shows with their paralogue from

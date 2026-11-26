@@ -34,7 +34,12 @@ export interface Fe16Data {
   /** Each unit's tea party, gifts and lost items (the Affection tab); no Byleth. */
   affection: Record<string, Fe16Affection>
   tea: Fe16TeaParty
+  /** The paid DLC is off (its switch above the tabs): its classes stay for saved plans, but no tab offers them. */
+  noDlc?: boolean
 }
+
+/** A class the tabs offer: a paid DLC class only while its switch is on. */
+export const offered = (data: Fe16Data, c: Fe16Class) => !(data.noDlc && c.dlc)
 
 // The Roster's picks: the house taught, and for the Black Eagles the route they take at Chapter 12. Each leaves the units it rules out
 // out of every tab. With the spoiler block on, the Roster follows the chapter you're on: the route is asked only at the split, and a
@@ -180,7 +185,7 @@ export function canTake(cls: Fe16Class, unit: Fe16Unit): boolean {
 
 /** The classes a unit can be in, in the game's order. */
 export function classesFor(data: Fe16Data, unit: Fe16Unit): Fe16Class[] {
-  return Object.values(data.classes).filter((c) => c.id === unit.classId || canTake(c, unit))
+  return Object.values(data.classes).filter((c) => c.id === unit.classId || (offered(data, c) && canTake(c, unit)))
 }
 
 /** Everything a unit learns at its skill ranks: every unit's rewards and its own, by skill and rank. */

@@ -22,7 +22,8 @@ for (const c of Object.values(FE16_CLASSES)) if (!classByName.has(c.name)) class
 describe('Three Houses units', () => {
   it("has the 41 playable characters, both Byleths counted", () => {
     expect(FE16_UNITS).toHaveLength(41)
-    expect(FE16_UNITS.filter((u) => u.dlc).map((u) => u.name)).toEqual(['Yuri', 'Balthus', 'Constance', 'Hapi', 'Jeritza', 'Anna'])
+    // The paid DLC's: Cindered Shadows' Ashen Wolves and the Expansion Pass's Anna (Jeritza came with the free update 1.1.0).
+    expect(FE16_UNITS.filter((u) => u.dlc).map((u) => u.name)).toEqual(['Yuri', 'Balthus', 'Constance', 'Hapi', 'Anna'])
   })
 
   it("matches Serenes Forest's bases, growths and maximums", () => {

@@ -10,7 +10,9 @@ import type { TelliusData } from '../tellius/types'
 import { useMemo } from 'react'
 import { useAvatarGender, withoutUnits } from '../state/avatarStore'
 import { useSpoilerStore } from '../state/spoilerStore'
-import { FE13_PROGRESS, fe13FromOld, fe13Reached, fe13Story } from '../awakening/spoiler'
+import { DlcBox } from '../components/DlcBox'
+import { useFe13Store } from '../awakening/store'
+import { FE13_PROGRESS, fe13FromOld, fe13Reached, fe13Story, isFe13Side } from '../awakening/spoiler'
 import type { GameParts } from './index'
 
 export const FE13_DATA: Fe13Data = { chapters: FE13_CHAPTERS, units: FE13_UNITS, classes: FE13_CLASSES, assets: FE13_ASSETS, maiden: FE13_MAIDEN, skills: FE13_SKILLS, weaponBonus: FE13_WEAPON_BONUS, avatarHair: FE13_AVATAR_HAIR }
@@ -38,13 +40,18 @@ function useFe13Data(): Fe13Data {
   const block = useSpoilerStore((s) => s.block)
   const at = useFe13Progress()
   const reached = useMemo(() => (block ? fe13Reached(FE13_CHAPTERS, at) : undefined), [block, at])
-  // With Robin's gender set (Settings), the other Robin and their Morgan leave every tab (the user's call, 2026-11-26).
+  // With Robin's gender set (Settings), the other Robin and their Morgan leave every tab (the user's call, 2026-11-26), and the DLC's
+  // recruits until its switch is ticked (the user's call, 2026-11-26: any paid DLC off by default).
   const gender = useAvatarGender('fe13')
+  const showDlc = useFe13Store((s) => s.showDlc ?? false)
   const base = useMemo(() => {
-    if (!gender) return FE13_DATA
-    const other = gender === 'M' ? 'fe13-avatar-f' : 'fe13-avatar-m'
-    return withoutUnits(FE13_DATA, [other, ...FE13_UNITS.filter((u) => u.parent === other).map((u) => u.id)])
-  }, [gender])
+    const other = gender === 'M' ? 'fe13-avatar-f' : gender === 'F' ? 'fe13-avatar-m' : undefined
+    const hidden = [
+      ...(other ? [other, ...FE13_UNITS.filter((u) => u.parent === other).map((u) => u.id)] : []),
+      ...(showDlc ? [] : FE13_UNITS.filter((u) => isFe13Side(u.joinChapter) && u.joinChapter.startsWith('fe13-e')).map((u) => u.id)),
+    ]
+    return hidden.length ? withoutUnits(FE13_DATA, hidden) : FE13_DATA
+  }, [gender, showDlc])
   if (!reached) return base
   return {
     ...base,
@@ -53,6 +60,17 @@ function useFe13Data(): Fe13Data {
     chapters: base.chapters.filter((c) => reached.has(c.id)),
     units: base.units.filter((u) => !u.joinChapter || reached.has(u.joinChapter)),
   }
+}
+
+/** The tick box above the tabs: whether the DLC's recruits show at all. */
+function Fe13DlcBox() {
+  const show = useFe13Store((s) => s.showDlc ?? false)
+  const setShow = useFe13Store((s) => s.setShowDlc)
+  return (
+    <DlcBox checked={show} onChange={setShow}>
+      Show the DLC's recruits (the Outrealm Gate's episodes: Marth, Roy, Micaiah and the rest)
+    </DlcBox>
+  )
 }
 
 // The bulk upload matches portraits by unit name, and skill icons (in a "skills" folder) by skill name.
@@ -78,7 +96,12 @@ const fe13: GameParts = {
     // As Fates: the Parent Checker sits in the Bulk Viewer, next to the Team Viewer.
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe13BulkViewer data={useFe13Data()} /> },
   ],
-  banner: Fe13RobinPanel,
+  banner: () => (
+    <>
+      <Fe13DlcBox />
+      <Fe13RobinPanel />
+    </>
+  ),
   spoiler:
     "Every tab follows the chapter you're on: units show once they join. The bar has the story chapters alone: a paralogue or DLC episode counts from the chapter after the one whose clearing opens it, so a child shows with their paralogue from there.",
   spoilerBar: () => <Fe13SpoilerBar />,

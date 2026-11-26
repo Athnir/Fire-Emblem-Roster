@@ -12,6 +12,9 @@ interface Fe16State {
   setPick: (choiceId: keyof Fe16Picks, value: string | null) => void
   /** Replaces the plans and picks (loading a saved set). */
   load: (plans: Record<string, Fe16Plan>, picks: Fe16Picks) => void
+  /** Whether the paid DLC shows at all: Cindered Shadows' Ashen Wolves and classes, the Expansion Pass's Anna (off until ticked). */
+  showDlc?: boolean
+  setShowDlc: (on: boolean) => void
 }
 
 /** Three Houses' unit plans and Roster picks. The key's `fe-roster-` prefix puts it in the backup (src/logic/backup.ts). */
@@ -35,6 +38,7 @@ export const useFe16Store = create<Fe16State>()(
           return { picks: picks as Fe16Picks }
         }),
       load: (plans, picks) => set({ plans: { ...plans }, picks: { ...picks } }),
+      setShowDlc: (on) => set({ showDlc: on }),
     }),
     { name: 'fe-roster-fe16' },
   ),
