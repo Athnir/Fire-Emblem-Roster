@@ -1,6 +1,38 @@
-# Serenes Forest (fire-emblem-echoes-shadows-valentia/characters/recruitment): the act each unit joins in and how. The act, place and
-# way are read from the game's event sheets (fe15_joins.py); this is kept for the conditions the sheets' variables carry, and as the
-# tests' check.
+# What a join waits on beyond reaching its place and room (both read from the event sheets, fe15_joins.py), in the notes' words.
+# `checks`: the variables on the join's way in its sheet that settle it (fe15_joins' `checks`; the builder stops if one isn't there),
+# cited after the words or where they put `{checks}`; None where the words are Serenes Forest's recruitment page's, for what the
+# sheets' checks don't show plainly (they're credited so).
+# Atlas's sheet also shows him only until Grieth's Citadel is cleared unless G_山の村3_アトラス会話 is 1: not said, its meaning
+# unchecked in play.
+CONDITIONS = {
+    'Kliff': ('Once you can leave the village', None),
+    'Faye': ('Once you can leave the village', None),
+    'Forsyth': ('After Clive joins', None),
+    'Python': ("After Clive joins, in the scene on first reaching the Hideout's Mila Idol", ['G_解放軍のアジト1_強制会話_アジト奥']),
+    'Luthier': ('Only if Delthea survived the battle at the Sluice Gate', ['G_水門3_デューテ死亡']),
+    'Mathilda': ('Only if she survived the battle', ['G_ドゼーの砦3_マチルダ死亡']),
+    'Delthea': ('Only if she survived the battle', ['G_水門3_デューテ死亡']),
+    'Tatiana': ("Only if Zeke didn't die at Rigel Plains", ['G_リゲル平野4_ジーク死亡']),
+    'Zeke': ('Only if Tatiana was rescued before the battle at Rigel Plains, where he then turns green, and he survived it',
+             ['G_リゲル平野4_ジークイベント', 'G_リゲル平野4_ジーク死亡']),
+    'Genny': ('Once you can leave the Priory', None),
+    'Saber': ("After the Wharf's event: talking to the Old Timer there", ['G_ノーヴァの港2_桟橋イベント']),
+    'Valbar': ('Only if he survived the battle', ['G_海賊の砦2_バルボ死亡']),
+    'Kamui': ('Only if he survived the battle; if Valbar is alive, Valbar must join first', None),
+    'Leon': ('Only if he survived the battle; if Valbar is alive, Valbar must join first', None),
+    'Palla': ('Only if she survived the battle', None),
+    'Catria': ('Only if she survived the battle', None),
+    # Each desert's boss falling sets G_ギースの砦内部3_ソニアかディーン (Scripts/砂漠の北.cmb 2, 砂漠の南 1), and the War Room's setup
+    # (作戦室_フェード前) then adds that one's portrait: Sonya's after the north desert, Deen's after the south.
+    'Sonya': ("Only if Celica's army takes the north desert: its boss falling there puts her in the War Room ({checks}, set by "
+              'Scripts/砂漠の北.cmb). Only one of Deen and Sonya joins.', ['G_ギースの砦内部3_ソニアかディーン']),
+    'Deen': ("Only if Celica's army takes the south desert: its boss falling there puts him in the War Room ({checks}, set by "
+             'Scripts/砂漠の南.cmb). Only one of Deen and Sonya joins.', ['G_ギースの砦内部3_ソニアかディーン']),
+    'Nomah': ('Reached once the water is lowered, past the Experience-granting spring', None),
+}
+
+# Serenes Forest (fire-emblem-echoes-shadows-valentia/characters/recruitment): the act each unit joins in and how. The act, place, room
+# and way are read from the game's event sheets (fe15_joins.py); this is kept as the list of who joins, and as the tests' check.
 RECRUITMENT = {
     'Alm': (1, 'Automatically from the start'),
     'Lukas': (1, 'Automatically before leaving Ram Village'),

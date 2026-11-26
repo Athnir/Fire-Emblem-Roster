@@ -44,12 +44,13 @@ Addresses below are bank:$addr.
 - **Units each chapter brings** (8:$8490, u16 pointers by chapter − 1): whole 27-byte records ended by a 0 character. Chapter 1's is the
   starting army.
 - **Village recruits** (3:$9466): whole records, given by a place to visit (3:$A0F1) whose first byte is 0x80; 0x81 / 0x82 give
-  Samson and Arran in Chapter 16, each only while the other isn't in your army (3:$9B46). Only Marth can visit (3:$9AEA).
-  Seizing Chapter 23's throne frees Elice.
+  the chapter's first and second records (3:$9D58), Arran at (7, 19) and Samson at (10, 19) in Chapter 16, each only while the other
+  isn't in your army (3:$9B51-$9BA9). Only Marth can visit (3:$9AEA). Seizing Chapter 23's throne frees Elice.
 - **Talks** (15:$EDB5 talker, $EDC4 foe, $EDE0 the character it becomes).
 - **Recruits that come to Marth** (3:$A3C1 -> 3:$A3DA: foe, character, conversation, a character that must be in your army): the foe
-  joins on ending an enemy-phase move next to Marth (3:$8CE0). Minerva needs Maria; Catria, Palla (Chapter 14) and Est (Chapter 18)
-  arrive at all only with Minerva in your army (3:$91EC).
+  joins on ending an enemy-phase move next to Marth (3:$8CE0, run in the foe loop after each foe's action, 3:$8317). Minerva needs
+  Maria; Catria, Palla (Chapter 14) and Est (Chapter 18) arrive at all only with Minerva in your army (3:$91EC). No talk names those
+  four, so they join only so (their join's `how` is `approach`); Darros, Maria, Xane, Wendell and Rickard have a talk as well.
 - **A recruited foe** keeps the stats its class bases and level give (8:$BBF4: + (Lv − 1) / 2 to Str, Skl, the weapon level, Spd and
   Def, HP three times that) and gets a random Luck of 0-7 (3:$8E52; the app shows its average, 3.5).
 

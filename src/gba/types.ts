@@ -51,8 +51,9 @@ export interface GbaChapter {
 
 export interface GbaJoin {
   /** 'start': at the start of the chapter; 'talk': recruited by talking; 'visit': by visiting a village; 'event': during the
-   * chapter; 'end': at its end; 'unlock': added by the game's code once a condition (the note) is met. */
-  how: 'start' | 'talk' | 'visit' | 'event' | 'end' | 'unlock'
+   * chapter; 'end': at its end; 'unlock': added by the game's code once a condition (the note) is met; 'approach': a foe that joins
+   * on the enemy phase on ending a move next to `with` (Shadow Dragon and the Blade of Light's recruits with no talk). */
+  how: 'start' | 'talk' | 'visit' | 'event' | 'end' | 'unlock' | 'approach'
   with?: string[]
   turn?: number
   note?: string
@@ -69,6 +70,10 @@ export interface GbaUnit {
   level: number
   joinChapter: string
   join: GbaJoin
+  /** Where else they join (The Binding Blade): the first join on the other way through a split (Gonzalez on 10A, or on 10B), or a
+   * later chance (Perceval in Chapter 15). Shown in the Roster; under the spoiler block a unit whose `joinChapter` isn't on the route
+   * walked joins at the first of these that is. */
+  alsoJoins?: { chapter: string; join: GbaJoin; level?: number }[]
   /** None in Mystery of the Emblem. */
   affinity?: string
   /** Their stats when they join: the class's bases plus their own (Luck is their own). */
@@ -119,8 +124,9 @@ export interface GbaAvatar {
   text?: string
 }
 
-/** A story choice that moves when some units join, not who joins (New Mystery's prologue questions): asked at the end of `after`, each
- * answer giving the units it names their join. */
+/** A story choice that moves when some units join (New Mystery's prologue questions), or who joins (Gaiden's and Shadows of Valentia's
+ * two deserts: Deen or Sonya): asked at the end of `after`, each answer giving the units it names their join, and taking out of every
+ * tab the units in its `leaves`, who don't join with it. */
 export interface GbaJoinChoice {
   id: string
   after: string
@@ -129,6 +135,10 @@ export interface GbaJoinChoice {
     id: string
     label: string
     joins: Record<string, { joinChapter: string; join: GbaJoin; level?: number; classId?: string; away?: string[] }>
+    leaves?: string[]
+    /** The bar's button, where "Proceed to (the chapter): (the label)" wouldn't read as the game asks it (New Mystery: "Proceed to
+     * Prologue IV: answered Yes"). */
+    proceed?: string
   }[]
 }
 

@@ -15,7 +15,7 @@ from fe13_bin import Bin
 import fe15_bin as FB
 import fe15_joins as J
 from class_weapons import fe15_class_weapons
-from fe15_recruitment import RECRUITMENT
+from fe15_recruitment import CONDITIONS, RECRUITMENT
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ROMFS = os.path.join(ROOT, 'data-raw', 'fe15', 'romfs')
@@ -205,8 +205,9 @@ def main():
             if nm and nm not in people:
                 people[nm] = o
     units, used = [], set()
-    # Who joins, in which act, where and how: the event sheets and map scripts (scripts/fe15_joins.py). The conditions a join's variables
-    # carry (survived the battle, Sonya or Deen) are given in Serenes Forest's words.
+    # Who joins, in which act, where (the place and room, as the game names them) and how: the event sheets and map scripts
+    # (scripts/fe15_joins.py). What a join waits on is CONDITIONS' words, each citing the sheet's variables that settle it (checked to be
+    # on the join's way) or credited to Serenes Forest where the sheets don't show it plainly.
     found = J.joins()
     leaders = {'アルム': 'Joins as the Prologue ends.', 'セリカ': 'Joins as Act 1 ends (its closing event).'}
     entries = []
@@ -226,12 +227,18 @@ def main():
             if j['key'].endswith('の砦') and how == 'end':
                 how, place = 'event', f"When the battle at {j['place']} is won (its map script)."
             else:
-                place = f"At {j['place']}."
+                place = f"At {j['place']}" + (f" ({' or '.join(j['rooms'])})" if j['rooms'] else '') + '.'
             note = place
+            if nm in CONDITIONS:
+                words, checks = CONDITIONS[nm]
+                if checks:
+                    assert set(checks) <= j['checks'], (nm, set(checks) - j['checks'])
+                    cited = ', '.join(checks)
+                    note += f' {words.format(checks=cited)}' if '{checks}' in words else f' {words} ({cited}).'
+                else:
+                    note += f' {words} (Serenes Forest).'
             if j['celica']:
                 note += " The village's events also let Celica's army recruit them, from Act 4."
-            if nm in RECRUITMENT:
-                note += f' Serenes Forest: {RECRUITMENT[nm][1]}.'
         join = {'how': how, **({'with': [lord]} if how == 'talk' else {}), 'note': note}
         entries.append(((0 if story == 'alm' else 1, act, n), nm, o, story, act, join))
     entries.sort(key=lambda e: e[0])

@@ -199,7 +199,7 @@ def main():
         }
 
     expected = {unit_id[u['character']]: u['expectedGains'] for u in data['units']}
-    items = {unit_id[u['character']]: u['item'] for u in data['units'] if u['item']}
+    # The items units join with are the Armory's (its Gaiden names them as Shadows of Valentia does); no table of them here.
     menu_names = {unit_id[u['character']]: u['menuName'] for u in data['units']}
     translation_classes = {str(k): raw[k]['name'] for k in sorted(raw)}
     sov_units = {unit_id[ch]: SOV_NAMES[ch] for ch in by_char}
@@ -271,8 +271,6 @@ def main():
         'export const FE2_SPELL_STATS: Record<string, GbaSpellInfo> = {',
         *[f'  {js(k)}: {js(v)},' for k, v in spell_stats.items()],
         '}',
-        '',
-        f'export const FE2_STARTING_ITEMS: Record<string, string> = {js(items)}',
         '',
         '// The units\' and classes\' names in the translation\'s menus, and Shadows of Valentia\'s official English (the names shown).',
         f'export const FE2_MENU_NAMES: Record<string, string> = {js(menu_names)}',

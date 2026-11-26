@@ -11,6 +11,9 @@ scripts (Scripts/*.cmb):
 - The act: an act section on the way (N章), a chapter condition (*章 == or >= N), or the act the game's own variable names carry
   (G_<location><N>_...); the earliest found. With none on the way, the act the location's variables carry.
 - The army: the location's route (Chapter.bin: 1 Alm's, 2 Celica's); a join reached only under *ルート セリカ is Celica's.
+- The room: back from the join to a sequence the sheet adds as a place to go (移動先追加: argument 1), named MID_拠点_<location>_<room>
+  (Grieth's Citadel Interior's War Room for Deen and Sonya, its Dungeon 1 for Est); `checks` are the conditions (condition 1) of the
+  rows on the way, the variables a join waits on (G_ドゼーの砦3_マチルダ死亡: Mathilda didn't die in the battle).
 - Conrad joins in a map script: Dolth Keep's ending handler calls ev::JoinUnit('PID_コンラート').
 """
 import glob
@@ -64,26 +67,53 @@ def _acts(f, place):
     return out
 
 
+def rooms_reaching(seq, rooms, into):
+    """The rooms (sequences a sheet adds with 移動先追加) a sequence is reached from, back through the rows that lead into each, and
+    the conditions (condition 1) of the rows on the way."""
+    found, checks, todo, seen = set(), set(), [seq], {seq}
+    while todo:
+        cur = todo.pop()
+        if cur in rooms:
+            found.add(cur)
+            continue
+        for _csec, cseq, cf, _person in into.get(cur, []):
+            if isinstance(cf[2], str) and cf[2]:
+                checks.add(cf[2])
+            if cseq and cseq not in seen:
+                seen.add(cseq)
+                todo.append(cseq)
+    return found, checks
+
+
 def joins():
-    """{person key: {'place', 'act', 'how', 'celica' (Celica's army can recruit them too)}} in file order."""
+    """{person key: {'place', 'act', 'how', 'celica' (Celica's army can recruit them too), 'rooms' (the rooms' names), 'checks'}} in
+    file order."""
     names = fates_text.read(os.path.join(ROMFS, 'm', '@NOA_EN', 'Name.bin.lz'))
     out = {}
     acts_of = {}
 
-    def add(person, place, act, how, celica):
-        e = out.setdefault(person, {'place': names.get('MID_' + place, place), 'key': place, 'act': act, 'how': how, 'celica': celica})
+    def add(person, place, act, how, celica, rooms=(), checks=()):
+        e = out.setdefault(person, {'place': names.get('MID_' + place, place), 'key': place, 'act': act, 'how': how, 'celica': celica,
+                                    'rooms': [], 'checks': set()})
         # Several ways to one join (Zeke's first visit and his talk): a talk wins, the earliest act, Celica's if any.
         if how == 'talk' and e['how'] == 'event':
             e['how'] = 'talk'
         if act is not None and (e['act'] is None or act < e['act']):
             e['act'] = act
         e['celica'] = e['celica'] or celica
+        for r in rooms:
+            name = names.get(f'MID_拠点_{place}_{r}')
+            assert name, (place, r)
+            if name not in e['rooms']:
+                e['rooms'].append(name)
+        e['checks'] |= set(checks)
 
     for path in sorted(glob.glob(os.path.join(EVENTS, '*.bin.lz'))):
         place = os.path.basename(path)[:-7]
         if place in ('Sample',) or place.startswith(('テスト', 'ダミー')):
             continue
         rows = sheet(path)
+        rooms = {f[5] for _, _, f in rows if f[1] == '移動先追加' and isinstance(f[5], str)}
         into = defaultdict(list)
         for sec, seq, f in rows:
             if f[1] in ENTER and isinstance(f[5], str):
@@ -122,8 +152,9 @@ def joins():
             own = acts_of[place]
             act = min(acts) if acts else (own.most_common(1)[0][0] if own else None)
             how = 'end' if ending else 'talk' if talked else 'event'
+            found, checks = rooms_reaching(seq, rooms, into)
             for p in people:
-                add(p, place, act, how, 'セリカ' in routes)
+                add(p, place, act, how, 'セリカ' in routes, sorted(found), checks)
     # Conrad: a map script's ending handler; its act the one the location's event sheets carry.
     for path in sorted(glob.glob(os.path.join(ROMFS, 'Scripts', '*.cmb'))):
         s = Script(path)

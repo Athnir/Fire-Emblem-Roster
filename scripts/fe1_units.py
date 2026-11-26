@@ -430,13 +430,14 @@ def build(game):
                     join['turn'] = turn & 0x7F
                 if f[0] in come:
                     becomes, conv, need = come[f[0]]
-                    who = eng[becomes]
                     if need and kind == 'reinforcement':
                         notes.append(f'Arrives on turn {join["turn"]}, only with {eng[need]} in your army (3:$91EC).')
-                    lead = 'Also joins' if ways else f'{who} starts the talk: joins'
-                    notes.append(f'{lead} on the enemy phase on ending a move next to {eng[1]} (3:$8CE0)'
+                    # The list (3:$A3DA) names no talker: its reader (3:$8CE0) runs in the enemy phase's foe loop and takes the foe in
+                    # when it stops beside a Lord's marker (3:$8EC4). A foe no talk names (Minerva, Catria, Palla, Est) joins only so.
+                    notes.append(f"{'Also joins' if ways else 'Joins'} on the enemy phase on ending a move next to {eng[1]} (3:$8CE0)"
                                  + (f', only with {eng[need]} in your army' if need else '') + '.')
                     if not ways:
+                        join['how'] = 'approach'
                         ways.append(eng[1])
                 join['with'] = ways
                 notes.append('Joins with the stats the foe had (its class bases and level) and a random Luck of 0-7 (3:$8E52).')

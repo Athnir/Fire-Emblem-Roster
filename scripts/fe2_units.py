@@ -114,8 +114,11 @@ JOIN_RULES = {
     23: {'opens': [27]}, 26: {'gone': [0x88]}, 25: {'gone': [0x9D]}, 33: {}, 30: {'gone': [0x8B]},
     34: {'opens': [66], 'gone': [0x39, 0x8B]}, 3: {}, 4: {'opens': [63]},
 }
-# The joins in words: {place} is the patch's name of the town (spaces put back), {cN} character N's name as the units have it.
-_GUEST = ('Talk to {him} at the {place}. {He} fights on your side in a battle before it (a guest); if {he} dies there, {his} talk is '
+# The joins in words: {place} is the patch's name of the town (spaces put back), {cN} character N's name as the units have it, {nN}
+# world-map node N's name (the battles: 19 Sofia Shore, 22 and 23 the two deserts). Foes go by Shadows of Valentia's names, as the
+# Armory's Gaiden does (its scripts/fe2_data.py FOE_SOV and FOE_CLASSES: the translation's "Tatara" is Tatarrah, its "Gaha" Garth, a
+# Brigand), the translation's beside where it's the only name the patched game shows.
+_GUEST =('Talk to {him} at the {place}. {He} fights on your side in a battle before it (a guest); if {he} dies there, {his} talk is '
           'gone (flag event {e}).')
 JOIN_NOTES = {
     5: 'Talk to him at {place} after the opening scene and after talking to {c3} there (each talk opens the next: flag events 17, 18, '
@@ -140,19 +143,26 @@ JOIN_NOTES = {
     18: _GUEST.format(him='him', He='He', he='he', his='his', e=15, place='{place}'),
     28: 'Talk to him at the {place} (the Forest Village).',
     19: _GUEST.format(him='her', He='She', he='she', his='her', e=33, place='{place}').replace('at the {place}', 'at {place}'),
-    29: "Talk to her at the {place}. She fights against you there under Tatara's spell (a foe, 8:$9606); if she is killed, her talk is "
-        'gone (flag event 34).',
-    32: 'Talk to her at {place} once the foe the translation calls Gaha (a Thief, 8:$951E) is beaten (flag event 37). She fights on '
+    29: "Talk to her at the {place}. She fights against you there under Tatarrah's spell (a foe, 8:$9606); if she is killed, her talk "
+        'is gone (flag event 34).',
+    32: 'Talk to her at {place} once Garth (Gaha in the translation), a Brigand, falls at {n19} (8:$951E; flag event 37). She fights on '
         'your side in that battle (a guest); if she dies there, her talk is gone (flag event 38).',
-    31: 'Talk to her at {place} once the foe the translation calls Gaha (a Thief, 8:$951E) is beaten (flag event 37). She fights on '
+    31: 'Talk to her at {place} once Garth (Gaha in the translation), a Brigand, falls at {n19} (8:$951E; flag event 37). She fights on '
         'your side in that battle (a guest); if she dies there, her talk is gone (flag event 39).',
     22: 'Talk to him at the {place} (the Mountain Village).',
     23: "Talk to him at the {place} (the Desert Fortress). Only {c2}'s army finds him: hers arriving opens his talk (flag event 27), "
         "{c1}'s closes it (flag event 42).",
-    26: 'Talk to him at {place}. Only one of {c26} and {c25} joins (either talk closes both: flag events 51, 52), and {c26} is not '
-        'there if he was killed as a foe (8:$9557; flag event 28).',
-    25: 'Talk to her at {place}. Only one of {c26} and {c25} joins (either talk closes both: flag events 51, 52), and {c25} is not '
-        'there if she was killed as a foe (8:$9567; flag event 29).',
+    # The two deserts, which alone lead to Fort Geeth: the leader whose desert Celica's army takes falls there (flag event 28 or 29
+    # takes them out of the town), and the world map's next enemy phase marches the other desert's army to the town (7:$A484), where
+    # an army reaching a town leaves the world map (7:$9C41), so its leader waits there to be talked to (data-raw/fe2/README.md).
+    26: "Talk to him at {place}. He leads the army of the north desert, {n22} (a foe, 8:$9557), and {c2}'s army beats one of the "
+        "two deserts' armies on its way to {place}: the leader who falls there is gone (flag events 28, 29), and the other desert's "
+        "army leaves for {place} (7:$A484). So he joins only if {c2}'s army takes the south desert, {n23}. Only one of {c26} and {c25} "
+        'joins (either talk closes both: flag events 51, 52).',
+    25: "Talk to her at {place}. She leads the army of the south desert, {n23} (a foe, 8:$9567), and {c2}'s army beats one of the "
+        "two deserts' armies on its way to {place}: the leader who falls there is gone (flag events 28, 29), and the other desert's "
+        "army leaves for {place} (7:$A484). So she joins only if {c2}'s army takes the north desert, {n22}. Only one of {c26} and {c25} "
+        'joins (either talk closes both: flag events 51, 52).',
     33: 'Talk to her at {place}.',
     30: "Talk to her at {place} (Nuibaba's mansion). She is gone if {c34} was killed as a foe (8:$9634; flag event 31).",
     34: "Talk to him at the {place}. Only {c1}'s army finds him: its arriving opens his talk (flag event 66); he is gone if he was "
@@ -489,6 +499,8 @@ def build(game):
         dialogue_names[ch] = name
 
     names_by_char = {f'c{ch}': SOV_NAMES.get(ch, dialogue_names.get(ch, game.menu_name(ch))) for ch in range(1, CHARACTERS + 1)}
+    node_names = {f'n{n}': readable(game.place(n)) for n in (19, 22, 23)}
+    assert list(node_names.values()) == ['Sofia Shore', 'N. Desert', 'S. Desert'], node_names
     out_units = []
     for u in units:
         ch, rec = u['character'], game.record(u['record'])
@@ -518,7 +530,7 @@ def build(game):
         else:
             place = town_name(u['town'])
             unit['join'] = {'how': 'talk', 'with': ['Alm' if u['story'] == 'alm' else 'Celica'],
-                            'note': JOIN_NOTES[u['record']].format(place=readable(place), **names_by_char),
+                            'note': JOIN_NOTES[u['record']].format(place=readable(place), **names_by_char, **node_names),
                             'town': u['town'], 'place': place, 'trigger': u['trigger'], 'actor': u['actor'],
                             'script': u['script'], 'initiallyOpen': u['initiallyOpen'], 'opens': u['opensBy'],
                             'closes': u['closedBy'], 'takenAway': u['takenAwayBy'], 'broughtIn': u['broughtInBy']}

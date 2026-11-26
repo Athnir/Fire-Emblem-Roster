@@ -40,11 +40,20 @@ describe('Shadow Dragon and the Blade of Light units', () => {
     expect(join('Wrys')).toBe('Ch.1 visit Marth')
     expect(join('Navarre')).toBe('Ch.3 talk Caeda')
     expect(join('Merric')).toBe('Ch.4 visit Marth')
-    expect(join('Minerva')).toBe('Ch.10 talk Marth')
+    // No talk names Minerva, Catria, Palla or Est: the chapter's recruit list (3:$A3DA) takes them in on the enemy phase when they end
+    // a move next to Marth (3:$8CE0, read in the foe loop); Wendell has Merric's talk as well, Darros Marth's.
+    for (const name of ['Minerva', 'Catria', 'Palla', 'Est']) {
+      expect(unitByName.get(name)!.join.how, name).toBe('approach')
+      expect(unitByName.get(name)!.join.note, name).not.toMatch(/talk/)
+    }
+    expect(join('Minerva')).toBe('Ch.10 approach Marth')
+    expect(join('Wendell')).toBe('Ch.5 talk Merric')
+    expect(join('Darros')).toBe('Ch.2 talk Marth')
     expect(join('Tiki')).toBe('Ch.19 talk Bantu')
     expect(join('Elice')).toBe('Ch.23 end Marth')
     expect(join('Gotoh')).toBe('Ch.25 start')
     expect(unitByName.get('Minerva')!.join.note).toContain('only with Maria')
+    expect(unitByName.get('Wendell')!.join.note).toContain('Also joins on the enemy phase on ending a move next to Marth')
     expect(unitByName.get('Arran')!.join.note).toContain('Arran or Samson, not both')
   })
 

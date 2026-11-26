@@ -225,22 +225,26 @@ function answerText(data: GbaData, a: GbaAvatarAnswer): string {
   return [part(a.bases, ''), part(a.growths, '%')].filter(Boolean).join(' · ')
 }
 
-/** The units as the story choices picked so far make them join (New Mystery's prologue questions); a choice not picked keeps the data's
- * join, which names both answers. */
+/** The units as the story choices picked so far make them join (New Mystery's prologue questions), without those an answer leaves out
+ * (Gaiden's desert: Deen or Sonya); a choice not picked keeps the data's join, which names both answers, and every unit. */
 function withChoices(data: GbaData, picks: Record<string, string>): GbaData {
   if (!data.choices?.length) return data
   const moves = new Map<string, GbaJoinChoice['options'][number]['joins'][string]>()
+  const gone = new Set<string>()
   for (const c of data.choices) {
     const option = c.options.find((o) => o.id === picks[`${data.gameId}/${c.id}`])
     for (const [id, j] of Object.entries(option?.joins ?? {})) moves.set(id, j)
+    for (const id of option?.leaves ?? []) gone.add(id)
   }
-  if (!moves.size) return data
+  if (!moves.size && !gone.size) return data
   return {
     ...data,
-    units: data.units.map((u) => {
-      const j = moves.get(u.id)
-      return j ? { ...u, joinChapter: j.joinChapter, join: j.join, away: j.away } : u
-    }),
+    units: data.units
+      .filter((u) => !gone.has(u.id))
+      .map((u) => {
+        const j = moves.get(u.id)
+        return j ? { ...u, joinChapter: j.joinChapter, join: j.join, away: j.away } : u
+      }),
   }
 }
 
@@ -249,7 +253,7 @@ function choiceBranches(data: GbaData): GbaBranch[] {
   return (data.choices ?? []).flatMap((c) => {
     const next = data.chapters[data.chapters.findIndex((ch) => ch.id === c.after) + 1]
     return next && c.after !== next.id
-      ? [{ id: c.id, after: c.after, question: c.question, choices: c.options.map((o) => ({ id: o.id, label: o.label, chapters: [next.id] })) }]
+      ? [{ id: c.id, after: c.after, question: c.question, choices: c.options.map((o) => ({ id: o.id, label: o.label, chapters: [next.id], proceed: o.proceed })) }]
       : []
   })
 }
@@ -339,7 +343,7 @@ function spoilerView(data: GbaData, picked: string | undefined, setStory: (gameI
   const view: GbaData = {
     ...data,
     chapters: reached,
-    units: data.units.filter((u) => ids.has(u.joinChapter) && (!u.story || u.story === (story ?? route)?.id)),
+    units: data.units.flatMap((u) => (!u.story || u.story === (story ?? route)?.id ? reachedJoin(u, ids) : [])),
   }
   const own = ownBranches(data)
   const onChange = (i: number) => {
@@ -393,6 +397,15 @@ function spoilerView(data: GbaData, picked: string | undefined, setStory: (gameI
     </div>
   )
   return { view, story: story ?? route, picker }
+}
+
+/** A unit as the spoiler block walks the story: from its join chapter once reached, else from the first of its other joins that is
+ * (`alsoJoins`: The Binding Blade's Gonzalez joins on 10A, or on 10B for the other way), with that join's level; not before. */
+export function reachedJoin(u: GbaUnit, ids: Set<string>): GbaUnit[] {
+  if (ids.has(u.joinChapter)) return [u]
+  const alt = u.alsoJoins?.find((a) => ids.has(a.chapter))
+  if (!alt) return []
+  return [{ ...u, joinChapter: alt.chapter, join: alt.join, level: alt.level ?? u.level, alsoJoins: u.alsoJoins!.filter((a) => a !== alt) }]
 }
 
 /** The switch between a game's stories. */
@@ -485,6 +498,7 @@ function joinText(data: GbaData, u: GbaUnit): string {
   if (j.how === 'event') return `${where}: joins ${j.turn ? `on turn ${j.turn}` : 'during the chapter'}`
   if (j.how === 'unlock') return `${where}: unlocked`
   if (j.how === 'end') return `${where}: joins at the end of the chapter${j.with?.length ? ` if ${j.with.join(' or ')} talked to them` : ''}`
+  if (j.how === 'approach') return `${where}: joins on the enemy phase on ending a move next to ${j.with?.join(' or ') ?? 'the Lord'}`
   return `${where}: joins at the start`
 }
 
@@ -586,6 +600,17 @@ function UnitDetail({ data, unit: joined }: { data: GbaData; unit: GbaUnit }) {
             {joinText(data, unit)}
           </div>
           <Held text={unit.join.note} className="text-neutral-400" />
+          {/* Their other joins (the other way through a split, a later chance), each once its chapter is on the walk shown. */}
+          {unit.alsoJoins
+            ?.filter((a) => data.chapters.some((c) => c.id === a.chapter))
+            .map((a) => (
+              <div key={a.chapter}>
+                <span className="text-neutral-500">Also joins: </span>
+                {joinText(data, { ...unit, joinChapter: a.chapter, join: a.join })}
+                {a.level !== undefined && a.level !== unit.level && ` (Lv ${a.level})`}
+                <Held text={a.join.note} className="text-neutral-400" />
+              </div>
+            ))}
           {unit.traits?.map((t) => (
             <div key={t}>
               <span className="text-neutral-500">Special: </span>

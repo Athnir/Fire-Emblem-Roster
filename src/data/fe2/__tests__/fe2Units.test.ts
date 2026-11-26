@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FE2_DATA } from '../../../games/fe2'
 import {
   FE2_CHAPTERS,
   FE2_CLASSES,
@@ -161,6 +162,26 @@ describe('Gaiden units', () => {
     expect(unitById.get('fe2-palla')!.altName).toBe('Pala')
     expect(unitById.get('fe2-clive')!.altName).toBe('Cleve')
     expect(unitById.get('fe2-alm')!.altName).toBeUndefined()
+  })
+
+  it("names the foes in its notes Shadows of Valentia's way too, as the Armory's Gaiden does", () => {
+    // The translation's "Tatara" and "Gaha" (a "Thief") are the remake's Tatarrah and Garth, a Brigand; Garth falling at Sofia Shore
+    // opens Palla's and Catria's talks (flag event 37).
+    expect(unitById.get('fe2-delthea')!.join.note).toContain("under Tatarrah's spell")
+    for (const id of ['fe2-palla', 'fe2-catria'])
+      expect(unitById.get(id)!.join.note).toContain('once Garth (Gaha in the translation), a Brigand, falls at Sofia Shore (8:$951E; flag event 37)')
+    // (Places keep the translation's names, the Thief Shrine among them.)
+    for (const u of FE2_UNITS) expect(u.join.note ?? '', u.id).not.toMatch(/Tatara'|calls Gaha|a Thief/)
+  })
+
+  it("asks which desert Celica's army crosses: the leader there falls, and the other desert's leader joins at Fort Geeth", () => {
+    // Deen leads the north desert's army and Sonya the south's; one falls, and the other's army withdraws to Fort Geeth's town
+    // (7:$A484), so the answer takes the one who doesn't join out of every tab.
+    const desert = FE2_DATA.choices!.find((c) => c.id === 'desert')!
+    expect(desert.after).toBe('fe2-celica-2')
+    expect(Object.fromEntries(desert.options.map((o) => [o.id, o.leaves]))).toEqual({ north: ['fe2-deen'], south: ['fe2-sonya'] })
+    expect(unitById.get('fe2-deen')!.join.note).toContain("So he joins only if Celica's army takes the south desert, S. Desert.")
+    expect(unitById.get('fe2-sonya')!.join.note).toContain("So she joins only if Celica's army takes the north desert, N. Desert.")
   })
 })
 

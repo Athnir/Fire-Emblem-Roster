@@ -34,8 +34,13 @@ Four tables, read by `read_supports` in the generator:
   conversations but no entry opens from Act 1.
 
 All of it matches Serenes Forest's support-bonus page but three values (the test lists them): Celica and Conrad's ranks open in Act 4
-here (Serenes Forest: 3; Conrad joins in Act 4), and Tatiana's B with Zeke gives Avoid +7 (Serenes Forest: +5). The range (3 tiles)
-is Serenes Forest's.
+here (Serenes Forest: 3; Conrad joins in Act 4), and Tatiana's B with Zeke gives Avoid +7 (Serenes Forest: +5).
+
+How the bonuses apply is the program's (0x3111b0, run for each side of the battle calculation 0x2ee950: the forecast and the fight,
+attacking or defending; read in the Armory, its `scripts/build-fe15-supports.py`, which checks the instructions): a partner counts while
+it stands 1 to 3 tiles, counted in steps (|dx| + |dy|), from the tile the unit fights from, and is in the unit's own army (foes' pairs
+too); its row is the pair's current rank's alone (each already the whole bonus at that rank, so ranks don't stack); and every partner in
+reach adds its row, with no cap, the forecast showing the four that give the most.
 
 ## Spells (the Spells tab)
 
@@ -76,14 +81,22 @@ bytecode, `scripts/fates_cmb.py`):
   ending; otherwise a scene on arrival (Lukas, Gray and Tobin; Mae and Boey; Clive).
 - The act: an act section on the way, a chapter condition (`*章` == or >= N), or the act the game's own variable names carry
   (`G_<location><N>_...`), the earliest; with none on the way, the act the location's variables carry. The place: the location's name
-  (`m/@NOA_EN/Name.bin`, MID_<location>). The army: the person's (Person.bin +24); Ram Village's talks with Faye and Kliff also have a
-  Celica's-army branch, opened from Act 4.
+  (`m/@NOA_EN/Name.bin`, MID_<location>), and the room: back from the join to a sequence the sheet adds as a place to go
+  (`移動先追加`), named `MID_拠点_<location>_<room>` (Deen and Sonya in Grieth's Citadel Interior's War Room, not its prison; Est in its
+  Dungeon 1). The army: the person's (Person.bin +24); Ram Village's talks with Faye and Kliff also have a Celica's-army branch,
+  opened from Act 4.
 - Conrad joins in Dolth Keep's map script (its winning handler calls `ev::JoinUnit('PID_コンラート')`); the only script join.
 - Alm joins as the Prologue ends and Celica as Act 1 ends (each in that part's closing event): each is listed from the next act's start.
 
 Every act matches Serenes Forest's recruitment page, and so does the way but Clair's (there "automatically"; the file's cell scene is a
-talk with a choice). The conditions a join's variables carry (survived the battle, Sonya or Deen, after Clive joins) are Serenes Forest's
-words (`scripts/fe15_recruitment.py`). The DLC's Cipher Legends units aren't in the user's dump.
+talk with a choice). What a join waits on (`scripts/fe15_recruitment.py`, CONDITIONS) cites the sheet's variables on its way where they
+settle it (the builder checks each is there): a death in the battle (`G_ドゼーの砦3_マチルダ死亡`, `G_水門3_デューテ死亡`, which Luthier's
+join waits on too, `G_海賊の砦2_バルボ死亡`, `G_リゲル平野4_ジーク死亡`, which Tatiana's waits on: Serenes Forest's "before defeating a
+single enemy in Rigel Plains" isn't in her sheet), Zeke's turn on Rigel Plains (`G_リゲル平野4_ジークイベント`), the Wharf's event before
+Saber's (`G_ノーヴァの港2_桟橋イベント`), Clive's scene before Python's (`G_解放軍のアジト1_強制会話_アジト奥`), and the desert taken
+(`G_ギースの砦内部3_ソニアかディーン`, set when a desert's boss falls: `Scripts/砂漠の北.cmb` 2, Sonya; `砂漠の南` 1, Deen), which the
+Roster asks as a story choice (`desert`). The rest are Serenes Forest's words, credited so. Atlas's sheet also shows him only until
+Grieth's Citadel is cleared unless `G_山の村3_アトラス会話` is 1: not said yet. The DLC's Cipher Legends units aren't in the user's dump.
 
 ## Portraits and icons (`scripts/fe15_portraits.py`)
 

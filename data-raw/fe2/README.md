@@ -147,9 +147,14 @@ A town is entered from a world-map node (49 onward): 13:$B98C[node - 49] is the 
   Celica's army and closes it for Alm's; the Regal Village (21) opens Zeke's for Alm's.
 - **Deaths** (15:$F18D, 3 bytes: the character, a kind, a value; checked as a unit dies, 9:$8BC8): kind 1 runs a flag event. A
   guest dying closes their talk (Kamui 13, Leon 14, Valbar 15, Mathilda 33, Palla 38, Catria 39); the foes Delthea (145, 8:$9606),
-  Deen (136, 8:$9557), Sonya (157, 8:$9567) and Zeke (139, 8:$9634) take themselves away, and Zeke Tatiana with him (31); the
-  foe the patch calls Gaha (158, a Thief, 8:$951E) opens Palla's and Catria's talks (37). Forsyth dying takes the Liberation HQ's
-  people away (59, 60). One entry is for character 57, which no unit is (dead data).
+  Deen (136, 8:$9557), Sonya (157, 8:$9567) and Zeke (139, 8:$9634) take themselves away, and Zeke Tatiana with him (31); Garth
+  (the patch's Gaha, 158, a Brigand, 8:$951E: names as Shadows of Valentia's, the Armory's) falling at Sofia Shore opens Palla's and
+  Catria's talks (37). Forsyth dying takes the Liberation HQ's people away (59, 60). One entry is for character 57, which no unit is
+  (dead data). Kind 3 sets $6D92 |= value << 6 (9:$8CAB): Deen's bit 7, Sonya's bit 6. They lead the two deserts' armies (the north,
+  node 22, and the south, node 23, which alone lead to Fort Geeth); the leader whose desert Celica's army takes falls there, and with
+  one bit set the world map's next enemy phase marches the other desert's army to Fort Geeth's town (7:$A484, node 61 at 7:$A4D8),
+  where an army reaching a town leaves the world map (7:$9C41): so Deen joins if Celica's army takes the south desert, Sonya if the
+  north, and the Roster asks which (the Roster's story choice, `desert`).
 - **Guests** (6:$8B48: 15:$F16B by battle -> 15:$F178 lists of (character, $84)): Mathilda; Palla and Catria; Valbar, Kamui and
   Leon fight on your side, getting no EXP.
 - **The armies**: a new game makes Alm's army of Alm alone (8:$A6F2, list 0 at $90E0) at Ram (node 49, 6:$8889); Chapter 2's start

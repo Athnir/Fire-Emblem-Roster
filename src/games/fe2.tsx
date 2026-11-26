@@ -11,6 +11,7 @@ import {
 } from '../data/fe2/fe2Units'
 import { GbaBulkViewer, type GbaData, GbaPlanner, GbaRoster } from '../gba/screens'
 import { GbaSpells } from '../gba/spells'
+import type { GbaJoinChoice } from '../gba/types'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
@@ -21,6 +22,19 @@ import type { GameParts } from './index'
 
 const VILLAGER = '14'
 const MAGE = '15'
+
+// Who joins at Fort Geeth: Celica's army beats one of the two deserts' armies on its way there, its leader falls, and the other
+// desert's army withdraws to the town (7:$A484), whose leader joins by a talk (data-raw/fe2/README.md, Deaths). Picked in the Roster,
+// as the story's other choices of who joins are; the other leader leaves every tab.
+const DESERT: GbaJoinChoice = {
+  id: 'desert',
+  after: 'fe2-celica-2',
+  question: "Which desert does Celica's army cross on its way to Fort Geeth?",
+  options: [
+    { id: 'north', label: 'The north desert (Sonya joins)', joins: {}, leaves: ['fe2-deen'] },
+    { id: 'south', label: 'The south desert (Deen joins)', joins: {}, leaves: ['fe2-sonya'] },
+  ],
+}
 const SPELL_TEXT =
   "A spell is learned at the level-up where the game's count of the unit's levels reaches its number, and only if the class has the spell then (1:$ADDE). The level they join at counts as 1, a Villager's levels don't count, and becoming a Mage from a Villager starts the count again, knowing Fire alone. Becoming a Sage or a Priestess gives Recover, and a Saint Angel (8:$A9DF)."
 
@@ -48,6 +62,7 @@ export const FE2_DATA: GbaData = {
   spellStats: FE2_SPELL_STATS,
   spellBookText: `${SPELL_TEXT} A spell can't be cast unless the caster has more HP than it costs (9:$8B63). The ROM has no words for what a spell does: the white magic's are Serenes Forest's.`,
   altNameLabel: 'In the translation',
+  choices: [DESERT],
   supports: [],
   supportLevels: [],
   affinities: [],

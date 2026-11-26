@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FE15_DATA } from '../../../games/fe15'
 import { FE15_CLASSES, FE15_SUPPORTS, FE15_UNITS } from '../fe15Units'
 
 // Serenes Forest's Shadows of Valentia tables, copied here to check the data built from the game's files against them (the DLC's
@@ -85,5 +86,27 @@ describe('Shadows of Valentia units', () => {
       expect([u.name, u.join.how]).toEqual([u.name, how])
     }
     expect(FE15_UNITS.find((u) => u.name === 'Faye')!.join.note).toMatch(/Celica's army/)
+  })
+
+  it("names each join's place and room as the game does (MID_<place>, MID_拠点_<place>_<room>), not Serenes Forest's words", () => {
+    const note = (name: string) => FE15_UNITS.find((u) => u.name === name)!.join.note!
+    expect(note('Valbar')).toMatch(/^At Pirate Throne Interior \(Entrance\)\./)
+    expect(note('Mathilda')).toMatch(/^At Desaix's Fortress Interior \(Dungeon\)\. Only if she survived the battle \(G_ドゼーの砦3_マチルダ死亡\)\./)
+    expect(note('Zeke')).toMatch(/^At Rigelian Village \(House 1\)\./)
+    expect(note('Est')).toBe("At Grieth's Citadel Interior (Dungeon 1).")
+    // Deen and Sonya are in the War Room, not the prison: the desert taken decides which (its boss's fall sets the variable).
+    for (const name of ['Deen', 'Sonya']) {
+      expect(note(name)).toMatch(/^At Grieth's Citadel Interior \(War Room\)\. Only if Celica's army takes the (north|south) desert/)
+      expect(note(name)).toContain('Only one of Deen and Sonya joins.')
+    }
+    // No note keeps Serenes Forest's own place wording; what the files don't settle is credited to it.
+    for (const u of FE15_UNITS) expect(u.join.note ?? '', u.name).not.toMatch(/Serenes Forest:|dungeon cell|Mila Shrine|the Pirate Throne\b/)
+    expect(note('Palla')).toBe('At Zofia Harbor (Entrance). Only if she survived the battle (Serenes Forest).')
+  })
+
+  it("asks which desert Celica's army crosses, the other leader leaving every tab", () => {
+    const desert = FE15_DATA.choices!.find((c) => c.id === 'desert')!
+    expect(desert.after).toBe('fe15-celica-2')
+    expect(Object.fromEntries(desert.options.map((o) => [o.id, o.leaves]))).toEqual({ north: ['fe15-deen'], south: ['fe15-sonya'] })
   })
 })
