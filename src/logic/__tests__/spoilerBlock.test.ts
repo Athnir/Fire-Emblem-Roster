@@ -133,6 +133,6 @@ describe("the paid DLC, off until its switch is ticked (the user's call, 2026-11
     expect(dlc.length).toBeGreaterThan(0)
     expect(dlc.some((u) => u.name === 'Pr. Marth')).toBe(true)
     // Nobody else joins on a DLC chapter, and no story unit is among them.
-    expect(dlc.every((u) => FE13_DATA.chapters.find((c) => c.id === u.joinChapter)?.opensAfter === 'fe13-004')).toBe(true)
+    expect(dlc.every((u) => fe13OpenerOf(FE13_DATA.chapters, u.joinChapter) === 'fe13-004')).toBe(true)
   })
 })
