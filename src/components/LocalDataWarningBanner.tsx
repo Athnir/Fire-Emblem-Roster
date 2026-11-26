@@ -22,7 +22,7 @@ export function LocalDataWarningBanner() {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-amber-800/60 bg-amber-950/40 px-4 py-2 text-sm text-amber-100">
       <p>
-        Heads up: everything here (saved plans, builds, uploaded images) lives only in this browser —
+        Heads up: everything here (saved plans, builds, uploaded images) lives only in this browser:
         reinstalling the app, clearing site data, or switching devices erases it. Hit{' '}
         <span className="font-medium">Export Backup</span> above any time to keep a copy.
       </p>

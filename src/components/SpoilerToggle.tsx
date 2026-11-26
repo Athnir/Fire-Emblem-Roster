@@ -13,7 +13,7 @@ export function SpoilerToggle() {
       }`}
       title="Play along chapter by chapter: nothing shows before the chapter that reveals it"
     >
-      Spoiler block: {block ? 'ON' : 'OFF'}
+      Spoiler block: {block ? 'on' : 'off'}
     </button>
   )
 }

@@ -4,7 +4,7 @@ import { FE16_ABILITIES, FE16_ARTS, FE16_CLASSES, FE16_UNITS } from '../../data/
 import fe16 from '../../games/fe16'
 import { skillIconId } from '../../tellius/art'
 import { artId } from '../hooks'
-import { labelOf } from '../logic'
+import { artNameOf } from '../logic'
 
 /** A file as a picked folder, or an unzipped .zip, gives it: its name, and its path in webkitRelativePath. */
 function file(path: string): File {
@@ -19,7 +19,8 @@ const keyOf = (path: string) => fe16.art.match([file(path)]).matched[0]?.key
 describe('Three Houses art', () => {
   it('keeps each portrait where the Roster looks it up', () => {
     for (const u of FE16_UNITS) {
-      const id = artId('fe16', labelOf(u))
+      // The art keeps its names from before the labels became "Byleth (M)" (artNameOf), so uploaded art still shows.
+      const id = artId('fe16', artNameOf(u))
       expect(keyOf(`${id}.png`), u.name).toBe(assetKeys.portrait(id))
     }
     expect(keyOf('fe16/byleth_female.png')).toBe('portrait:fe16/byleth_female')

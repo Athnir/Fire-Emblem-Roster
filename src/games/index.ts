@@ -31,7 +31,7 @@ export interface Game {
   id: string
   /** Its number in the series (Fates is the 14th): the picker's order, and the name of its art folder ("fe14"). */
   number: number
-  /** As the picker lists it. */
+  /** As the picker lists it: the game's own name, without "Fire Emblem" (the user's call, 2026-11-26, as the Armory's). */
   title: string
   /** Short form for tight spots and file names. */
   short: string
@@ -47,119 +47,119 @@ export const GAMES: Game[] = [
   {
     id: 'fe1',
     number: 1,
-    title: 'Fire Emblem: Shadow Dragon & the Blade of Light',
+    title: 'Shadow Dragon & the Blade of Light',
     short: 'Blade of Light',
     load: () => import('./fe1').then((m) => m.default),
   },
   {
     id: 'fe2',
     number: 2,
-    title: 'Fire Emblem Gaiden',
+    title: 'Gaiden',
     short: 'Gaiden',
     load: () => import('./fe2').then((m) => m.default),
   },
   {
     id: 'fe3',
     number: 3,
-    title: 'Fire Emblem: Mystery of the Emblem',
+    title: 'Mystery of the Emblem',
     short: 'Mystery of the Emblem',
     load: () => import('./fe3').then((m) => m.default),
   },
   {
     id: 'fe4',
     number: 4,
-    title: 'Fire Emblem: Genealogy of the Holy War',
-    short: 'Genealogy',
+    title: 'Genealogy of the Holy War',
+    short: 'Genealogy of the Holy War',
     load: () => import('./fe4').then((m) => m.default),
   },
   {
     id: 'fe5',
     number: 5,
-    title: 'Fire Emblem: Thracia 776',
+    title: 'Thracia 776',
     short: 'Thracia 776',
     load: () => import('./fe5').then((m) => m.default),
   },
   {
     id: 'fe6',
     number: 6,
-    title: 'Fire Emblem: The Binding Blade',
-    short: 'Binding Blade',
+    title: 'The Binding Blade',
+    short: 'The Binding Blade',
     load: () => import('./fe6').then((m) => m.default),
   },
   {
     id: 'fe7',
     number: 7,
-    title: 'Fire Emblem: The Blazing Blade',
-    short: 'Blazing Blade',
+    title: 'The Blazing Blade',
+    short: 'The Blazing Blade',
     load: () => import('./fe7').then((m) => m.default),
   },
   {
     id: 'fe8',
     number: 8,
-    title: 'Fire Emblem: The Sacred Stones',
-    short: 'Sacred Stones',
+    title: 'The Sacred Stones',
+    short: 'The Sacred Stones',
     load: () => import('./fe8').then((m) => m.default),
   },
   {
     id: 'fe9',
     number: 9,
-    title: 'Fire Emblem: Path of Radiance',
+    title: 'Path of Radiance',
     short: 'Path of Radiance',
     load: () => import('./fe9').then((m) => m.default),
   },
   {
     id: 'fe10',
     number: 10,
-    title: 'Fire Emblem: Radiant Dawn',
+    title: 'Radiant Dawn',
     short: 'Radiant Dawn',
     load: () => import('./fe10').then((m) => m.default),
   },
   {
     id: 'fe11',
     number: 11,
-    title: 'Fire Emblem: Shadow Dragon',
+    title: 'Shadow Dragon',
     short: 'Shadow Dragon',
     load: () => import('./fe11').then((m) => m.default),
   },
   {
     id: 'fe12',
     number: 12,
-    title: 'Fire Emblem: New Mystery of the Emblem',
+    title: 'New Mystery of the Emblem',
     short: 'New Mystery',
     load: () => import('./fe12').then((m) => m.default),
   },
   {
     id: 'fe13',
     number: 13,
-    title: 'Fire Emblem Awakening',
+    title: 'Awakening',
     short: 'Awakening',
     load: () => import('./fe13').then((m) => m.default),
   },
   {
     id: 'fates',
     number: 14,
-    title: 'Fire Emblem Fates',
+    title: 'Fates',
     short: 'Fates',
     load: () => import('./fates').then((m) => m.default),
   },
   {
     id: 'fe15',
     number: 15,
-    title: 'Fire Emblem Echoes: Shadows of Valentia',
+    title: 'Shadows of Valentia',
     short: 'Shadows of Valentia',
     load: () => import('./fe15').then((m) => m.default),
   },
   {
     id: 'fe16',
     number: 16,
-    title: 'Fire Emblem: Three Houses',
+    title: 'Three Houses',
     short: 'Three Houses',
     load: () => import('./fe16').then((m) => m.default),
   },
   {
     id: 'fe17',
     number: 17,
-    title: 'Fire Emblem Engage',
+    title: 'Engage',
     short: 'Engage',
     load: () => import('./fe17').then((m) => m.default),
   },
@@ -174,7 +174,7 @@ export interface MissingGame {
 /** The mainline games the app doesn't have, listed in their place in the picker so the gaps show: Fortune's Weave, too new for solid
  * data (CLAUDE.md). */
 export const MISSING_GAMES: MissingGame[] = [
-  { title: "Fire Emblem: Fortune's Weave", why: 'not in the app yet' },
+  { title: "Fortune's Weave", why: 'not in the app yet' },
 ]
 
 /** The game's art folder in an all-games upload: "fe" and its number. Fates' "fates" folder from before is still read. */

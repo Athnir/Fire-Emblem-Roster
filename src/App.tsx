@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AllGamesBulkUpload } from './components/AllGamesBulkUpload'
 import { BackupControls } from './components/BackupControls'
 import { EditModeToggle } from './components/EditModeToggle'
+import { SettingsButton } from './components/SettingsButton'
 import { SpoilerToggle } from './components/SpoilerToggle'
 import { UpdateButton } from './components/UpdateButton'
 import { ExportImageButton } from './components/ExportImageButton'
@@ -116,6 +117,7 @@ function App() {
                 <ExportImageButton targetRef={mainRef} tabLabel={tab.label} context={game.short} />
               ))}
             <BackupControls />
+            <SettingsButton />
             <SpoilerToggle />
             <EditModeToggle />
             {/* The desktop app's files are on disk and change only when it's rebuilt, so it has nothing to check. */}
@@ -152,7 +154,7 @@ function App() {
         )}
         {editModeEnabled && (
           <p className="mt-2 text-xs text-amber-400">
-            Edit Mode is on — click any skill icon to upload your own image.
+            Edit Mode is on: click any skill icon to upload your own image.
           </p>
         )}
       </header>

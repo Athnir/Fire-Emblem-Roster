@@ -14,10 +14,10 @@ import { useEditSessionStore } from '../state/editSessionStore'
 
 const CHILDREN = characters.filter((c) => c.isChild)
 const CORRIN_BODY_VARIANTS: { gender: 'M' | 'F'; height: 'short' | 'tall'; label: string }[] = [
-  { gender: 'M', height: 'short', label: 'Corrin M — short' },
-  { gender: 'M', height: 'tall', label: 'Corrin M — tall' },
-  { gender: 'F', height: 'short', label: 'Corrin F — short' },
-  { gender: 'F', height: 'tall', label: 'Corrin F — tall' },
+  { gender: 'M', height: 'short', label: 'Corrin (M), short' },
+  { gender: 'M', height: 'tall', label: 'Corrin (M), tall' },
+  { gender: 'F', height: 'short', label: 'Corrin (F), short' },
+  { gender: 'F', height: 'tall', label: 'Corrin (F), tall' },
 ]
 
 /**
@@ -127,7 +127,7 @@ export function UploadSection({
           )}
         </div>
       )}
-      {status === 'done' && <p className="text-xs text-emerald-400">Done — already visible anywhere they're shown, no reload needed.</p>}
+      {status === 'done' && <p className="text-xs text-emerald-400">Done: already visible anywhere they're shown, no reload needed.</p>}
     </div>
   )
 }
@@ -148,17 +148,17 @@ export function BulkAssetUpload({ onClose }: { onClose: () => void }) {
         </div>
         <p className="text-xs text-neutral-500">
           Everything's matched automatically and stored on this device only, same as Edit Mode's
-          single-icon uploads — nothing is sent anywhere.
+          single-icon uploads; nothing is sent anywhere.
         </p>
 
         <UploadSection
           title="Select an entire folder"
-          hint='Pick your whole "public" backup folder (or just "art" or "skills") in one go — every skill icon, adult portrait, child, and Corrin file inside gets sorted and matched automatically by its path. Best option when your browser supports it (desktop Chrome/Edge/Firefox, Android Chrome); not reliable on iOS Safari — use the sections below there instead.'
+          hint='Pick your whole "public" backup folder (or just "art" or "skills") in one go: every skill icon, adult portrait, child, and Corrin file inside gets sorted and matched automatically by its path. Best option when your browser supports it (desktop Chrome/Edge/Firefox, Android Chrome); not reliable on iOS Safari, so use the sections below there instead.'
           match={matchFilesByPath}
           directory
         />
 
-        <p className="text-center text-xs text-neutral-600">— or, upload by category —</p>
+        <p className="text-center text-xs text-neutral-600">Or upload by category:</p>
 
         <UploadSection
           title="Skill icons"

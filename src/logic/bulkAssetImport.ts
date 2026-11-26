@@ -61,8 +61,8 @@ export function matchAdultPortraitFiles(files: File[]): MatchResult {
  * rather than inferred from the filename, since "base.png"/"raw.png" repeat across every child. */
 export function matchChildPortraitFiles(childId: string, files: File[]): MatchResult {
   const entries = [
-    { id: 'base', label: `${childId} — base` },
-    { id: 'raw', label: `${childId} — raw` },
+    { id: 'base', label: `${childId}: base` },
+    { id: 'raw', label: `${childId}: raw` },
   ]
   const keyFor = (id: string) => (id === 'base' ? assetKeys.childPortraitBase(childId) : assetKeys.childPortraitRaw(childId))
   return matchByStem(files, entries, keyFor)
@@ -73,8 +73,8 @@ export function matchChildPortraitFiles(childId: string, files: File[]): MatchRe
 export function matchCorrinPortraitFiles(gender: 'M' | 'F', height: 'short' | 'tall', files: File[]): MatchResult {
   const bodyKey = corrinBodyKey(gender, height)
   const entries = [
-    { id: 'base', label: `${bodyKey} — base` },
-    ...CORRIN_HAIRSTYLES.map((h) => ({ id: h.id, label: `${bodyKey} — ${h.id}` })),
+    { id: 'base', label: `${bodyKey}: base` },
+    ...CORRIN_HAIRSTYLES.map((h) => ({ id: h.id, label: `${bodyKey}: ${h.id}` })),
   ]
   const keyFor = (id: string) => (id === 'base' ? assetKeys.corrinBase(bodyKey) : assetKeys.corrinHairRaw(bodyKey, id))
   return matchByStem(files, entries, keyFor)
@@ -120,11 +120,11 @@ export function matchFilesByPath(files: File[]): MatchResult {
     const childId = childrenIdx !== -1 ? parts[childrenIdx + 1] : undefined
     if (childId && CHILD_IDS.has(childId)) {
       if (stemName === 'base') {
-        matched.push({ file, key: assetKeys.childPortraitBase(childId), label: `${childId} — base` })
+        matched.push({ file, key: assetKeys.childPortraitBase(childId), label: `${childId}: base` })
         continue
       }
       if (stemName === 'raw') {
-        matched.push({ file, key: assetKeys.childPortraitRaw(childId), label: `${childId} — raw` })
+        matched.push({ file, key: assetKeys.childPortraitRaw(childId), label: `${childId}: raw` })
         continue
       }
     }
@@ -132,7 +132,7 @@ export function matchFilesByPath(files: File[]): MatchResult {
     const bodyKey = corrinIdx !== -1 ? parts[corrinIdx + 1] : undefined
     if (bodyKey && CORRIN_BODY_KEYS.has(bodyKey)) {
       if (stemName === 'base') {
-        matched.push({ file, key: assetKeys.corrinBase(bodyKey), label: `${bodyKey} — base` })
+        matched.push({ file, key: assetKeys.corrinBase(bodyKey), label: `${bodyKey}: base` })
         continue
       }
       if (HAIRSTYLE_IDS.has(stemName)) {

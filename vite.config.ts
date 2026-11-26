@@ -45,7 +45,8 @@ export default defineConfig(({ mode }) => ({
       // The desktop app (`npm run dist:win` builds with --mode electron) has its files on disk, so it gets no
       // service worker: one would only keep a second copy of every file in its cache.
       disable: mode === 'electron',
-      registerType: 'autoUpdate',
+      // Nothing updates on its own (the user's call, 2026-11-26): the new worker waits until "Update now" is tapped.
+      registerType: 'prompt',
       // Default globPatterns only picked up the JS/CSS/HTML bundle and the 4 manifest icons (10
       // entries, ~635KB) — none of public/art/'s portrait PNGs, since those are plain copied
       // public-dir files rather than part of Rollup's own asset graph. Without them precached, the

@@ -151,7 +151,7 @@ export function ExportImageButton({ targetRef, tabLabel, group = '', context = '
       type="button"
       onClick={handleClick}
       disabled={status === 'capturing'}
-      title="Give the page a couple seconds to finish loading before saving — screenshots taken right on load can look unstyled."
+      title="Give the page a couple seconds to finish loading before saving: screenshots taken right on load can look unstyled."
       className="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-medium text-neutral-300 hover:bg-neutral-700 disabled:opacity-60"
     >
       {label}

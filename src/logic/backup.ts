@@ -55,7 +55,7 @@ export async function restoreBackup(file: File): Promise<void> {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error('That file is not valid JSON — is it actually a backup exported from this app?')
+    throw new Error('That file is not valid JSON. Is it actually a backup exported from this app?')
   }
   if (!isBackupFile(parsed)) {
     throw new Error('That file doesn\'t look like a Fire Emblem Roster backup.')

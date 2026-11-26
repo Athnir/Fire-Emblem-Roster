@@ -19,19 +19,17 @@ export const FE6_DATA: GbaData = {
     {
       id: 'ch10',
       after: 'fe6-9',
-      question: 'The story splits after Chapter 9: pick the way you went to carry on.',
       choices: [
-        { id: 'a', label: '10A and 11A', chapters: ['fe6-10a', 'fe6-11a'] },
-        { id: 'b', label: '10B and 11B', chapters: ['fe6-10b', 'fe6-11b'] },
+        { id: 'a', label: '10A and 11A', chapters: ['fe6-10a', 'fe6-11a'], proceed: 'Proceed to Chapter 10A' },
+        { id: 'b', label: '10B and 11B', chapters: ['fe6-10b', 'fe6-11b'], proceed: 'Proceed to Chapter 10B' },
       ],
     },
     {
       id: 'ch17',
       after: 'fe6-16x',
-      question: 'The story splits after Chapter 16: pick the way you went to carry on.',
       choices: [
-        { id: 'ilia', label: 'Ilia (17A to 20A)', chapters: ['fe6-17a', 'fe6-18a', 'fe6-19a', 'fe6-20a', 'fe6-20ax'] },
-        { id: 'sacae', label: 'Sacae (17B to 20B)', chapters: ['fe6-17b', 'fe6-18b', 'fe6-19b', 'fe6-20b', 'fe6-20bx'] },
+        { id: 'ilia', label: 'Ilia (17A to 20A)', chapters: ['fe6-17a', 'fe6-18a', 'fe6-19a', 'fe6-20a', 'fe6-20ax'], proceed: 'Proceed to Chapter 17A: Ilia' },
+        { id: 'sacae', label: 'Sacae (17B to 20B)', chapters: ['fe6-17b', 'fe6-18b', 'fe6-19b', 'fe6-20b', 'fe6-20bx'], proceed: 'Proceed to Chapter 17B: Sacae' },
       ],
     },
   ],

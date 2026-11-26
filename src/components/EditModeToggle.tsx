@@ -51,7 +51,7 @@ export function EditModeToggle() {
         }`}
         title="Toggle Edit Mode to upload your own skill/weapon icons"
       >
-        {editModeEnabled ? '✏️ Edit Mode: ON' : 'Edit Mode: OFF'}
+        {editModeEnabled ? '✏️ Edit Mode: on' : 'Edit Mode: off'}
       </button>
       {exitConfirmOpen && (
         <EditSessionExitModal

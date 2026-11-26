@@ -7,6 +7,7 @@ Run: python scripts/build-fe12-units.py
 """
 import json
 import os
+import re
 import struct
 
 import fe12_data as D
@@ -34,7 +35,7 @@ MENU_HAIR, MENU_EYES, MENU_COLOURS, HUE_STEP = 13, 10, 10, 36
 # The A base conversations' rewards, Serenes Forest's names: a +2 for one chapter (use 0x17, arm9 0x204a1e8 sets unit +0x8e; the
 # stat getters add 2, e.g. 0x204f078).
 BONDS = {'IID_STRENGTHBOND': 'Strength Bond', 'IID_POWERBOND': 'Magic Bond', 'IID_TECHBOND': 'Skill Bond', 'IID_QUICKBOND': 'Speed Bond',
-         'IID_LUCKBOND': 'Luck Bond', 'IID_DEFENSEBOND': 'Defence Bond', 'IID_MDEFBOND': 'Resistance Bond'}
+         'IID_LUCKBOND': 'Luck Bond', 'IID_DEFENSEBOND': 'Defense Bond', 'IID_MDEFBOND': 'Resistance Bond'}
 COLUMNS = ['Pegasus Knight', 'Cavalier', 'Knight', 'Archer', 'Mercenary', 'Myrmidon', 'Fighter', 'Hunter', 'Pirate', 'Dark Mage',
            'Mage', 'Curate / Cleric']
 
@@ -400,7 +401,8 @@ def main():
         '',
     ]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
+    # "Ch.5" with no space, as every game's lists write it (the user's call, 2026-11-26); the bar names it "Chapter 5".
+    open(OUT, 'w', encoding='utf-8', newline='\n').write(re.sub(r'\bCh\. (?=\d)', 'Ch.', '\n'.join(lines)))
     print(f'{len(units)} units, {len(classes)} classes, {len(supports)} supports, {len(talks)} base talks -> {OUT}')
 
 

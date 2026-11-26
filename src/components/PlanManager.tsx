@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import { usePlannerStore } from '../state/plannerStore'
+import { useSpoilerStore } from '../state/spoilerStore'
 
 export function PlanManager() {
-  const plans = usePlannerStore((state) => state.plans)
+  const allPlans = usePlannerStore((state) => state.plans)
+  const activeRoute = usePlannerStore((state) => state.activeRoute)
+  // Under the spoiler block the route follows the chapter bar, so only this route's plans are offered: loading one never changes it.
+  const block = useSpoilerStore((state) => state.block)
+  const plans = block ? allPlans.filter((p) => p.route === activeRoute) : allPlans
   const activePlanId = usePlannerStore((state) => state.activePlanId)
   const pairings = usePlannerStore((state) => state.pairings)
   const saveCurrentAsPlan = usePlannerStore((state) => state.saveCurrentAsPlan)

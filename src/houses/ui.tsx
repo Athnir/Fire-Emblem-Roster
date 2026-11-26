@@ -4,14 +4,14 @@ import { PlanSets } from '../components/PlanSets'
 import { Portrait } from '../components/Portrait'
 import { skillIconId } from '../tellius/art'
 import { artId, chip, selectClass } from './hooks'
-import { fmt, groupOf, groupsFor, labelOf, type Fe16Choice, type Fe16Data, type Fe16Picks } from './logic'
+import { artNameOf, fmt, groupOf, groupsFor, labelOf, type Fe16Choice, type Fe16Data, type Fe16Picks } from './logic'
 import { useFe16Builds, useFe16Store } from './store'
 import { FE16_SKILL_LABELS, FE16_SKILLS, FE16_STATS, FE16_STAT_LABELS, type Fe16Stats, type Fe16Unit } from './types'
 
 // Three Houses' shared components.
 
 export function UnitPortrait({ data, unit, size = 64 }: { data: Fe16Data; unit: Fe16Unit; size?: number }) {
-  return <Portrait characterId={artId(data.gameId, labelOf(unit))} isChild={false} size={size} />
+  return <Portrait characterId={artId(data.gameId, artNameOf(unit))} isChild={false} size={size} />
 }
 
 /** An ability's or combat art's icon, as the game draws it (Bulk Upload's "skills" folder): an ability's square, with a "+" in its

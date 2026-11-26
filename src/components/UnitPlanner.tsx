@@ -33,7 +33,7 @@ import { useScreenshotContextStore } from '../state/screenshotContextStore'
 import { RouteFilter } from './RouteFilter'
 import { BuildSetManager } from './BuildSetManager'
 import { CAP_ROOM, CapMark } from './StatBlocks'
-import { useFatesVisible } from '../logic/fatesSpoiler'
+import { useFatesListRoute, useFatesVisible } from '../logic/fatesSpoiler'
 
 const STAT_LABELS: Record<string, string> = {
   hp: 'HP', str: 'Str', mag: 'Mag', skl: 'Skl', spd: 'Spd', lck: 'Lck', def: 'Def', res: 'Res',
@@ -358,16 +358,18 @@ function MechanicsSection({
   // familyOverrideIds replaces whatever their normal support would've been (S, A, or none) with a
   // straight A-rank-only one: excluded from S even if canMarry/pairings would otherwise allow it,
   // included in A even if canSupport has no data for them at all.
+  // Under the spoiler block, only who the chapter has brought (rsb-fates-lists, the user's call, 2026-11-26).
+  const visible = useFatesVisible()
   const partnerOptions = useMemo(() => {
     return characters.filter((c) => {
       if (c.id === ownCharacter.id) return false
-      if (!isRouteCompatible(c.route, activeRoute)) return false
+      if (!isRouteCompatible(c.route, activeRoute) || !visible(c)) return false
       const isFamilyOverride = familyOverrideIds.includes(c.id)
       if (pairUpRank === 'S') return !isFamilyOverride && canMarry(supports, ownCharacter, c, activeRoute) && !isFamilyBlocked(ownCharacter, c, pairings)
       if (pairUpRank === 'A') return isFamilyOverride || canSupport(supports, ownCharacter, c, activeRoute)
       return true
     })
-  }, [ownCharacter, activeRoute, pairUpRank, familyOverrideIds, pairings])
+  }, [ownCharacter, activeRoute, pairUpRank, familyOverrideIds, pairings, visible])
 
   // Kana's own secondaryClass is a placeholder (see withCorrinBuild's comment) — a raw lookup here
   // would resolve her backpack class/pair-up bonus off it instead of Corrin's real Talent.
@@ -701,9 +703,11 @@ export function UnitDetail({
   const isCorrin = rawCharacter.id === 'corrin_m' || rawCharacter.id === 'corrin_f'
   const character = isCorrin ? applyCorrinBuild(rawCharacter, corrinBuild) : rawCharacter
 
+  // Under the spoiler block, only who the chapter has brought.
+  const visible = useFatesVisible()
   const marriagePartners = character.canMarry
     .map((id) => charactersById[id])
-    .filter((c): c is Character => Boolean(c) && canMarry(supports, character, c, activeRoute))
+    .filter((c): c is Character => Boolean(c) && canMarry(supports, character, c, activeRoute) && visible(c))
     .map((c) => c.name)
 
   const isKana = character.id === 'kana_m' || character.id === 'kana_f'
@@ -718,12 +722,12 @@ export function UnitDetail({
     // marriage") — every other child's non-fixed side is always an adult in practice, so the
     // exclusion stays for everyone but Kana to avoid surfacing a selectable-but-meaningless option.
     return characters.filter((c) => {
-      if ((c.isChild && !isKana) || c.id === fixedChar.id) return false
+      if ((c.isChild && !isKana) || c.id === fixedChar.id || !visible(c)) return false
       const father = fixedInfo.side === 'father' ? fixedChar : c
       const mother = fixedInfo.side === 'father' ? c : fixedChar
       return canProduceChild(supports, father, mother, activeRoute)
     })
-  }, [fixedInfo, activeRoute, isKana])
+  }, [fixedInfo, activeRoute, isKana, visible])
   const fixedChar = fixedInfo ? withCorrinBuild(charactersById[fixedInfo.id], corrinBuild) : undefined
   const variableCharRaw = variableParentId ? charactersById[variableParentId] : undefined
 
@@ -933,11 +937,12 @@ export function UnitDetail({
         (c) =>
           c.id !== character.id &&
           isRouteCompatible(c.route, activeRoute) &&
+          visible(c) &&
           canMarry(supports, character, c, activeRoute) &&
           !isFamilyBlocked(character, c, pairings) &&
           !familyOverrideIds.includes(c.id),
       ),
-    [character, activeRoute, pairings, familyOverrideIds],
+    [character, activeRoute, pairings, familyOverrideIds, visible],
   )
   const ownSpouse = ownSpouseId ? withCorrinBuild(charactersById[ownSpouseId], corrinBuild) : undefined
   // For everyone else, Corrin is excluded from these options: nobody can actually reach A+ with
@@ -951,13 +956,14 @@ export function UnitDetail({
             c.id !== character.id &&
             !(c.id === 'corrin_m' || c.id === 'corrin_f') &&
             isRouteCompatible(c.route, activeRoute) &&
+            visible(c) &&
             canFriendshipSeal(supports, character, c, activeRoute),
         )
         // Kana's own secondaryClass is a placeholder (see withCorrinBuild's comment) that only ever
         // gets corrected here — a raw entry would grant whatever the placeholder happens to be
         // instead of Corrin's real Talent whenever Kana is picked as someone's A+ friend.
         .map((c) => withCorrinBuild(c, corrinBuild)),
-    [character, activeRoute, corrinBuild],
+    [character, activeRoute, corrinBuild, visible],
   )
   // The plain picker only ever shows ONE friendship class at a time (the one picked below) — same
   // as everyone else, Corrin included, so it doesn't flood. The multi-class pool is different (see
@@ -1513,7 +1519,7 @@ export function UnitDetail({
             checked={useOffspringSeal}
             onChange={(e) => setUseOffspringSeal(e.target.checked)}
           />
-          Used the free Offspring Seal (defaults to a promotion below — still free to pick any other available class instead)
+          Used the free Offspring Seal (defaults to a promotion below; still free to pick any other available class instead)
         </label>
       )}
       {character.isChild && childAutoPromoted && useOffspringSeal && ownPromotedClasses.length > 1 && (
@@ -1582,7 +1588,7 @@ export function UnitDetail({
       )}
       {character.isChild && fixedInfo && !childResult && (
         <p className="text-xs text-neutral-500">
-          Select a parent above to see {character.name}'s actual computed stats — these raw numbers
+          Select a parent above to see {character.name}'s actual computed stats. These raw numbers
           are just the formula's base component, not a realistic final stat.
         </p>
       )}
@@ -1641,7 +1647,7 @@ export function UnitDetail({
                 onChange={(e) => setPinnedCompareClassId(e.target.checked ? selectedClassId : undefined)}
               />
               {pinnedCompareClass
-                ? `Comparing against ${pinnedCompareClass.name} — uncheck to unlock`
+                ? `Comparing against ${pinnedCompareClass.name}: uncheck to unlock`
                 : `Lock in ${selectedClass.name} as the comparison baseline`}
             </label>
           )}
@@ -1687,7 +1693,7 @@ export function UnitDetail({
           </div>
           {isCorrinSelf && (
             <p className="text-xs text-neutral-500">
-              Corrin has no single "A+" partner in-game — the friend picked above only controls
+              Corrin has no single "A+" partner in-game: the friend picked above only controls
               which ONE friendship class shows in the plain class picker further up. The multi-class
               pool below always includes every eligible same-sex A-rank partner's class at once
               ({character.name}'s route and gender already narrow this down), so a build can freely
@@ -1775,7 +1781,7 @@ export function UnitDetail({
           {sealJumpActive && (
             <div className="space-y-1.5 rounded-md border border-neutral-800 bg-neutral-900/60 p-2">
               <p className="text-xs text-neutral-500">
-                Assumed from the free Offspring Seal — not editable (uncheck it above to plan this
+                Assumed from the free Offspring Seal, not editable (uncheck it above to plan this
                 differently instead):
               </p>
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-800 p-2 opacity-70">
@@ -1853,7 +1859,7 @@ export function UnitDetail({
               </label>
               <p className="text-xs text-neutral-500">
                 Locks in the segments above and lets you pre-promote before level 20, at whatever
-                level they currently add up to — adjust "Promoted at level" below to pick a different
+                level they currently add up to. Adjust "Promoted at level" below to pick a different
                 point (trims the segments above to fit if you pick an earlier one).
               </p>
               {earlyPromote && (
@@ -1985,9 +1991,10 @@ export function UnitPlanner() {
 
   // With the spoiler block on, only who the chapter you're on has brought (src/logic/fatesSpoiler.ts).
   const visible = useFatesVisible()
+  const listRoute = useFatesListRoute()
   const participants = useMemo(
-    () => characters.filter((c) => isRouteCompatible(c.route, activeRoute) && visible(c)),
-    [activeRoute, visible],
+    () => characters.filter((c) => isRouteCompatible(c.route, listRoute) && visible(c)),
+    [listRoute, visible],
   )
   const character = unitId ? charactersById[unitId] : undefined
 

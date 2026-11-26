@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import {
   FE16_ABILITIES,
   FE16_ABILITY_CHAINS,
@@ -15,7 +16,7 @@ import {
 } from '../data/fe16/fe16Units'
 import { Fe16Affection } from '../houses/affection'
 import { fe16Art } from '../houses/art'
-import { labelOf, type Fe16Data } from '../houses/logic'
+import { artNameOf, type Fe16Data } from '../houses/logic'
 import { Fe16BulkViewer } from '../houses/bulk'
 import { Fe16Classes } from '../houses/classes'
 import { Fe16Planner } from '../houses/planner'
@@ -25,6 +26,7 @@ import { Fe16Spells } from '../houses/spells'
 import { matchSkillIcons } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
+import { useAvatarGender, withoutUnits } from '../state/avatarStore'
 import type { GameParts } from './index'
 
 export const FE16_DATA: Fe16Data = {
@@ -45,25 +47,31 @@ export const FE16_DATA: Fe16Data = {
 }
 
 // The bulk upload matches portraits by unit name: "byleth_male.png" and "byleth_female.png" for the two Byleths.
-const UPLOAD_DATA = { gameId: 'fe16', units: FE16_UNITS.map((u) => ({ ...u, name: labelOf(u) })), skills: {} } as unknown as TelliusData
+const UPLOAD_DATA = { gameId: 'fe16', units: FE16_UNITS.map((u) => ({ ...u, name: artNameOf(u) })), skills: {} } as unknown as TelliusData
 // Every ability's and combat art's icon, in the folder's "skills", each "+" spelled out (alert_stance_plus.png).
 const SKILL_NAMES = [...Object.keys(FE16_ABILITIES), ...Object.keys(FE16_ARTS)]
 const UPLOAD_ART = fe16Art(UPLOAD_DATA, SKILL_NAMES)
 
+/** The data with the Byleth the Settings don't play left out, with their supports (the user's call, 2026-11-26). */
+function useFe16Data(): Fe16Data {
+  const gender = useAvatarGender('fe16')
+  return useMemo(() => (gender ? withoutUnits(FE16_DATA, [gender === 'M' ? 'fe16-byleth-f' : 'fe16-byleth-m']) : FE16_DATA), [gender])
+}
+
 const fe16: GameParts = {
   tabs: [
-    { id: 'roster', label: 'Roster', component: () => <Fe16Roster data={FE16_DATA} /> },
-    { id: 'unit', label: 'Unit Planner', component: () => <Fe16Planner data={FE16_DATA} /> },
-    { id: 'supports', label: 'Supports', component: () => <Fe16Supports data={FE16_DATA} /> },
-    { id: 'affection', label: 'Affection', component: () => <Fe16Affection data={FE16_DATA} /> },
-    { id: 'classes', label: 'Classes', component: () => <Fe16Classes data={FE16_DATA} /> },
-    { id: 'skills', label: 'Skill Planner', component: () => <Fe16SkillPlanner data={FE16_DATA} /> },
-    { id: 'spells', label: 'Spells', component: () => <Fe16Spells data={FE16_DATA} /> },
-    { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe16BulkViewer data={FE16_DATA} /> },
+    { id: 'roster', label: 'Roster', component: () => <Fe16Roster data={useFe16Data()} /> },
+    { id: 'unit', label: 'Unit Planner', component: () => <Fe16Planner data={useFe16Data()} /> },
+    { id: 'supports', label: 'Supports', component: () => <Fe16Supports data={useFe16Data()} /> },
+    { id: 'affection', label: 'Affection', component: () => <Fe16Affection data={useFe16Data()} /> },
+    { id: 'classes', label: 'Classes', component: () => <Fe16Classes data={useFe16Data()} /> },
+    { id: 'skills', label: 'Skill Planner', component: () => <Fe16SkillPlanner data={useFe16Data()} /> },
+    { id: 'spells', label: 'Spells', component: () => <Fe16Spells data={useFe16Data()} /> },
+    { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe16BulkViewer data={useFe16Data()} /> },
     { id: 'info', label: 'Info', component: () => <Fe16Info /> },
   ],
   spoiler: "The Roster follows the chapter you're on: units show once they can be yours, the Black Eagles' route is asked at the split (Chapter 12), and when units leave stays blank.",
-  spoilerBar: () => <Fe16SpoilerBar data={FE16_DATA} />,
+  spoilerBar: () => <Fe16SpoilerBar data={useFe16Data()} />,
   bulkUpload: ({ onClose }) => (
     <TelliusBulkUpload
       data={UPLOAD_DATA}

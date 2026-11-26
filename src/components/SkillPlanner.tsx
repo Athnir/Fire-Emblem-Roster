@@ -26,7 +26,7 @@ import { useScreenshotContextStore } from '../state/screenshotContextStore'
 import { AssetIcon } from './AssetIcon'
 import { BuildSetManager } from './BuildSetManager'
 import { RouteFilter } from './RouteFilter'
-import { useFatesVisible } from '../logic/fatesSpoiler'
+import { useFatesListRoute, useFatesVisible } from '../logic/fatesSpoiler'
 
 const MAX_LOADOUT = 5
 
@@ -143,9 +143,10 @@ export function SkillPlanner() {
   // other (barring siblings) — canMarry below still gates it on real S-support data either way.
   // With the spoiler block on, only who the chapter you're on has brought (src/logic/fatesSpoiler.ts).
   const visible = useFatesVisible()
+  const listRoute = useFatesListRoute()
   const participants = useMemo(
-    () => characters.filter((c) => isRouteCompatible(c.route, activeRoute) && visible(c)),
-    [activeRoute, visible],
+    () => characters.filter((c) => isRouteCompatible(c.route, listRoute) && visible(c)),
+    [listRoute, visible],
   )
 
   // Switching routes can leave a unit selected that doesn't exist on the new one (e.g. picking Leo
@@ -181,12 +182,12 @@ export function SkillPlanner() {
     if (!fixedC) return []
     const isKana = character?.id === 'kana_m' || character?.id === 'kana_f'
     return characters.filter((c) => {
-      if ((c.isChild && !isKana) || c.id === fixedC.id) return false
+      if ((c.isChild && !isKana) || c.id === fixedC.id || !visible(c)) return false
       const father = fixedInfo.side === 'father' ? fixedC : c
       const mother = fixedInfo.side === 'father' ? c : fixedC
       return canProduceChild(supports, father, mother, activeRoute)
     })
-  }, [fixedInfo, character, activeRoute])
+  }, [fixedInfo, character, activeRoute, visible])
   const fixedChar = fixedInfo ? withCorrinBuild(charactersById[fixedInfo.id], corrinBuild) : undefined
   const variableChar = variableParentId ? withCorrinBuild(charactersById[variableParentId], corrinBuild) : undefined
 
@@ -498,7 +499,7 @@ export function SkillPlanner() {
             {character.isChild && fixedChar && fixedParentClassLines.length > 0 && (
               <div>
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-                  {fixedChar.name}'s Class Tree ({fixedInfo?.side === 'father' ? 'Father' : 'Mother'}) — {fixedParentClassNames.join(', ')}
+                  {fixedChar.name}'s Class Tree ({fixedInfo?.side === 'father' ? 'Father' : 'Mother'}): {fixedParentClassNames.join(', ')}
                 </h4>
                 <div className="space-y-2">
                   {fixedParentClassLines.map((cls) => (
@@ -511,7 +512,7 @@ export function SkillPlanner() {
             {character.isChild && variableChar && variableParentClassLines.length > 0 && (
               <div>
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-                  {variableChar.name}'s Class Tree ({fixedInfo?.side === 'father' ? 'Mother' : 'Father'}) — {variableParentClassNames.join(', ')}
+                  {variableChar.name}'s Class Tree ({fixedInfo?.side === 'father' ? 'Mother' : 'Father'}): {variableParentClassNames.join(', ')}
                 </h4>
                 <div className="space-y-2">
                   {variableParentClassLines.map((cls) => (
@@ -631,7 +632,7 @@ export function SkillPlanner() {
               <p className="text-xs text-neutral-500">📖 means the skill was pulled from the Logbook (the General Skill Pool below), not from {character.name}'s own class trees above.</p>
             )}
             {loadout.length === 0 ? (
-              <p className="text-sm text-neutral-500">No skills selected yet — click any skill above to add it.</p>
+              <p className="text-sm text-neutral-500">No skills selected yet: click any skill above to add it.</p>
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {loadout.map((id) => {
@@ -648,7 +649,7 @@ export function SkillPlanner() {
                           <span className="min-w-0 break-words">{skillsById[id]?.name ?? id}</span>
                           <span className="ml-auto flex shrink-0 items-center gap-1">
                             {fromLogbook && (
-                              <span title={`From the Logbook — not offered by ${character.name}'s class trees above for the current route/pairings`}>
+                              <span title={`From the Logbook: not offered by ${character.name}'s class trees above for the current route/pairings`}>
                                 📖
                               </span>
                             )}
@@ -708,8 +709,8 @@ export function SkillPlanner() {
             <h3 className="text-base font-semibold text-neutral-100">General Skill Pool (all legal skills)</h3>
             <p className="text-xs text-neutral-500">
               Every class and DLC skill in the game, in case you need to add something the sections
-              above don't cover — e.g. a cross-route pairing, or a skill from another support
-              partner/friend. Personal skills are excluded — those are permanently locked to their
+              above don't cover (e.g. a cross-route pairing, or a skill from another support
+              partner/friend). Personal skills are excluded: those are permanently locked to their
               one character in-game and can't be equipped by anyone else.
             </p>
             <input

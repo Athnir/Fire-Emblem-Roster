@@ -200,8 +200,12 @@ export function supportsOf(data: Fe16Data, unitId: string): { partner: string; n
 /** A stat as shown: its decimals dropped (user, 2026-11-05: an estimate shows 20, not 20.4). */
 export const fmt = (n: number) => String(Math.trunc(n))
 
-/** A unit's name where both Byleths can show: "Byleth (male)", "Byleth (female)". Portraits are matched by it. */
-export const labelOf = (u: Fe16Unit) => (isByleth(u) ? `${u.name} (${u.female ? 'female' : 'male'})` : u.name)
+/** A unit's name where both Byleths can show: "Byleth (M)", "Byleth (F)", as every game's Avatar (the user's call, 2026-11-26). */
+export const labelOf = (u: Fe16Unit) => (isByleth(u) ? `${u.name} (${u.female ? 'F' : 'M'})` : u.name)
+
+/** The name a unit's art is kept and uploaded under: "Byleth (male)", "Byleth (female)", as before the labels changed, so art already
+ * loaded on a device still shows. */
+export const artNameOf = (u: Fe16Unit) => (isByleth(u) ? `${u.name} (${u.female ? 'female' : 'male'})` : u.name)
 
 /** The Roster's groups, in order: Byleth, the houses (the one taught first), the church's staff and knights, the DLC's units. */
 export function groupOf(u: Fe16Unit): string {

@@ -44,7 +44,7 @@ export function TelliusBulkUpload({
           match={folder?.match ?? ((files) => matchFolder(data, files))}
           directory
         />
-        <p className="text-center text-xs text-neutral-600">— or, upload by category —</p>
+        <p className="text-center text-xs text-neutral-600">Or upload by category:</p>
         <UploadSection
           title="Portraits"
           hint={`Files named after each unit, like "${portraitEntries(data)[0]?.id ?? 'ike'}.png" (${data.units.length} units).`}

@@ -45,7 +45,7 @@ export function IosInstallBanner() {
     <div className="flex items-center justify-between gap-3 border-b border-violet-800/60 bg-violet-950/80 px-4 py-2 text-sm text-violet-100">
       <p>
         Tip: tap <span className="font-medium">Share</span> below, then{' '}
-        <span className="font-medium">"Add to Home Screen"</span> — installed this way, your saved
+        <span className="font-medium">"Add to Home Screen"</span>. Installed this way, your saved
         plans are much less likely to get cleared by iOS than they are in a regular Safari tab.
       </p>
       <button

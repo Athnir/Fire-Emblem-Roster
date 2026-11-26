@@ -6,6 +6,7 @@ Run: python scripts/build-fe11-units.py
 """
 import json
 import os
+import re
 
 import fe11_data as D
 from fe11_joins import chapter_id, chapter_label, joins, story
@@ -160,7 +161,8 @@ def main():
         '',
     ]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines))
+    # "Ch.5" with no space, as every game's lists write it (the user's call, 2026-11-26); the bar names it "Chapter 5".
+    open(OUT, 'w', encoding='utf-8', newline='\n').write(re.sub(r'\bCh\. (?=\d)', 'Ch.', '\n'.join(lines)))
     print(f'{len(units)} units, {len(classes)} classes -> {OUT}')
 
 

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { PartsPortrait } from '../components/PartsPortrait'
 import { Portrait } from '../components/Portrait'
 import { assetKeys } from '../data/assetStorage'
+import { useAvatarGender, withoutUnits } from '../state/avatarStore'
 import {
   FE12_ALT_JOINS,
   FE12_AVATAR,
@@ -250,14 +251,14 @@ function KrisLooks({ unit }: { unit: GbaUnit }) {
         </label>
       </div>
       <div className="space-y-1">
-        <span className="block text-xs text-neutral-500">Hair colour</span>
+        <span className="block text-xs text-neutral-500">Hair color</span>
         <div className="flex flex-wrap gap-1.5">
           {Array.from({ length: L.hairColors }, (_, k) => (
             <button
               key={k}
               type="button"
-              aria-label={`Hair colour ${k + 1}`}
-              title={`Hair colour ${k + 1}`}
+              aria-label={`Hair color ${k + 1}`}
+              title={`Hair color ${k + 1}`}
               onClick={() => setLooks(g, { hairColor: k })}
               className={`h-6 w-6 rounded border ${looks.hairColor === k ? 'border-2 border-violet-400' : 'border-neutral-700'}`}
               style={{ backgroundColor: swatch(k) }}
@@ -266,8 +267,8 @@ function KrisLooks({ unit }: { unit: GbaUnit }) {
         </div>
       </div>
       <p className="text-xs text-neutral-500">
-        As the creation offers them; the outfit goes with the class picked in the Unit Planner. Each hair colour turns the hair&apos;s own colours a
-        tenth of the way round the colour wheel. Kris&apos;s portrait is built from parts, uploaded as avatar/m/ and avatar/f/ (Bulk Upload).
+        As the creation offers them; the outfit goes with the class picked in the Unit Planner. Each hair color turns the hair&apos;s own colors a
+        tenth of the way round the color wheel. Kris&apos;s portrait is built from parts, uploaded as avatar/m/ and avatar/f/ (Bulk Upload).
       </p>
     </div>
   )
@@ -350,11 +351,26 @@ const PART_FILES = (['m', 'f'] as const).flatMap((g) => [
 
 const ART: GameArt = { match: matchFe12, expected: [...BASE_ART.expected, ...PART_FILES] }
 
+/** The data with the Kris the Settings don't play left out, with their supports and base talks (the user's call, 2026-11-26). */
+function useFe12Data(): GbaData {
+  const gender = useAvatarGender('fe12')
+  return useMemo(() => {
+    if (!gender) return FE12_DATA
+    const other = gender === 'M' ? FEMALE : MALE
+    const data = withoutUnits(FE12_DATA, [other])
+    return {
+      ...data,
+      slotSupports: data.slotSupports?.filter((s) => s.unit !== other && s.partner !== other),
+      baseTalks: data.baseTalks?.filter((t) => t.a !== other && t.b !== other),
+    }
+  }, [gender])
+}
+
 const fe12: GameParts = {
   tabs: [
-    { id: 'roster', label: 'Roster', component: () => <GbaRoster data={FE12_DATA} /> },
-    { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={FE12_DATA} /> },
-    { id: 'supports', label: 'Supports', component: () => <GbaSupports data={FE12_DATA} /> },
+    { id: 'roster', label: 'Roster', component: () => <GbaRoster data={useFe12Data()} /> },
+    { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={useFe12Data()} /> },
+    { id: 'supports', label: 'Supports', component: () => <GbaSupports data={useFe12Data()} /> },
     { id: 'info', label: 'Info', component: () => <Fe12Info /> },
   ],
   spoiler: "Each tab follows the chapter you're on: units show once they join, and the prologue's three questions are asked as the bar reaches them.",

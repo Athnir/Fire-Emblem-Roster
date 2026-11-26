@@ -48,7 +48,7 @@ SKILL_TEXT = {
     'Nihil': "Cancels the foe's Adept, Charm, Miracle, Vantage, Accost, Pavise, Wrath, Astra, Luna and Sol, weapons' too ($83:D1D0).",
     'Wrath': 'Crit 100 on its counter turn, never on follow-ups ($83:D8C4).',
     'Astra': '(Skill)% chance of five hits in a row, ten with a brave weapon ($83:D6D8).',
-    'Luna': "(Skill)% a hit: the foe's defence counts as 0 and the hit lands ($83:D843).",
+    'Luna': "(Skill)% a hit: the foe's defense counts as 0 and the hit lands ($83:D843).",
     'Sol': '(Skill)% a hit: the hit lands and drains HP ($83:D86A).',
     'Paragon': 'Double EXP, up to 100 an action ($83:EFCA).',
     'Steal': 'Takes an item from an adjacent enemy with less Spd, if its weight is under the thief\'s Con ($87:99D8, $87:B517).',
@@ -157,7 +157,8 @@ AWAY = {
 # The story's picks of who joins (the Roster's buttons): units in another option than the one picked drop out of every tab.
 ILIOS, MISHA, SCHROFF, AMALDA, MIRANDA, SHANNAM, CONOMOR, OLWEN, CED, SAIAS = 0xD4, 0x27, 0x29, 0x2D, 0x0A, 0x23, 0x2E, 0x1E, 0x1F, 0x32
 CHOICES = [
-    {'id': 'fe5-route', 'chapter': 'Ch.15', 'question': 'Where Leif leaves Ch.15 picks the route ($FD:A9BC, $FD:A91F, $FD:A9A1):',
+    # Ch.15's exits pick the route in its scripts ($FD:A9BC, $FD:A91F, $FD:A9A1); the question leaves the addresses out (the user's call).
+    {'id': 'fe5-route', 'chapter': 'Ch.15', 'question': 'Where Leif leaves Ch.15 picks the route:',
      'options': [('West exit (16A)', [ILIOS, MISHA], 'A'), ('The church (16A, and Schroff joins)', [SCHROFF, AMALDA, ILIOS, MISHA], 'A'),
                  ('East exit (16B)', [MIRANDA, SHANNAM, CONOMOR], 'B')]},
     {'id': 'fe5-olwen-ilios', 'chapter': 'Ch.16A', 'question': 'Ilios joins only if Olwen is dead or never joined:',

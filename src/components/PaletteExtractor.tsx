@@ -81,10 +81,10 @@ export function PaletteExtractor({ characterId, characterName, onClose, onSaved 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="w-full max-w-sm space-y-4 rounded-lg border border-neutral-700 bg-neutral-900 p-5">
-        <h3 className="text-base font-semibold text-neutral-100">Hair reference — {characterName}</h3>
+        <h3 className="text-base font-semibold text-neutral-100">Hair reference: {characterName}</h3>
         <p className="text-xs text-neutral-500">
           Upload a portrait or a crop of just the hair. We'll detect the dominant shades
-          automatically — tweak any swatch that looks wrong before saving.
+          automatically; tweak any swatch that looks wrong before saving.
         </p>
 
         <input

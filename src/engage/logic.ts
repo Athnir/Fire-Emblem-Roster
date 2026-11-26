@@ -120,8 +120,8 @@ export const defaultPlan = (u: Fe17Unit): Fe17Plan => ({ steps: [], targetLevel:
 export const ALEAR_FEMALE = 'fe17-alear-female'
 export const isAlear = (u: Fe17Unit) => u.id === 'fe17-alear' || u.id === ALEAR_FEMALE
 
-/** A unit's name where both Alears show: "Alear (male)", "Alear (female)". */
-export const labelOf = (u: Fe17Unit) => (isAlear(u) ? `${u.name} (${u.female ? 'female' : 'male'})` : u.name)
+/** A unit's name where both Alears show: "Alear (M)", "Alear (F)", as every game's Avatar (the user's call, 2026-11-26). */
+export const labelOf = (u: Fe17Unit) => (isAlear(u) ? `${u.name} (${u.female ? 'F' : 'M'})` : u.name)
 
 /** The weapons a unit is proficient in under a plan: what they join with, and what their planned emblem bonds grant (each bond
  * level-up adds its proficiency: Unit.InheritAptitude 0x1a3dd90). */

@@ -119,8 +119,8 @@ export function AllGamesBulkUpload({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="text-xs text-neutral-500">
-          Pick one folder, or a .zip of it, holding a folder for each game named by the game's id (listed on the home screen):
-          fates, fe9, fe10 and so on. Inside each, the files are laid out as that game's own Bulk Upload takes them. A name two games
+          Pick one folder, or a .zip of it, holding a folder for each game named "fe" and its number (listed on the home screen):
+          fe1, fe9, fe14 for Fates and so on. Inside each, the files are laid out as that game's own Bulk Upload takes them. A name two games
           share, like Ike or Marth, goes to the game whose folder it's in. Everything is stored on this device only.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@ export function AllGamesBulkUpload({ onClose }: { onClose: () => void }) {
         {status === 'failed' && <p className="text-xs text-red-400">That couldn't be read. Is it a folder of images, or a .zip of one?</p>}
         {sorted && (
           <div className="space-y-2 text-xs">
-            {sorted.games.length === 0 && <p className="text-amber-400">No game folders found (fates, fe9, fe10…).</p>}
+            {sorted.games.length === 0 && <p className="text-amber-400">No game folders found (fe1, fe9, fe14…).</p>}
             <ul className="space-y-1">
               {sorted.games.map((g) => (
                 <li key={g.id} className="flex flex-wrap justify-between gap-x-3 border-b border-neutral-800 pb-1">
@@ -145,7 +145,7 @@ export function AllGamesBulkUpload({ onClose }: { onClose: () => void }) {
                   <span className="text-neutral-400">
                     <span className="text-emerald-400">{g.matched.length} matched</span>
                     {g.missing > 0 && <span className="text-amber-400"> · {g.missing} of {g.expected} not in it</span>}
-                    {g.unmatched > 0 && <span className="text-amber-400"> · {g.unmatched} not recognised</span>}
+                    {g.unmatched > 0 && <span className="text-amber-400"> · {g.unmatched} not recognized</span>}
                   </span>
                 </li>
               ))}

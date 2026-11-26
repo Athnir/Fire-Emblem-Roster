@@ -18,7 +18,7 @@ import { useScreenshotContextStore } from '../state/screenshotContextStore'
 import { AssetIcon } from './AssetIcon'
 import { Portrait } from './Portrait'
 import { RouteFilter } from './RouteFilter'
-import { useFatesVisible } from '../logic/fatesSpoiler'
+import { useFatesListRoute, useFatesVisible } from '../logic/fatesSpoiler'
 
 /** Non-child candidates who could plausibly be the given fixed parent's spouse and thus supply a
  * dynamic-hair child's hair color. Corrin is included alongside the fixed-hex adults — their color
@@ -61,12 +61,14 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
   const hairSourceInfo = character.isChild ? getHairSourceInfo(character) : undefined
   const selectedParentId = useChildHairParentStore((state) => state.selections[character.id])
   const setHairParent = useChildHairParentStore((state) => state.setParent)
+  // With the spoiler block on, only the parents the chapter has brought (and never the Corrin the Settings don't play).
+  const visible = useFatesVisible()
   const candidateParents = useMemo(
     () =>
       hairSourceInfo && !hairSourceInfo.isHairSourceFixed
-        ? eligibleHairParents(hairSourceInfo.fixedParentId, activeRoute)
+        ? eligibleHairParents(hairSourceInfo.fixedParentId, activeRoute).filter(visible)
         : [],
-    [hairSourceInfo, activeRoute],
+    [hairSourceInfo, activeRoute, visible],
   )
 
   const selectedParentIsCorrin = selectedParentId === 'corrin_m' || selectedParentId === 'corrin_f'
@@ -192,7 +194,7 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
             </div>
           </div>
           <p className="text-xs text-neutral-600">
-            These are the exact 30 hair colors selectable for Corrin in-game — set this to whatever this
+            These are the exact 30 hair colors selectable for Corrin in-game: set this to whatever this
             playthrough's Corrin actually picked. Defaults to Tall / Hairstyle 1 / the picker's own default color
             until changed here.
           </p>
@@ -249,7 +251,7 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
 
       {hairSourceInfo?.isHairSourceFixed && (
         <div className="border-t border-neutral-800 pt-3 text-xs text-neutral-500">
-          Hair source: {charactersById[hairSourceInfo.fixedParentId]?.name ?? hairSourceInfo.fixedParentId} (fixed —
+          Hair source: {charactersById[hairSourceInfo.fixedParentId]?.name ?? hairSourceInfo.fixedParentId} (fixed:
           no pairing choice affects it)
         </div>
       )}
@@ -260,6 +262,8 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
 
 export function RosterBrowser() {
   const activeRoute = usePlannerStore((state) => state.activeRoute)
+  // Under the spoiler block the list goes by the bar's route (every route's before the split).
+  const listRoute = useFatesListRoute()
   const [genderFilter, setGenderFilter] = useState<GenderFilter>('all')
   const [childFilter, setChildFilter] = useState<ChildFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -281,13 +285,13 @@ export function RosterBrowser() {
   const visible = useFatesVisible()
   const filtered = useMemo(() => {
     return characters.filter((c) => {
-      if (!isRouteCompatible(c.route, activeRoute) || !visible(c)) return false
+      if (!isRouteCompatible(c.route, listRoute) || !visible(c)) return false
       if (genderFilter !== 'all' && c.gender !== genderFilter && c.gender !== 'both') return false
       if (childFilter === 'adults' && c.isChild) return false
       if (childFilter === 'children' && !c.isChild) return false
       return true
     })
-  }, [activeRoute, genderFilter, childFilter, visible])
+  }, [listRoute, genderFilter, childFilter, visible])
 
   const selected = selectedId ? charactersById[selectedId] : undefined
 

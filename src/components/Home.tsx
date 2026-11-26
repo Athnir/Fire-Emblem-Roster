@@ -14,7 +14,7 @@ export function Home({ onPick, onUpload }: { onPick: (id: string) => void; onUpl
         <p>
           A planner for your units: who joins and when, their bases, growths and caps, classes and promotions, skills, supports,
           marriages and children, and full builds you can save and compare. Each game's tools sit in its own tabs. Its partner app,
-          the Fire Emblem Armory, covers weapons, forging, shops, maps and battle formulas.
+          the Armory, covers weapons, forging, shops, maps and battle formulas.
         </p>
         <p>
           Most of the data is read from the games' own files. The planners estimate, and say where they can run a point off.

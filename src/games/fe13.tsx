@@ -7,6 +7,8 @@ import { FE13_ASSETS, FE13_AVATAR_HAIR, FE13_CHAPTERS, FE13_CLASSES, FE13_MAIDEN
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
+import { useMemo } from 'react'
+import { useAvatarGender, withoutUnits } from '../state/avatarStore'
 import { useReached } from '../state/spoilerStore'
 import type { GameParts } from './index'
 
@@ -16,8 +18,15 @@ export const FE13_DATA: Fe13Data = { chapters: FE13_CHAPTERS, units: FE13_UNITS,
  * paralogue). */
 function useFe13Data(): Fe13Data {
   const reached = useReached('fe13', FE13_DATA.chapters)
-  if (!reached) return FE13_DATA
-  return { ...FE13_DATA, chapters: FE13_DATA.chapters.filter((c) => reached.has(c.id)), units: FE13_DATA.units.filter((u) => !u.joinChapter || reached.has(u.joinChapter)) }
+  // With Robin's gender set (Settings), the other Robin and their Morgan leave every tab (the user's call, 2026-11-26).
+  const gender = useAvatarGender('fe13')
+  const base = useMemo(() => {
+    if (!gender) return FE13_DATA
+    const other = gender === 'M' ? 'fe13-avatar-f' : 'fe13-avatar-m'
+    return withoutUnits(FE13_DATA, [other, ...FE13_UNITS.filter((u) => u.parent === other).map((u) => u.id)])
+  }, [gender])
+  if (!reached) return base
+  return { ...base, chapters: base.chapters.filter((c) => reached.has(c.id)), units: base.units.filter((u) => !u.joinChapter || reached.has(u.joinChapter)) }
 }
 
 // The bulk upload matches portraits by unit name, and skill icons (in a "skills" folder) by skill name.

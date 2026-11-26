@@ -14,8 +14,9 @@ new rule, add it here.
   one of its readers (`scripts/*_rom.py`, `fe13_*.py` and the rest) is needed, copy it into this repo's `scripts/`.
 - **One game picker; every tool for that game sits in the same tabs.** No extra menus or tool-picker steps. A game with nothing
   like a tool (no marriages, no skills) has no tab for it.
-- **The picker lists the games in the series' order, by number** (user, 2026-11-04): "14. Fire Emblem Fates", and each mainline
-  game the app doesn't have (Fortune's Weave) in its place, greyed out.
+- **The picker lists the games in the series' order, by number** (user, 2026-11-04): "14. Fates", each by its own name without
+  "Fire Emblem" (user, 2026-11-26, as the Armory's: "Genealogy of the Holy War", "The Binding Blade", "Shadows of Valentia", never
+  "Echoes"), and each mainline game the app doesn't have (Fortune's Weave) in its place, grayed out.
 - **Every game gets a Bulk Viewer** (user, 2026-11-02): at least the Team Viewer, with saved sets of plans; a game with a second
   generation adds the Parent Checker. The games still without one get theirs in their review. It shows only the units with a plan
   (or in the set shown), never the whole roster, as Fates' does (user, 2026-11-05).
@@ -50,8 +51,12 @@ new rule, add it here.
   them (`scripts/fe17_models.py`), since its only 2D art of the units ends at the neck. Each Bond Ring shows its hero's face, and
   each Emblem Ring its Emblem's, from the Somniel's ring book (user, 2026-11-04; Ephraim's, which the book lacks, drawn from his
   model). Skills show the game's icons.
-- **The Avatar is two units, a man and a woman, as Fates' Corrins are** (user, 2026-11-04): both always listed, no gender pick
-  (Engage's two Alears, each with her or his own portrait; Three Houses' two Byleths). The Emblem Alear shows both faces.
+- **The Avatar is two units, a man and a woman, as Fates' Corrins are** (user, 2026-11-04): Engage's two Alears, each with her or his
+  own portrait; Three Houses' two Byleths. The Emblem Alear shows both faces. Each is named "Corrin (M)", "Robin (F)" in every game
+  (user, 2026-11-26); art keeps the names it was uploaded under ("Byleth (male)": `artNameOf`). Both are listed until the Avatar's
+  gender is set for that game in the header's Settings (user, 2026-11-26: Kris, Robin, Corrin, Byleth, Alear): set, the other one
+  leaves every tab, and so does what only they have: their child (the other Kana, the other Morgan), their supports, marriages and
+  talks (`src/state/avatarStore.ts`).
 - **Genealogy's holy blood is a round window, the app's own drawing** (user, 2026-11-05): a slot for each of the 13 lines, each always
   in the same spot (Baldr at the top, then the game's order clockwise). A line the unit has fills in, the whole glass for major blood
   and a ring of its colour for minor. Colours go by element (fire red, thunder yellow, wind green, light gold, dark purple, staff
@@ -204,13 +209,22 @@ reveals it. What that means for each tab is settled with the user as each game i
 - **A story split is picked when you reach it** (user, 2026-11-03, Three Houses): with the block on, the Roster asks for what's known
   at the start (Three Houses: the house) and asks for the route only once the chapter bar reaches the split (Chapter 12). With the
   block off, the route is picked straight away.
+- **The bar reads as the Armory's** (user, 2026-11-26, `src/components/ChapterBar.tsx`): chapters in full on the bar ("Chapter 5",
+  "Part 1, Chapter 5", "Final Chapter"; lists keep "Ch.5", no space, in every game); a split asks "The story splits here: pick the
+  route you're playing to carry on." with a button per route, the chapter then the route ("Proceed to Chapter 6: Birthright",
+  "Proceed to Chapter 10A"); a route stays picked when you go back before its split, and a "Route:" select for each split passed
+  changes it (an earlier one drops the later picks); a pick of who joins (Thracia's Olwen or Ilios, New Mystery's answers) is taken
+  back when you go back before the chapter that asks it. Fates' route follows the bar under the block: the route pills give way to
+  it, only the route's saved plans and sets are offered, and before the split the lists show every route's units.
 - **A personal skill's later form replaces the first once the chapter reaches it** (user, 2026-11-04, Three Houses): Professor's
   Guidance+ from Chapter 11 (the Sothis fusion in Chapter 10), the house leaders' Lineage+ from Part II (Chapter 13); before then
   only the first shows. With the block off, both.
 - **Every game gets the block** (user, 2026-11-03): its chapter bar, units shown once they can have joined, picks asked at their
   chapter, time-away lines blank.
 - **Felicia and Jakob both stay listed** (user, 2026-11-03, Fates): a note says you get the one of the opposite gender to Corrin,
-  and nothing says if or when the other comes.
+  and nothing says if or when the other comes, until Corrin's gender is set (user, 2026-11-26): then the one of Corrin's gender comes
+  only from Chapter 16 (castle/castle_join.bin: after Chapter 15), and with a female Corrin, Jakob being there early, Dwyer opens as
+  her Kana does.
 - **Engage's bar has the chapters alone** (user, 2026-11-11): no paralogues, Divine Paralogues or Fell Xenologue. A paralogue (an
   Emblem's, Jean's, Anna's) counts as cleared from the chapter after the one that opens it, and the Expansion Pass's the same (opened
   by Chapter 6, so from Chapter 7). A tick box above the tabs shows the Expansion Pass's content at all (its units, Emblems, Bond Rings
@@ -238,6 +252,10 @@ reveals it. What that means for each tab is settled with the user as each game i
   runs into the next stat; from the `sm` width up it follows the number (`CapMark` and `CAP_ROOM` in src/components/StatBlocks.tsx:
   every game's stat table, and Fates' planner).
 - **Wording works for every game** ("Lord", not "Corrin", in shared screens).
+- **The two apps match** (user, 2026-11-26): American English in the app's own prose (color, gray, Defense; the games' own words
+  keep their spelling), no em dashes, the partner app called "the Armory", the switches lowercase ("Spoiler block: on"), and the
+  update button the Armory's: nothing updates on its own (registerType 'prompt'); "Check for updates" looks, a found version shows
+  "Update now" for five seconds, and only a tap on it switches and reloads.
 
 ## Process
 

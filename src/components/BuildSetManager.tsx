@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { charactersById } from '../data/characters'
 import type { Route } from '../data/types'
 import { useSavedBuildsStore, type BuildTab, type WorkingSetEntry } from '../state/savedBuildsStore'
+import { useSpoilerStore } from '../state/spoilerStore'
 
 /** Which field of each tab's own `data` blob holds its S-rank (Partner Seal) marriage pick — the
  * only relationship that's a real 1:1 exclusivity in-game. Friendship Seal/Pair-Up fields are
@@ -54,7 +55,9 @@ export function BuildSetManager({
 
   const [nameInput, setNameInput] = useState('')
 
-  const buildSets = allBuildSets.filter((b) => b.tab === tab)
+  // Under the spoiler block the route follows the chapter bar, so only this route's sets are offered: loading one never changes it.
+  const block = useSpoilerStore((state) => state.block)
+  const buildSets = allBuildSets.filter((b) => b.tab === tab && (!block || b.route === route))
   const activeBuildSet = buildSets.find((b) => b.id === activeBuildSetId)
   const alreadyInSet = character ? workingSet.some((e) => e.characterId === character.id) : false
 
@@ -108,7 +111,7 @@ export function BuildSetManager({
         <h3 className="text-base font-semibold text-neutral-100">Build Set</h3>
         <p className="text-xs text-neutral-500">
           Add each unit you want to plan into the set below, then save the whole set at once. Each
-          route keeps its own set — switching routes above shows a different one.
+          route keeps its own set: switching routes above shows a different one.
         </p>
       </div>
 

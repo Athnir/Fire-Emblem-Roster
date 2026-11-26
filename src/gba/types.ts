@@ -35,8 +35,10 @@ export interface GbaBranch {
   id: string
   /** The last chapter before it. */
   after: string
-  question: string
-  choices: { id: string; label: string; chapters: string[] }[]
+  /** A pick of who joins says what it asks; a story's split asks the Armory's question (the bar's SPLIT_QUESTION). */
+  question?: string
+  /** `proceed`: the bar's button where "Proceed to (its first chapter): (its label)" would say the chapters twice (10A and 11A). */
+  choices: { id: string; label: string; chapters: string[]; proceed?: string }[]
 }
 
 export interface GbaChapter {

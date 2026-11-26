@@ -30,7 +30,7 @@ describe('Shadow Dragon units', () => {
     const order = FE11_CHAPTERS.map((c) => c.id)
     const sfLabel = (id: string) => {
       const l = label(id)
-      return l.startsWith('Prologue') ? `P-${['I', 'II', 'III', 'IV'].indexOf(l.split(' ')[1]) + 1}` : l === 'Endgame' ? 'Final' : l.replace('Ch. ', '')
+      return l.startsWith('Prologue') ? `P-${['I', 'II', 'III', 'IV'].indexOf(l.split(' ')[1]) + 1}` : l === 'Endgame' ? 'Final' : l.replace('Ch.', '')
     }
     for (const u of FE11_UNITS) {
       let at = u.joinChapter

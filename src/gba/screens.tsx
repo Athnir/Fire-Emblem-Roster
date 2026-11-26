@@ -262,7 +262,6 @@ function ownBranches(data: GbaData): GbaBranch[] {
     {
       id: 'route',
       after: data.chapters[first - 1].id,
-      question: "The story splits here: pick the route you're playing to carry on.",
       choices: data.stories.map((st) => ({ id: st.id, label: st.label, chapters: data.chapters.filter((c) => c.story === st.id).map((c) => c.id) })),
     },
   ]
@@ -336,25 +335,43 @@ function spoilerView(data: GbaData, picked: string | undefined, setStory: (gameI
     chapters: reached,
     units: data.units.filter((u) => ids.has(u.joinChapter) && (!u.story || u.story === (story ?? route)?.id)),
   }
+  const own = ownBranches(data)
   const onChange = (i: number) => {
-    // Going back before a split takes back the route picked there.
-    for (const b of branchesOf(data)) {
+    // Going back before a pick of who joins takes it back, so it's asked again; a story's route stays picked, as the Armory keeps
+    // it (its select below changes it).
+    for (const b of choiceBranches(data)) {
       const pickedChoice = b.choices.find((c) => c.id === sp.branchPicks[`${data.gameId}/${b.id}`])
       const first = pickedChoice ? steps.findIndex((c) => pickedChoice.chapters.includes(c.id)) : -1
       if (first >= 0 && i < first) sp.setBranch(`${data.gameId}/${b.id}`, null)
     }
     sp.setProgress(key, Math.max(0, i))
   }
+  // One select per route picked; changing one drops the routes picked after it.
+  const passed = own.filter((b) => b.choices.some((c) => c.id === sp.branchPicks[`${data.gameId}/${b.id}`]))
+  const routeSelects = passed.map((b) => ({
+    value: sp.branchPicks[`${data.gameId}/${b.id}`],
+    options: b.choices.map((c) => ({ id: c.id, label: c.label })),
+    onChange: (id: string) => {
+      sp.setBranch(`${data.gameId}/${b.id}`, id)
+      for (const later of own.slice(own.indexOf(b) + 1)) sp.setBranch(`${data.gameId}/${later.id}`, null)
+    },
+  }))
   const bar = (
     <ChapterBar
       steps={steps}
       at={at}
       onChange={onChange}
       picked={routes.join(', ') || undefined}
+      routes={routeSelects}
       split={
         split && {
           question: split.question,
-          choices: split.choices.map((c) => ({ id: c.id, label: c.label, proceed: `Proceed: ${c.label}` })),
+          choices: split.choices.map((c) => ({
+            id: c.id,
+            label: c.label,
+            first: data.chapters.find((ch) => c.chapters.includes(ch.id))?.label,
+            proceed: c.proceed,
+          })),
           onPick: (id) => {
             sp.setBranch(`${data.gameId}/${split.id}`, id)
             sp.setProgress(key, steps.length)

@@ -1,6 +1,7 @@
 import { ChapterBar } from '../components/ChapterBar'
 import { isMainChapter, useEngageProgress, useSetEngageProgress } from './hooks'
-import type { Fe17Data } from './logic'
+import { ALEAR_FEMALE, type Fe17Data } from './logic'
+import { useAvatarGender, withoutUnits } from '../state/avatarStore'
 import { useFe17Store } from './store'
 
 /** The spoiler block's bar: the Prologue and the chapters, no paralogues (user, 2026-11-11; each counts from the chapter after the one
@@ -16,18 +17,25 @@ export function Fe17SpoilerBar({ chapters }: { chapters: { id: string; label: st
  * it's turned off, its chapters too. Shown, it follows the spoiler block as the paralogues do. */
 export function useFe17View(data: Fe17Data): Fe17Data {
   const show = useFe17Store((s) => s.showExpansion ?? true)
-  if (show) return data
+  // With Alear's gender set (Settings), the other Alear leaves every tab (the user's call, 2026-11-26); the Emblem Alear keeps both
+  // faces, as the ring is the player's Alear either way.
+  const gender = useAvatarGender('fe17')
+  const hidden = gender ? [gender === 'M' ? ALEAR_FEMALE : 'fe17-alear'] : []
+  if (show) return withoutUnits(data, hidden)
   const units = data.units.filter((u) => !u.expansionPass)
   const ids = new Set(units.map((u) => u.id))
-  return {
-    ...data,
-    chapters: data.chapters.filter((c) => !/^CID_[GE]/.test(c.id)),
-    units,
-    emblems: data.emblems.filter((e) => !e.expansionPass),
-    bondRings: data.bondRings.filter((r) => !r.expansionPass),
-    classes: Object.fromEntries(Object.entries(data.classes).filter(([, c]) => !c.expansionPass)),
-    supports: data.supports.filter((s) => ids.has(s.a) && ids.has(s.b)),
-  }
+  return withoutUnits(
+    {
+      ...data,
+      chapters: data.chapters.filter((c) => !/^CID_[GE]/.test(c.id)),
+      units,
+      emblems: data.emblems.filter((e) => !e.expansionPass),
+      bondRings: data.bondRings.filter((r) => !r.expansionPass),
+      classes: Object.fromEntries(Object.entries(data.classes).filter(([, c]) => !c.expansionPass)),
+      supports: data.supports.filter((s) => ids.has(s.a) && ids.has(s.b)),
+    },
+    hidden,
+  )
 }
 
 /** The tick box above every tab: whether the Expansion Pass's content shows at all. */

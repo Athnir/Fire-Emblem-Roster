@@ -44,7 +44,7 @@ const fates: GameParts = {
   ],
   banner: CorrinBuildPanel,
   spoiler:
-    "The Roster and the planners follow the chapter you're on: units show once they join (the children with their paralogues), and the route is asked as Chapter 5 ends. The Bulk Viewer isn't set up for it yet.",
+    "Every tab follows the chapter you're on: units show once they join (the children with their paralogues), the route is asked as Chapter 5 ends, and from then on the bar's route is the one every tab shows.",
   spoilerBar: FatesSpoilerBar,
   background: FatesBackground,
   bulkUpload: BulkAssetUpload,

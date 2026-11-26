@@ -32,14 +32,14 @@ const RETAINER_NOTE = "You get the one of Felicia and Jakob who's the opposite g
 export const characters: Character[] = [
   // ================= ADULTS =================
   {
-    id: 'corrin_m', name: 'Corrin M', gender: 'M', route: ['all'], startingLevel: {Birthright: 1, Conquest: 1, Revelation: 1},
+    id: 'corrin_m', name: 'Corrin (M)', gender: 'M', route: ['all'], startingLevel: {Birthright: 1, Conquest: 1, Revelation: 1},
     startingClass: 'Nohr Prince(ss)', // secondaryClass is the player-chosen Talent — unset until picked in the Corrin Build panel
     baseStats: s(19, 7, 4, 7, 6, 5, 6, 2), growthRates: s(45, 45, 30, 40, 45, 45, 35, 25),
     statCaps: s(40, 23, 17, 19, 21, 22, 21, 19), maxStatModifiers: ZERO_MOD,
     personalSkill: 'Supportive', supportOptions: [], canMarry: [], isChild: false, isRoyal: true,
   },
   {
-    id: 'corrin_f', name: 'Corrin F', gender: 'F', route: ['all'], startingLevel: {Birthright: 1, Conquest: 1, Revelation: 1},
+    id: 'corrin_f', name: 'Corrin (F)', gender: 'F', route: ['all'], startingLevel: {Birthright: 1, Conquest: 1, Revelation: 1},
     startingClass: 'Nohr Prince(ss)',
     baseStats: s(19, 7, 4, 7, 6, 5, 6, 2), growthRates: s(45, 45, 30, 40, 45, 45, 35, 25),
     statCaps: s(40, 23, 17, 19, 21, 22, 21, 19), maxStatModifiers: ZERO_MOD,
@@ -418,7 +418,7 @@ export const characters: Character[] = [
   // variable). Male Kana also has no marriage (S-support) options of his own — only Friendship
   // Seal (A-rank) partners, per supports.ts.
   {
-    id: 'kana_m', name: 'Kana M', gender: 'M', route: ['all'], unlockChapter: {Birthright: 8, Conquest: 8, Revelation: 8},
+    id: 'kana_m', name: 'Kana (M)', gender: 'M', route: ['all'], unlockChapter: {Birthright: 8, Conquest: 8, Revelation: 8},
     startingClass: 'Nohr Prince(ss)', secondaryClass: 'Cavalier',
     baseStats: s(7, 3, 6, 8, 8, 9, 5, 5), growthRates: s(30, 35, 30, 40, 45, 45, 25, 25),
     statCaps: s(40, 23, 17, 19, 21, 22, 21, 19), maxStatModifiers: ZERO_MOD,
@@ -426,7 +426,7 @@ export const characters: Character[] = [
     possibleParents: { father: [], mother: ['corrin_f'] },
   },
   {
-    id: 'kana_f', name: 'Kana F', gender: 'F', route: ['all'], unlockChapter: {Birthright: 8, Conquest: 8, Revelation: 8},
+    id: 'kana_f', name: 'Kana (F)', gender: 'F', route: ['all'], unlockChapter: {Birthright: 8, Conquest: 8, Revelation: 8},
     startingClass: 'Nohr Prince(ss)', secondaryClass: 'Cavalier',
     baseStats: s(7, 3, 6, 8, 8, 9, 5, 5), growthRates: s(30, 35, 30, 40, 45, 45, 25, 25),
     statCaps: s(40, 23, 17, 19, 21, 22, 21, 19), maxStatModifiers: ZERO_MOD,

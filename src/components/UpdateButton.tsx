@@ -1,62 +1,85 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
 
-type Status = 'idle' | 'checking' | 'latest' | 'updating' | 'offline' | 'unavailable'
+type Status = 'idle' | 'checking' | 'downloading' | 'found' | 'latest' | 'failed'
 
 const LABELS: Record<Status, string> = {
-  idle: 'Check for update',
+  idle: 'Check for updates',
   checking: 'Checking…',
+  downloading: 'Downloading update…',
+  found: 'Update now',
   latest: 'Up to date',
-  updating: 'Updating…',
-  offline: "Can't reach the site",
-  unavailable: 'Reload for the latest',
+  failed: "Couldn't check",
 }
 
-/** When this build was made, shown on hover so it's clear which version is open. */
-const BUILT = new Date(__BUILD_TIME__).toLocaleString()
+/** When this version was built (published), in the device's own time. */
+const BUILT = new Date(__BUILD_TIME__).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 /**
- * Asks the service worker to look for a newer deploy straight away, rather than waiting for the next time the app is
- * opened. The worker skips waiting (registerType 'autoUpdate'), so once a new one activates the page reloads into it.
- * Saved data lives in localStorage and IndexedDB, so the reload keeps it.
+ * Looks for a new version of the app only when tapped (the user's call, 2026-11-26, as the Armory does): the service worker waits
+ * with what it downloads (registerType 'prompt'), so nothing changes under you. A found version shows "Update now", and a second
+ * tap switches to it and reloads, so one stray tap never reloads the page. "Update now" waits five seconds for that tap, then goes
+ * back to "Check for updates". Saved data lives in localStorage and IndexedDB, so the reload keeps it.
  */
 export function UpdateButton() {
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
   const [status, setStatus] = useState<Status>('idle')
+  // `ready`: a new version has downloaded and waits. The browser may have fetched it on its own when the app opened; it's only
+  // offered once a tap has looked.
+  const {
+    needRefresh: [ready],
+    updateServiceWorker,
+  } = useRegisterSW({ onRegisteredSW: (_url, r) => setRegistration(r) })
 
-  function settle(next: Status) {
-    setStatus(next)
-    setTimeout(() => setStatus('idle'), 2500)
-  }
+  useEffect(() => {
+    if (ready && (status === 'checking' || status === 'downloading')) setStatus('found')
+  }, [ready, status])
+
+  // "Up to date" and "Couldn't check" go back to the button after a few seconds, and "Update now" after five untapped.
+  useEffect(() => {
+    if (status !== 'latest' && status !== 'failed' && status !== 'found') return
+    const timer = setTimeout(() => setStatus('idle'), status === 'found' ? 5000 : 4000)
+    return () => clearTimeout(timer)
+  }, [status])
 
   async function check() {
+    if (!registration) return
+    if (status === 'found') {
+      // The waiting version takes over and the page reloads into it. On a first visit no worker controls the page yet, so the new
+      // one has already taken over by itself: a reload is all it needs.
+      if (registration.waiting) void updateServiceWorker()
+      else window.location.reload()
+      return
+    }
     setStatus('checking')
-    const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined
-    // No worker (the dev server, or a browser without them): a plain reload is the only way to the latest.
-    if (!registration) return settle('unavailable')
     try {
       await registration.update()
     } catch {
-      return settle('offline')
+      setStatus('failed')
+      return
     }
-    const worker = registration.installing ?? registration.waiting
-    if (!worker) return settle('latest')
-    setStatus('updating')
-    const reload = () => window.location.reload()
-    navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
-    worker.addEventListener('statechange', () => {
-      if (worker.state === 'activated') reload()
-    })
-    worker.postMessage({ type: 'SKIP_WAITING' })
-    // In case neither event comes (a worker stuck behind another tab), reload anyway.
-    setTimeout(reload, 15000)
+    const coming = registration.installing
+    if (coming) {
+      setStatus('downloading')
+      coming.addEventListener('statechange', () => coming.state === 'redundant' && setStatus('failed'))
+    } else if (!registration.waiting) {
+      setStatus('latest')
+    }
+    // A waiting version turns `ready` on (at once, or as soon as it's announced), which shows "Update now".
   }
 
+  // No service worker (the dev server, or a browser without one): nothing to update.
+  if (!registration) return null
+  const busy = status === 'checking' || status === 'downloading'
   return (
     <button
       type="button"
       onClick={check}
-      disabled={status === 'checking' || status === 'updating'}
-      className="rounded-md bg-neutral-800 px-3 py-1.5 text-sm font-medium text-neutral-300 hover:bg-neutral-700 disabled:opacity-70"
-      title={`Look for a newer version of the app now. This one was built ${BUILT}.`}
+      disabled={busy}
+      title={`This version: ${BUILT}`}
+      className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+        status === 'found' ? 'bg-violet-600 text-white' : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
+      } ${busy ? 'opacity-70' : ''}`}
     >
       {LABELS[status]}
     </button>

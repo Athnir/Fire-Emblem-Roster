@@ -120,7 +120,7 @@ function HairLine({ data, child, spouses }: { data: Fe13Data; child: Fe13Unit; s
       </div>
       {robin && data.avatarHair && data.avatarHair.length > 0 && (
         <div className="space-y-1">
-          <span className="block text-xs text-neutral-400">{hair.from!.name}'s hair colour</span>
+          <span className="block text-xs text-neutral-400">{hair.from!.name}'s hair color</span>
           <div className="grid w-fit grid-cols-10 gap-1">
             {data.avatarHair.map((hex) => (
               <button
@@ -128,7 +128,7 @@ function HairLine({ data, child, spouses }: { data: Fe13Data; child: Fe13Unit; s
                 type="button"
                 onClick={() => setAvatar({ ...avatar, looks: { ...avatar.looks, [robin]: { ...looksOf(avatar, robin), hair: hex } } })}
                 title={hex}
-                aria-label={`Hair colour ${hex}`}
+                aria-label={`Hair color ${hex}`}
                 className={`h-5 w-5 rounded border ${looksOf(avatar, robin).hair === hex ? 'border-2 border-violet-400' : 'border-neutral-700'}`}
                 style={{ backgroundColor: hex }}
               />
@@ -165,7 +165,7 @@ const STAT_NAMES: Record<Fe13Stat, string> = {
   skl: 'Skill',
   spd: 'Speed',
   lck: 'Luck',
-  def: 'Defence',
+  def: 'Defense',
   res: 'Resistance',
 }
 
@@ -215,7 +215,7 @@ export function AvatarBuild({ palette, genders = AVATARS, stats = true }: { pale
           return (
             <div key={id} className="space-y-1">
               <span className="block text-xs text-neutral-500">
-                {genders.length > 1 ? `Hair colour, ${id.endsWith('-f') ? 'Robin (F)' : 'Robin (M)'}` : 'Hair colour'} (a child whose other parent is
+                {genders.length > 1 ? `Hair color, ${id.endsWith('-f') ? 'Robin (F)' : 'Robin (M)'}` : 'Hair color'} (a child whose other parent is
                 this Robin takes it)
               </span>
               <div className="grid w-fit grid-cols-10 gap-1">
@@ -384,7 +384,7 @@ function UnitDetail({ data, unit }: { data: Fe13Data; unit: Fe13Unit }) {
           <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Hair source ({fixedParent.female ? 'Dad' : 'Mom'})</span>
           <div className="flex flex-wrap items-center gap-2">
             <select value={source ?? ''} onChange={(e) => setHairParent(unit.id, e.target.value || null)} className={`${selectClass} w-full max-w-xs`}>
-              <option value="">{planSpouses[fixedParent.id] ? `(the Marriage Planner's: ${data.units.find((u) => u.id === planSpouses[fixedParent.id])?.name ?? 'their spouse'})` : '(none: their own colour)'}</option>
+              <option value="">{planSpouses[fixedParent.id] ? `(the Marriage Planner's: ${data.units.find((u) => u.id === planSpouses[fixedParent.id])?.name ?? 'their spouse'})` : '(none: their own color)'}</option>
               {sources.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
@@ -395,7 +395,7 @@ function UnitDetail({ data, unit }: { data: Fe13Data; unit: Fe13Unit }) {
           </div>
           {hairAvatar && data.avatarHair && (
             <div className="space-y-1">
-              <span className="text-xs text-neutral-400">Robin's hair colour (whatever this playthrough's Robin picked)</span>
+              <span className="text-xs text-neutral-400">Robin's hair color (whatever this playthrough's Robin picked)</span>
               <div className="grid w-fit grid-cols-10 gap-1">
                 {data.avatarHair.map((hex) => (
                   <button

@@ -7,6 +7,7 @@ import { getFixedParent } from '../logic/childLookup'
 import { withCorrinBuild } from '../logic/corrinBuild'
 import { canProduceChild, isRouteCompatible } from '../logic/eligibility'
 import { useCorrinBuildStore } from '../state/corrinBuildStore'
+import { useFatesListRoute, useFatesVisible } from '../logic/fatesSpoiler'
 import { usePlannerStore } from '../state/plannerStore'
 
 const STAT_LABELS: Record<string, string> = {
@@ -26,10 +27,13 @@ interface CandidateResult {
 
 // Spacing comes from each cell's own trailing padding, not the grid's gap-x/gap-y — html2canvas
 // (used by "Save as image") doesn't reliably render CSS grid gap, which collapsed every label
-// straight into the next value with no space between them in exported screenshots.
+// straight into the next value with no space between them in exported screenshots. Fixed-width
+// columns (rather than the default 1fr, evenly splitting whatever space is left) for the same
+// reason: html2canvas approximates fr-based track sizing, so a wider decimal value (e.g. "42.5")
+// in one cell could visibly crowd the next column instead of every gap staying uniform.
 function DeltaGrid({ values }: { values: StatBlock }) {
   return (
-    <div className="grid grid-cols-4 whitespace-nowrap text-xs">
+    <div className="grid grid-cols-[repeat(4,4.5rem)] whitespace-nowrap text-xs">
       {STAT_KEYS.map((key) => {
         const value = values[key]
         const color = value > 0 ? 'text-sky-400' : value < 0 ? 'text-red-400' : 'text-neutral-400'
@@ -46,7 +50,7 @@ function DeltaGrid({ values }: { values: StatBlock }) {
 
 function GrowthGrid({ values }: { values: StatBlock }) {
   return (
-    <div className="grid grid-cols-4 whitespace-nowrap text-xs">
+    <div className="grid grid-cols-[repeat(4,4.5rem)] whitespace-nowrap text-xs">
       {STAT_KEYS.map((key) => (
         <span key={key} className="pr-2 pb-0.5">
           <span className="text-neutral-500">{STAT_LABELS[key]} </span>
@@ -110,6 +114,9 @@ function CandidateHeader({
 export function ParentChecker() {
   const corrinBuild = useCorrinBuildStore((state) => state.build)
   const activeRoute = usePlannerStore((state) => state.activeRoute)
+  // Under the spoiler block, only who the chapter has brought, by the bar's route (rsb-fates-lists, the user's call, 2026-11-26).
+  const visible = useFatesVisible()
+  const listRoute = useFatesListRoute()
 
   const [childId, setChildId] = useState('')
   const [candidateIds, setCandidateIds] = useState<string[]>([])
@@ -136,7 +143,7 @@ export function ParentChecker() {
           // Children marrying children is a real mechanic, but Kana is the only child whose own
           // parent can be a second-gen child themselves — see childCalculator's own comment on this.
           if ((c.isChild && !isKanaChild) || c.id === fixedChar.id) return false
-          if (!isRouteCompatible(c.route, activeRoute)) return false
+          if (!isRouteCompatible(c.route, listRoute) || !visible(c)) return false
           const father = fixedInfo.side === 'father' ? fixedChar : c
           const mother = fixedInfo.side === 'father' ? c : fixedChar
           return canProduceChild(supports, father, mother, activeRoute)
@@ -168,7 +175,7 @@ export function ParentChecker() {
     return characters.filter((c) => {
       // Never a Corrin: Kana's own Corrin is married to this candidate, and the other Corrin doesn't exist in that game.
       if (c.isChild || c.id === nestedFixedChar.id || c.id === 'corrin_m' || c.id === 'corrin_f') return false
-      if (!isRouteCompatible(c.route, activeRoute)) return false
+      if (!isRouteCompatible(c.route, listRoute) || !visible(c)) return false
       const father = nestedFixedInfo.side === 'father' ? nestedFixedChar : c
       const mother = nestedFixedInfo.side === 'father' ? c : nestedFixedChar
       return canProduceChild(supports, father, mother, activeRoute)
@@ -219,7 +226,7 @@ export function ParentChecker() {
           >
             <option value="">Select a child…</option>
             {childCandidates
-              .filter((c) => isRouteCompatible(c.route, activeRoute))
+              .filter((c) => isRouteCompatible(c.route, listRoute) && visible(c))
               .map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
