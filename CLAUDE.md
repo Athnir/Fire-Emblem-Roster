@@ -256,6 +256,10 @@ reveals it. What that means for each tab is settled with the user as each game i
 
 ## Look and layout
 
+- **Each game has a backdrop, the same in both apps** (the user's call, 2026-11-26): art behind every page, one per game and per route,
+  drawn in code (nothing from the games), `src/components/Backdrop.tsx` and `RouteBackground.tsx` word for word the same in the Roster
+  and the Armory (a change to one goes to both). Fates' is its chapter splash colours and flowers by route; every other game has its
+  slot, the plain page until its art is made. A game's route change fades in a second, and so does a change of game.
 - **Everything fits a phone screen, with as little sideways scrolling as can be** (user, 2026-11-05). Stats show as Fates' planner
   shows them, each row a titled block of stats four to a line (src/components/StatBlocks.tsx, every game's stat table); a support
   table shows every level (C, B, A, S and any half levels) with narrow level columns, the partner's name wrapping, other facts under

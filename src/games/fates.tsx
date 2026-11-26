@@ -6,16 +6,18 @@ import { ExportImageButton } from '../components/ExportImageButton'
 import { FatesSpoilerBar } from '../components/FatesSpoilerBar'
 import { MarriagePlanner } from '../components/MarriagePlanner'
 import { RosterBrowser } from '../components/RosterBrowser'
-import { RouteBackground } from '../components/RouteBackground'
+import { useBackdropRoute } from '../components/Backdrop'
 import { SkillPlanner } from '../components/SkillPlanner'
 import { UnitPlanner } from '../components/UnitPlanner'
 import { FATES_ART } from '../logic/bulkAssetImport'
+import { useFatesListRoute } from '../logic/fatesSpoiler'
 import { usePlannerStore } from '../state/plannerStore'
 import type { GameParts } from './index'
 
+/** The backdrop follows the route the tabs show (every route's before the split, under the spoiler block). */
 function FatesBackground() {
-  const activeRoute = usePlannerStore((state) => state.activeRoute)
-  return <RouteBackground route={activeRoute} />
+  useBackdropRoute('fates', useFatesListRoute())
+  return null
 }
 
 /** Fates' screenshots are named for the active saved plan and the route. */

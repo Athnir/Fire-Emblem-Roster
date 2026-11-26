@@ -245,7 +245,17 @@ export function isCorrinWithoutTalent(character: Character): boolean {
  * route is given and the class has route-locked promotions (only Corrin's Nohr Prince(ss)), only
  * the promotions available on that route are included — e.g. Birthright excludes Nohr Noble.
  */
-export function getClassLine(className: string | undefined, route?: Route): ClassData[] {
+/**
+ * Butler and Maid are one class to the game (one record, its two names by gender), kept apart by name as the Armory lists them (the
+ * user's call, 2026-11-26: they're gender-locked, as Troubadour's Gentilhomme and Demoiselle are): a man's is the Butler, a woman's
+ * the Maid. The saved plans keep the one id.
+ */
+export function withGenderedName(cls: ClassData, gender?: Gender): ClassData {
+  if (cls.id !== 'butler_maid' || !gender || gender === 'both') return cls
+  return { ...cls, name: gender === 'F' ? 'Maid' : 'Butler' }
+}
+
+export function getClassLine(className: string | undefined, route?: Route, gender?: Gender): ClassData[] {
   if (!className) return []
   const base = classesByName[className]
   if (!base) return []
@@ -254,7 +264,7 @@ export function getClassLine(className: string | undefined, route?: Route): Clas
   const promotions = promotionIds
     .map((id) => classesById[id])
     .filter((c): c is ClassData => Boolean(c))
-  return [base, ...promotions]
+  return [base, ...promotions].map((c) => withGenderedName(c, gender))
 }
 
 /** Every class reachable through a character's own class set — their default + secondary (+ tertiary, for the rare 3-class Standard Set), each with their promotions. */
@@ -263,9 +273,9 @@ export function getOwnClassTree(
   route?: Route,
 ): { base: ClassData[]; secondary: ClassData[]; tertiary: ClassData[] } {
   return {
-    base: getClassLine(character.startingClass, route),
-    secondary: getClassLine(character.secondaryClass, route),
-    tertiary: getClassLine(character.tertiaryClass, route),
+    base: getClassLine(character.startingClass, route, character.gender),
+    secondary: getClassLine(character.secondaryClass, route, character.gender),
+    tertiary: getClassLine(character.tertiaryClass, route, character.gender),
   }
 }
 

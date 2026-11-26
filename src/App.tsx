@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AllGamesBulkUpload } from './components/AllGamesBulkUpload'
+import { Backdrop } from './components/Backdrop'
 import { BackupControls } from './components/BackupControls'
 import { EditModeToggle } from './components/EditModeToggle'
 import { SettingsButton } from './components/SettingsButton'
@@ -81,6 +82,9 @@ function App() {
         editModeEnabled ? 'ring-4 ring-inset ring-amber-500' : ''
       }`}
     >
+      {/* The game's backdrop (none yet for most: the plain page), fading over a second as the game or route changes; the game's
+          own `background` part reports its route to it. */}
+      <Backdrop gameId={game?.id} />
       {Background && <Background />}
       <LocalDataWarningBanner />
       <IosInstallBanner />

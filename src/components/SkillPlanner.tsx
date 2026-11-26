@@ -277,10 +277,10 @@ export function SkillPlanner() {
 
   const classTree = character ? getOwnClassTree(character, activeRoute) : undefined
 
-  const primaryClassLine = character ? getClassLine(character.startingClass, activeRoute) : []
+  const primaryClassLine = character ? getClassLine(character.startingClass, activeRoute, character.gender) : []
   const fixedParentClassNames =
     character?.isChild && fixedChar ? fixedParentContribution(character, fixedChar) : []
-  const fixedParentClassLines = fixedParentClassNames.flatMap((name) => getClassLine(name, activeRoute))
+  const fixedParentClassLines = fixedParentClassNames.flatMap((name) => getClassLine(name, activeRoute, character?.gender))
 
   const childComputeResult =
     character?.isChild && fixedInfo && fixedChar && variableChar

@@ -28,6 +28,10 @@ html, body {
 .route-fade-in {
   animation: route-fade-in 700ms ease;
 }
+/* A new game's backdrop fades in over the last one's in a second (Backdrop.tsx; the user's call, 2026-11-26). */
+.backdrop-fade-in {
+  animation: route-fade-in 1000ms ease;
+}
 
 @layer base {
   /* Native <select> rendering (appearance: auto) doesn't reliably respect our custom padding for

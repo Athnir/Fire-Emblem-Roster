@@ -13,7 +13,7 @@ export interface GameParts {
   tabs: GameTab[]
   /** Shown under the header on every tab (Fates' Corrin build). */
   banner?: ComponentType
-  /** Drawn behind the page (Fates' route colours). */
+  /** Tells the backdrop which route the game is on (src/components/Backdrop.tsx: Fates' route colours); draws nothing itself. */
   background?: ComponentType
   /** Edit Mode's Bulk Upload for this game's art. */
   bulkUpload: ComponentType<{ onClose: () => void }>

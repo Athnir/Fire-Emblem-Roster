@@ -5,7 +5,7 @@ import { classes as allClasses, classesById, classesByName } from '../data/class
 import { STAT_KEYS, type Character, type ClassData, type PairUpBonus, type Route, type StatBlock, type WeaponRank } from '../data/types'
 import { childAvailableClasses, computeChild, fixedParentContribution, resolveSecondGenParent } from '../logic/childCalculator'
 import { getFixedParent, isFamilyBlocked, resolveChildActualParents } from '../logic/childLookup'
-import { getClassLine, getOwnClassTree, isCorrinWithoutTalent, weaponRankBonus } from '../logic/classResolution'
+import { getClassLine, getOwnClassTree, isCorrinWithoutTalent, weaponRankBonus, withGenderedName } from '../logic/classResolution'
 import { applyCorrinBuild, withCorrinBuild } from '../logic/corrinBuild'
 import { canFriendshipSeal, canMarry, canProduceChild, canSupport, isRouteCompatible } from '../logic/eligibility'
 import { lateRecruitJoin } from '../logic/lateRecruit'
@@ -990,8 +990,8 @@ export function UnitDetail({
         ...marriageClassSources(character, ownSpouse),
         ...friendshipSourceForPicker,
       ]
-      baseClassPool(pairingSources, activeRoute).forEach((o) => byId.set(o.classData.id, o.classData))
-      promotedClassPool(pairingSources, activeRoute).forEach((o) => byId.set(o.classData.id, o.classData))
+      baseClassPool(pairingSources, activeRoute).forEach((o) => byId.set(o.classData.id, withGenderedName(o.classData, character.gender)))
+      promotedClassPool(pairingSources, activeRoute).forEach((o) => byId.set(o.classData.id, withGenderedName(o.classData, character.gender)))
       return Array.from(byId.values())
     })()
     // DLC/Amiibo classes are all `tier: 'promoted'` in the data, so appending them before the
@@ -1016,7 +1016,7 @@ export function UnitDetail({
   // child who has no promotion of their own on this route at all, falls back to today's arbitrary
   // first-available class.
   const ownPromotedClasses = character.isChild
-    ? getClassLine(character.startingClass, activeRoute).filter((c) => c.tier === 'promoted')
+    ? getClassLine(character.startingClass, activeRoute, character.gender).filter((c) => c.tier === 'promoted')
     : []
   const [sealPromotedClassId, setSealPromotedClassId] = useState<string | undefined>(undefined)
   const sealPromotedClass = ownPromotedClasses.find((c) => c.id === sealPromotedClassId) ?? ownPromotedClasses[0]
@@ -1612,7 +1612,7 @@ export function UnitDetail({
                     : 'border-neutral-700 bg-neutral-800 text-neutral-400 hover:border-neutral-600'
                 }`}
               >
-                {c.name} {c.isAmiibo ? '(Amiibo)' : '(DLC)'}
+                {c.name} {c.isAmiibo ? '(amiibo)' : '(DLC)'}
               </button>
             )
           })}
