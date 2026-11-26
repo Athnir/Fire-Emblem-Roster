@@ -222,7 +222,8 @@ def main():
             sets[g] = class_set(t, g)
             used.update(int(x[1:]) for x in sets[g])
         chapter = f'fe13-{r["episode"].lower()}'
-        dlc_chapters.append({'id': chapter, 'label': f'DLC: {r["title"]}'})
+        # "Xenologue: ...", as the game and the Armory name a DLC episode (the user's call, 2026-11-26, fe13-dlc-names).
+        dlc_chapters.append({'id': chapter, 'label': f'Xenologue: {r["title"]}'})
         notes = [x for x in (DLC_NOTES.get(r['episode']), DLC_OPENS) if x]
         units.append({
             'id': 'fe13-' + ''.join(ch if ch.isalnum() else '-' for ch in r['name'].lower()).strip('-').replace('--', '-'),

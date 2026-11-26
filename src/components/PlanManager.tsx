@@ -74,7 +74,7 @@ export function PlanManager() {
                 <div className="truncate text-sm font-medium text-neutral-200">{plan.name}</div>
                 <div className="text-xs text-neutral-500">
                   {plan.pairings.length} pairing{plan.pairings.length === 1 ? '' : 's'} ·{' '}
-                  {plan.route === 'all' ? 'All Routes' : plan.route}
+                  {plan.route === 'all' ? 'All routes' : plan.route}
                 </div>
               </button>
               <div className="flex shrink-0 gap-2 px-3 py-2 text-xs">

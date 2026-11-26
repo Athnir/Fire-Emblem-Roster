@@ -16,7 +16,8 @@ export function Fe17SpoilerBar({ chapters }: { chapters: { id: string; label: st
 /** The data with the Expansion Pass's content (its units, Emblems, Bond Rings and classes, flagged in the game's data) left out when
  * it's turned off, its chapters too. Shown, it follows the spoiler block as the paralogues do. */
 export function useFe17View(data: Fe17Data): Fe17Data {
-  const show = useFe17Store((s) => s.showExpansion ?? true)
+  // Off until ticked: any DLC is (the user's call, 2026-11-26, fe17-ep).
+  const show = useFe17Store((s) => s.showExpansion ?? false)
   // With Alear's gender set (Settings), the other Alear leaves every tab (the user's call, 2026-11-26); the Emblem Alear keeps both
   // faces, as the ring is the player's Alear either way.
   const gender = useAvatarGender('fe17')
@@ -40,7 +41,8 @@ export function useFe17View(data: Fe17Data): Fe17Data {
 
 /** The tick box above every tab: whether the Expansion Pass's content shows at all. */
 export function Fe17ExpansionBox() {
-  const show = useFe17Store((s) => s.showExpansion ?? true)
+  // Off until ticked: any DLC is (the user's call, 2026-11-26, fe17-ep).
+  const show = useFe17Store((s) => s.showExpansion ?? false)
   const setShow = useFe17Store((s) => s.setShowExpansion)
   return (
     <div className="border-b border-neutral-800 bg-neutral-900/90 px-6 py-2">

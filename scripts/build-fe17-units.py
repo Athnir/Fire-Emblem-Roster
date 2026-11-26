@@ -245,8 +245,10 @@ def build():
     emblems = []
     for e in merged:
         if len(e['members']) > 1:
-            e['name'] = ', '.join(e['members'][:-1]) + ' & ' + e['members'][-1]
-            e['id'] = 'fe17-' + slug(e['name'])
+            # "Edelgard, Dimitri and Claude", as the Armory names them (the user's call, 2026-11-26, fe17-names); the id keeps its old
+            # shape (the members joined), which saved plans name.
+            e['id'] = 'fe17-' + slug(' '.join(e['members']))
+            e['name'] = ', '.join(e['members'][:-1]) + ' and ' + e['members'][-1]
         else:
             del e['members']
         emblems.append(e)

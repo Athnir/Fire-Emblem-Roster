@@ -6,7 +6,7 @@ import { ChapterBar } from './ChapterBar'
 
 const ROUTES = ['Birthright', 'Conquest', 'Revelation'] as const
 
-/** The spoiler block's bar for Fates: the Prologue and Chapters 1-5, then the route asked at the split (it becomes the route the
+/** The spoiler block's bar for Fates: Chapters 1-5, then the route asked at the split (it becomes the route the
  * tabs show), then that route's chapters to the Endgame. The route stays picked when you go back before the split, as the Armory
  * keeps it, and its select changes it; under the block it's the only way to change the tabs' route (the user's call, 2026-11-26). */
 export function FatesSpoilerBar() {
@@ -20,6 +20,11 @@ export function FatesSpoilerBar() {
   useEffect(() => {
     if (route && activeRoute !== route) setActiveRoute(route)
   }, [route, activeRoute, setActiveRoute])
+  // A save from before the bar kept its route has it only in the planner: keep it here too, so going back before the split keeps it.
+  const branch = useSpoilerStore((s) => s.branches[FATES_ROUTE_KEY])
+  useEffect(() => {
+    if (picked && !branch) setBranch(FATES_ROUTE_KEY, picked)
+  }, [picked, branch, setBranch])
   const pick = (r: (typeof ROUTES)[number]) => {
     setBranch(FATES_ROUTE_KEY, r)
     setActiveRoute(r)
@@ -27,8 +32,8 @@ export function FatesSpoilerBar() {
   return (
     <ChapterBar
       steps={steps}
-      at={Math.min(chapter, steps.length - 1)}
-      onChange={(i) => setProgress('fates', Math.max(0, i))}
+      at={Math.min(chapter - 1, steps.length - 1)}
+      onChange={(i) => setProgress('fates', Math.max(1, i + 1))}
       picked={picked}
       routes={picked ? [{ value: picked, options: ROUTES.map((r) => ({ id: r, label: r })), onChange: (r) => pick(r as (typeof ROUTES)[number]) }] : undefined}
       split={

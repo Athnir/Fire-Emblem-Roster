@@ -104,7 +104,7 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
           <p className="text-sm text-neutral-400">
             {character.gender === 'both' ? 'M/F' : character.gender}
             {/* Under the spoiler block no route is named before the split (rsb-notes, the user's call, 2026-11-26). */}
-            {!(spoiler.on && !spoiler.route) && <> · {character.route.includes('all') ? 'All Routes' : character.route.join(' / ')}</>}
+            {!(spoiler.on && !spoiler.route) && <> · {character.route.includes('all') ? 'All routes' : character.route.join(' / ')}</>}
           </p>
         </div>
       </div>

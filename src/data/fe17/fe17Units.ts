@@ -15046,7 +15046,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
   },
   {
     "id": "fe17-edelgard-dimitri-claude",
-    "name": "Edelgard, Dimitri & Claude",
+    "name": "Edelgard, Dimitri and Claude",
     "joinChapter": "CID_M006",
     "controlFrom": "CID_M007",
     "ring": "Bracelet of the Three Houses",
@@ -18271,7 +18271,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
   },
   {
     "id": "fe17-chrom-robin",
-    "name": "Chrom & Robin",
+    "name": "Chrom and Robin",
     "joinChapter": "CID_G006",
     "controlFrom": "CID_M007",
     "ring": "Bracelet of the Shepherd Exalt",

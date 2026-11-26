@@ -291,7 +291,7 @@ function joinText(data: Fe13Data, u: Fe13Unit): string {
   if (j.how === 'talk') return `${where}: talk with ${j.with?.join(' or ') ?? 'another unit'}`
   if (j.how === 'visit') return `${where}: visit a village${j.with?.length ? ` with ${j.with.join(' or ')}` : ''}`
   if (j.how === 'event') return `${where}: joins ${j.turn ? `on turn ${j.turn}` : 'during the chapter'}`
-  if (j.how === 'end') return `${where}: joins at the end of the ${where.startsWith('DLC') ? 'episode' : 'chapter'}`
+  if (j.how === 'end') return `${where}: joins at the end of the ${where.startsWith('Xenologue') ? 'episode' : 'chapter'}`
   return `${where}: joins at the start`
 }
 

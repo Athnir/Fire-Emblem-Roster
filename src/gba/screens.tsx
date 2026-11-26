@@ -1172,7 +1172,8 @@ export function GbaSupports({ data: game }: { data: GbaData }) {
       {picker}
       {story?.noSupports && <p className="text-sm text-neutral-400">Supports can't be built in {story.label} (the game's support code skips it).</p>}
       {!story?.noSupports && <UnitSelect data={data} value={unit?.id ?? ''} onChange={setUnitId} />}
-      {unit && !story?.noSupports && (
+      {unit?.noSupports && <p className="text-sm text-neutral-400">{unit.name} builds no supports here: the game's support code skips this part of the story.</p>}
+      {unit && !story?.noSupports && !unit.noSupports && (
         <div className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
           <div className="flex items-center gap-3">
             <UnitPortrait data={data} unit={unit} size={48} />

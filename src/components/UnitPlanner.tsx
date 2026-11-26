@@ -38,7 +38,8 @@ import { useFatesListRoute, useFatesVisible } from '../logic/fatesSpoiler'
 const STAT_LABELS: Record<string, string> = {
   hp: 'HP', str: 'Str', mag: 'Mag', skl: 'Skl', spd: 'Spd', lck: 'Lck', def: 'Def', res: 'Res',
 }
-const COMBAT_BONUS_LABELS: Record<string, string> = { hit: 'Hit', avoid: 'Avoid', crit: 'Crit', dodge: 'Dodge' }
+// The game's words, as the Armory writes them (the user's call, 2026-11-26).
+const COMBAT_BONUS_LABELS: Record<string, string> = { hit: 'Hit', avoid: 'Avo', crit: 'Crit', dodge: 'Ddg' }
 
 /** DLC (Scroll item) and Amiibo classes, in that order — not tied to any character's normal class set. */
 const ITEM_CLASSES = allClasses.filter((c) => c.isDlcClass || c.isAmiibo)
@@ -480,7 +481,7 @@ function MechanicsSection({
 
       <div>
         <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-          Pair-up bonus given (as support partner)
+          Guard Stance bonus given (as the partner)
         </h4>
         <div className="mb-1.5 flex gap-1.5">
           {PAIR_UP_RANKS.map((r) => (
@@ -530,7 +531,7 @@ function MechanicsSection({
       </div>
 
       <div className="flex flex-col gap-1 text-xs text-neutral-400">
-        Pair-up bonus received from
+        Guard Stance bonus received from
         <div className="flex gap-1.5">
           {PAIR_UP_RANKS.map((r) => (
             <button
@@ -634,7 +635,7 @@ function MechanicsSection({
       {statCaps && partnerClass && (
         <div>
           <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-            Technical max (stat cap + pair-up bonus from {partner?.name})
+            Technical max (stat cap + Guard Stance bonus from {partner?.name})
           </h4>
           <div className="grid max-w-sm grid-cols-4 gap-x-3 gap-y-1 text-sm">
             {STAT_KEYS.map((key) => {
@@ -1571,7 +1572,7 @@ export function UnitDetail({
           </select>
           {kanaSpouseVariableParentId ? (
             <span className="text-neutral-500">
-              Counts toward {character.name}'s growths, stats and caps, and {variableCharRaw.name}'s Pair Up bonus below.
+              Counts toward {character.name}'s growths, stats and caps, and {variableCharRaw.name}'s Guard Stance bonus below.
             </span>
           ) : (
             <span className="text-amber-400">

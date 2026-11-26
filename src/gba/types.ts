@@ -62,6 +62,8 @@ export interface GbaUnit {
   /** One id per character and army: a unit in two stories that share an army is listed once per story, under one id. */
   id: string
   story?: string
+  /** A unit whose part of the story builds no supports (The Blazing Blade's Lyn's story, the walk's shared start). */
+  noSupports?: boolean
   name: string
   classId: string
   level: number

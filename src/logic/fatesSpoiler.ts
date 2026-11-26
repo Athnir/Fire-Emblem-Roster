@@ -10,10 +10,11 @@ export const FATES_SPLIT = 6
 /** Each route's chapters run to 27; the Endgame counts as 28. */
 export const FATES_ENDGAME = 28
 
-/** The story as the spoiler block walks it: the Prologue and Chapters 1-5, then (once a route is picked) 6 to the Endgame. */
+/** The story as the spoiler block walks it: Chapters 1-5, then (once a route is picked) 6 to the Endgame. It starts at Chapter 1, as the
+ * Armory's does (the user's call, 2026-11-26): the Prologue is a scripted battle that brings no one. */
 export function fatesSteps(routePicked: boolean): { id: string; label: string }[] {
   const last = routePicked ? FATES_ENDGAME : FATES_SPLIT - 1
-  return Array.from({ length: last + 1 }, (_, n) => ({ id: String(n), label: n === 0 ? 'Prologue' : n === FATES_ENDGAME ? 'Endgame' : `Ch.${n}` }))
+  return Array.from({ length: last }, (_, i) => i + 1).map((n) => ({ id: String(n), label: n === FATES_ENDGAME ? 'Endgame' : `Ch.${n}` }))
 }
 
 /** Felicia and Jakob: the one of Corrin's gender joins My Castle only once Chapter 15 is cleared, on every route
@@ -68,7 +69,8 @@ export function fatesBarRoute(branch: string | undefined, chapter: number, activ
  * too), and the route the tabs follow (`route`: the picked one once the bar has passed the split). */
 export function useFatesSpoiler(): { on: boolean; chapter: number; route?: FatesRoute; picked?: FatesRoute } {
   const on = useSpoilerStore((s) => s.block)
-  const chapter = useSpoilerStore((s) => s.progress.fates ?? 0)
+  // Chapter 1 at the least: a save from when the bar started at the Prologue (0) counts as Chapter 1.
+  const chapter = useSpoilerStore((s) => Math.max(1, s.progress.fates ?? 1))
   const branch = useSpoilerStore((s) => s.branches[FATES_ROUTE_KEY])
   const activeRoute = usePlannerStore((s) => s.activeRoute) as Route
   const picked = fatesBarRoute(branch, chapter, activeRoute)

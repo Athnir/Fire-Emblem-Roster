@@ -5,12 +5,16 @@ import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
 import type { GameParts } from './index'
 
+// One walk, as the Armory's (the user's call, 2026-11-26, fe7-stories): Lyn's story is the start every playthrough shares, then the
+// bar asks for Eliwood's or Hector's. Lyn's units are her story's own records (no supports are built there).
+const LYN = 'lyn'
+
 export const FE7_DATA: GbaData = {
   gameId: 'fe7',
-  stories: FE7_STORIES,
+  stories: FE7_STORIES.filter((s) => s.id !== LYN),
   defaultStory: 'eliwood',
-  chapters: FE7_CHAPTERS,
-  units: FE7_UNITS,
+  chapters: FE7_CHAPTERS.map((c) => (c.story === LYN ? { ...c, story: undefined } : c)),
+  units: FE7_UNITS.map((u) => (u.story === LYN ? { ...u, story: undefined, noSupports: true } : u)),
   classes: FE7_CLASSES,
   supports: FE7_SUPPORTS,
   supportLevels: FE7_SUPPORT_LEVELS,
@@ -31,7 +35,7 @@ const fe7: GameParts = {
     { id: 'supports', label: 'Supports', component: () => <GbaSupports data={FE7_DATA} /> },
     { id: 'viewer', label: 'Bulk Viewer', component: () => <GbaBulkViewer data={FE7_DATA} /> },
   ],
-  spoiler: "Each tab follows the chapter you're on in the story picked (Lyn's, Eliwood's or Hector's, each keeping its own place): units show once they join.",
+  spoiler: "Each tab follows the chapter you're on: Lyn's story, then the bar asks for Eliwood's or Hector's; units show once they join.",
   bulkUpload: ({ onClose }) => <TelliusBulkUpload data={UPLOAD_DATA} title="The Blazing Blade" onClose={onClose} />,
   art: telliusArt(UPLOAD_DATA),
 }

@@ -35,13 +35,13 @@ const skillIdByName: Record<string, string> = Object.fromEntries(skills.map((s) 
 /** DLC (Scroll item) and Amiibo classes, in that order — not tied to any character's normal class set. */
 const ITEM_CLASSES = allClasses.filter((c) => c.isDlcClass || c.isAmiibo)
 
-const COMBAT_BONUS_LABELS: Record<string, string> = { hit: 'Hit', avoid: 'Avoid', crit: 'Crit', dodge: 'Dodge' }
+const COMBAT_BONUS_LABELS: Record<string, string> = { hit: 'Hit', avoid: 'Avo', crit: 'Crit', dodge: 'Ddg' }
 
 /** " (DLC/Item)"-style suffix for a skill reachable through more than one non-class-tree source
  * (e.g. Warp: a DLC class AND a Scroll item) — combined into one tag rather than one per source,
  * since e.g. Warp having both "(DLC)" and "(Item)" printed separately reads as two different skills. */
 function skillOriginTag(s: Skill): string {
-  const tags = [s.isDlc && 'DLC', s.isAmiibo && 'Amiibo', s.isItem && 'Item'].filter((t): t is string => Boolean(t))
+  const tags = [s.isDlc && 'DLC', s.isAmiibo && 'amiibo', s.isItem && 'Item'].filter((t): t is string => Boolean(t))
   return tags.length ? ` (${tags.join('/')})` : ''
 }
 
@@ -589,7 +589,7 @@ export function SkillPlanner() {
 
             <div>
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-                DLC / Amiibo classes unlocked for {character.name}
+                DLC and amiibo classes unlocked for {character.name}
               </h4>
               <div className="flex flex-wrap gap-2">
                 {availableItemClasses.map((c) => {
@@ -605,7 +605,7 @@ export function SkillPlanner() {
                           : 'border-neutral-700 bg-neutral-800 text-neutral-400 hover:border-neutral-600'
                       }`}
                     >
-                      {c.name} {c.isAmiibo ? '(Amiibo)' : '(DLC)'}
+                      {c.name} {c.isAmiibo ? '(amiibo)' : '(DLC)'}
                     </button>
                   )
                 })}

@@ -25,7 +25,7 @@ SUPPORT_LEVELS = [61, 121, 201]
 CATH = 53
 CATH_NOTE = 'Talk to her with Roy in three chapters (she appears in 6, 8, 12, 16, 20 and 22); she joins on the third talk.'
 # Hugh asks for gold; the less he's paid, the lower his stats (Serenes Forest).
-NOTES = {39: 'He asks to be paid: 10,000 gold, or less for lower stats (Serenes Forest).'}
+NOTES = {39: 'He asks to be paid: 10,000 gold if you hold that much, otherwise 8,000, 6,000 or 5,000, by what you hold (the chapter's script, as the Armory reads it).'}
 # Classes no promotion item works on, promoted by the story instead. A promotion item needs Lv 10 and the unit's class in its list
 # (0x8023770: the Hero Crest's to the Guiding Ring's, 0x086615E2-0x086615F8); the Lord is in none. Ch.21's and Ch.21x's endings give
 # Roy the Binding Blade and promote him with it (0x0806D0E4, the promotion routine 0x08027DB4), whatever his level.
@@ -61,9 +61,10 @@ def klass(k):
     promoted = bool(rom.u32(e + 0x24) & 0x100)
     # The weapons the class can use: those its ranks (+0x28-0x2F) start above 0.
     weapons = [WEAPON_LABELS[w] for w, v in zip(WEAPONS, R[e + 0x28:e + 0x30]) if v]
-    # A dragonstone carries the Manakete lock (item attribute 0x400), which a class with the 0x40000 ability opens.
+    # A stone (the Divinestone, the Firestone) carries the Manakete lock (item attribute 0x400), which a class with the 0x40000 ability
+    # opens: "Stone", the game's own kind, as the Armory's category (the user's call, 2026-11-26; The Binding Blade has no Dragonstone).
     if rom.u32(e + 0x24) & 0x40000:
-        weapons.append('Dragonstone')
+        weapons.append('Stone')
     return {'bases': bases, 'caps': caps, 'promotes': 0 if promoted else R[e + 5], 'weapons': weapons}
 
 
