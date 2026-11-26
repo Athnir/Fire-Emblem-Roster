@@ -27,10 +27,11 @@ STATS = ['hp', 'str', 'skl', 'spd', 'lck', 'wlv', 'def', 'res', 'mov']
 DISMOUNTED = {5, 6}
 # Book 2's Final Chapter in its four parts, as the Armory names them (the user's call, 2026-11-26, fe3-final).
 FINAL = {41: 'Final Ch. (part 1)', 42: 'Final Ch. (part 2)', 43: 'Final Ch. (part 3)', 44: 'Final Ch. (part 4)'}
-# What the scripts leave to the player, in Serenes Forest's words (its recruitment page).
+# What the scripts leave to the player: what each one checks (cited so), else in Serenes Forest's words (its recruitment page).
 NOTES = {
-    (1, 37): 'Visiting this village shuts the other: Arran or Samson, not both (Serenes Forest).',
-    (1, 38): 'Visiting this village shuts the other: Arran or Samson, not both (Serenes Forest).',
+    # Each village's script ($8C:849F, $8C:84B7) writes metatile 8 (Blocked, no unit enters) onto the other's tile ($8C:84B0, $8C:84C8).
+    (1, 37): 'Visiting this village shuts the other: Arran or Samson, not both (its script walls off the other village).',
+    (1, 38): 'Visiting this village shuts the other: Arran or Samson, not both (its script walls off the other village).',
     (1, 30): 'Her talk with Marth needs Maria in your army (its script checks).',
     (1, 28): 'Only if Minerva is in your army (Serenes Forest).',
     (1, 47): 'Only if Minerva is in your army (Serenes Forest).',
@@ -38,7 +39,15 @@ NOTES = {
     # A talk recruit takes the HP its enemy unit had ($87:87A9 copies it into the new unit, $7F:4403); only Navarre's two records
     # differ (19 as a foe, 20 as yours).
     (1, 18): 'He joins with the HP he had as a foe (19 when unhurt; the talk keeps it), out of a max HP of 20.',
-    (2, 48): 'Talk to her with Marth while your army holds the Starsphere (Serenes Forest).',
+    # Ch.6's opening ($8C:BBAE) places him as a foe only while flag 6 is clear: Julian's talk in Ch.5 sets it ($8B:8C3B), and so does
+    # his fall there (the program's death flags, $83:BFD0). Ch.6's talk with Julian ($8B:8BF4) recruits him.
+    (2, 7): "If Julian doesn't recruit him in Ch.5 and he isn't defeated there, he's back in Ch.6 as a foe, and a talk with Julian "
+            'recruits him.',
+    # No talk: her area event ($8B:8585, Marth stopping before her room) runs only once flag 2 is clear, which only the branch for all
+    # twelve shards of the event at (19, 24) clears ($8B:850B, the shards counted over the army and storage). That tile is a floor,
+    # not an altar.
+    (2, 48): 'Joins when Marth reaches her room in Ch.14, once he has made the Starsphere there (all twelve star shards in your army; '
+             'its script checks).',
     (2, 128): 'Only if Samson and all the Gra soldiers survived (Serenes Forest).',
 }
 

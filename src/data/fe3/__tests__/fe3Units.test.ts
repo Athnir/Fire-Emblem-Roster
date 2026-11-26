@@ -75,6 +75,20 @@ describe('Mystery of the Emblem units', () => {
     expect(unitIn(2, 'Midia').join.note).toMatch(/on foot/)
   })
 
+  it("says what the game's scripts check, read from them", () => {
+    // Each of Book 1 Ch.13's villages writes Blocked onto the other's tile ($8C:84B0, $8C:84C8): Arran or Samson.
+    for (const name of ['Arran', 'Samson'])
+      expect(unitIn(1, name).join.note).toBe('Visiting this village shuts the other: Arran or Samson, not both (its script walls off the other village).')
+    // Book 2's Tiki has no talk: her area event ($8B:8585) waits for flag 2, which only the (19, 24) event's twelve-shard branch clears.
+    expect(join(2, 'Tiki')).toBe('Ch.14 event')
+    expect(unitIn(2, 'Tiki').join.note).toMatch(/^Joins when Marth reaches her room in Ch\.14, once he has made the Starsphere there/)
+    // Rickard's second chance: Ch.6's opening places him while flag 6 is clear, which Julian's talk and his fall in Ch.5 set
+    // ($8C:BBAE, $83:BFD0).
+    expect(unitIn(2, 'Rickard').join.note).toBe(
+      "If Julian doesn't recruit him in Ch.5 and he isn't defeated there, he's back in Ch.6 as a foe, and a talk with Julian recruits him.",
+    )
+  })
+
   it('gives each support bonus between units of one book', () => {
     for (const b of FE3_SUPPORT_BONUSES) expect(b.giver.split('-')[1]).toBe(b.receiver.split('-')[1])
     expect(FE3_SUPPORT_BONUSES.length).toBeGreaterThan(20)

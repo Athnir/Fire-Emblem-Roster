@@ -46,7 +46,11 @@ for Minerva).
 - A talk recruit joins with the HP its enemy unit had (`$87:87A9` copies the old unit's current HP, `$7F:4403`). Only Navarre's two
   records differ: 19 HP as a foe, a max of 20 as yours; Serenes Forest gives 19.
 - Where a talk is started by the recruit (Catria and Palla talk to Marth), that's said.
-- What's left to the player (Arran or Samson, Book 2's Tiki and Sheena) is in Serenes Forest's words and says so.
+- What's left to the player is a note on the unit: what the game's scripts were read to check says so (Arran or Samson, each
+  village's script walling off the other, `$8C:84B0` and `$8C:84C8`; Book 2's Tiki, who has no talk: her room's area event, `$8B:8585`,
+  waits for the Starsphere made from all twelve shards; Book 2's Rickard, back in Ch.6 as a foe unless Julian recruited him or he fell
+  in Ch.5, `$8C:BBAE`, his fall setting the flag too, `$83:BFD0`), the rest in Serenes Forest's words, saying so (Catria and Palla,
+  Sheena).
 
 ## Weapons each class can use (`scripts/class_weapons.py`)
 
