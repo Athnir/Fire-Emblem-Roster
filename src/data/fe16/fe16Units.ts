@@ -6832,8 +6832,13 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "notes": [
-      "Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue A Cursed Relic places him as your unit or a green one): the conditions aren't traced."
+      "Cindered Shadows (DLC). In the main story he is in the Abyss from Chapter 2, in every house (the DLC's Abyss script), and talking to him there recruits him once Chapter 6 of Cindered Shadows is cleared (Fire Emblem Wiki). The paralogue A Cursed Relic places him as your unit or a green one."
     ],
+    "joinsAt": {
+      "be": 2,
+      "bl": 2,
+      "gd": 2
+    },
     "minimumTwo": true,
     "timeskipLevels": 2,
     "recruitClasses": [
@@ -7045,8 +7050,13 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "notes": [
-      "Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue Black Market Scheme): the conditions aren't traced."
+      "Cindered Shadows (DLC). In the main story he is in the Abyss from Chapter 2, in every house (the DLC's Abyss script), and talking to him there recruits him once Chapter 4 of Cindered Shadows is cleared (Fire Emblem Wiki). His paralogue is Black Market Scheme."
     ],
+    "joinsAt": {
+      "be": 2,
+      "bl": 2,
+      "gd": 2
+    },
     "minimumTwo": true,
     "timeskipLevels": 1,
     "recruitClasses": [
@@ -7256,8 +7266,13 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "notes": [
-      "Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue A Cursed Relic): the conditions aren't traced."
+      "Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC's Abyss script), and talking to her there recruits her once Chapter 2 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is A Cursed Relic."
     ],
+    "joinsAt": {
+      "be": 2,
+      "bl": 2,
+      "gd": 2
+    },
     "minimumTwo": true,
     "timeskipLevels": 3,
     "recruitClasses": [
@@ -7455,8 +7470,13 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "notes": [
-      "Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue Black Market Scheme): the conditions aren't traced."
+      "Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC's Abyss script), and talking to her there recruits her once Chapter 5 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is Black Market Scheme."
     ],
+    "joinsAt": {
+      "be": 2,
+      "bl": 2,
+      "gd": 2
+    },
     "minimumTwo": true,
     "timeskipLevels": 1,
     "recruitClasses": [

@@ -93,6 +93,13 @@ riding). GameData +0x2427c is the chapter, +0x2449c the difficulty, +0x2449e the
   Catherine, Cyril and Shamir (not yet yours) at the Chapter 11 change (Lv 21) as Edelgard and Hubert leave (`0x3d8400`); Seteth on
   Silver Snow, or on Azure Moon and Verdant Wind with Flayn yours; Gilbert on Azure Moon (Lv 25, then his time-skip level); Jeritza
   on Crimson Flower with the Expansion Pass.
+- **The Ashen Wolves in the main story** (the DLC's Abyss scripts: DLC file 720 for White Clouds, Chapters 2 to 12 in every house;
+  722, 724, 726 and 728 for Crimson Flower's, Silver Snow's, Azure Moon's and Verdant Wind's Part II; 730 the Abyss's own people from
+  Chapter 2): each chapter places them in the Abyss (PlaceCharacterInAbyss) and gives each a talk by whether they've joined
+  (RecruitmentCheckMonastery: bit 1 of the person's status byte, `0x5455fc`), a route check only picking a later talk's words.
+  Nothing has them, or the Abyss's people, in Chapter 1, so they can be yours from Chapter 2 (`abyss_firsts` checks `JOINS_AT`).
+  Which Cindered Shadows chapter each needs cleared is Fire Emblem Wiki's (Constance 2, Balthus 4, Hapi 5, Yuri 6): no script tests
+  CinderedShadowsCompletion. Their joining in Cindered Shadows itself is `0x19f000`, run as its Chapter 2 (scenario 87) starts.
 - **The time skip** (`0x3d91b0`): every person but Byleth gets section 3 +0 random level-ups (0 to 4); on Normal, anyone below 20
   is raised to 20. Ashe (Silver Snow, Verdant Wind) and Lorenz (Silver Snow, Azure Moon) leave if yours; Dimitri becomes a High
   Lord, Claude a Wyvern Master (Failnaught), Edelgard an Armored Lord (Aymr), with the bases applied.
@@ -191,7 +198,8 @@ Jeritza's personal ability is Murderous Intent, and he learns Mastermind at Swor
 
 - The chapter Seteth's join counts its level from (Serenes Forest: 12), and whether the chapter variable during a month is that
   month's chapter (Hanneman's and Gilbert's numbers say so).
-- What ends recruiting after Part I; the odds of a student's request at B; the Ashen Wolves', Anna's and Jeritza's flags.
+- What ends recruiting after Part I; the odds of a student's request at B; the Cindered Shadows chapter each Ashen Wolf needs
+  cleared (Fire Emblem Wiki's), Anna's and Jeritza's flags.
 - Which saint each statue is; what clears the riding bit; Ashe's and Lorenz's levels when they come back.
 - The support flag at +6, the value at +8, bit 10; the budding talent's parameter; the classes at section 3 +31..+33.
 

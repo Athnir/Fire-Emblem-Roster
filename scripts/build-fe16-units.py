@@ -86,8 +86,13 @@ ROUTES = {
 }
 # The chapter each unit can first be yours in, by the house taught (what the spoiler block opens; 1 when not listed): the monastery
 # script's recruitment windows (file 360's RecruitTalk events), and for those who join on their own the program's (0x3d7720, run as each
-# scenario ends; the time skip, 0x3d91b0); Jeritza's and Anna's are the Armory's (Fire Emblem Wiki's: no script read places them).
+# scenario ends; the time skip, 0x3d91b0); Jeritza's and Anna's are the Armory's (Fire Emblem Wiki's: no script read places them). The
+# Ashen Wolves are in the main story's Abyss from Chapter 2 in every house (the DLC's Abyss script, DLC file 720: `abyss_firsts`).
 JOINS_AT = {
+    1040: {'be': 2, 'bl': 2, 'gd': 2},       # Yuri: the Abyss
+    1041: {'be': 2, 'bl': 2, 'gd': 2},       # Balthus
+    1042: {'be': 2, 'bl': 2, 'gd': 2},       # Constance
+    1043: {'be': 2, 'bl': 2, 'gd': 2},       # Hapi
     24: {'be': 12},                          # Hilda: on the Black Eagles' path, Silver Snow from Chapter 12
     26: {'be': 12, 'bl': 12, 'gd': 12},      # Seteth: on his own
     27: {'be': 7, 'bl': 7, 'gd': 7},         # Flayn: on her own
@@ -115,14 +120,18 @@ NOTES = {
     33: 'On Silver Snow she joins on her own after Chapter 11 if she isn\'t yours yet (0x3d7720).',
     34: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow (the monastery script), where he joins on his own after '
         'Chapter 11 (0x3d7720).',
-    1040: 'Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue A Cursed Relic places him '
-          'as your unit or a green one): the conditions aren\'t traced.',
-    1041: 'Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue Black Market Scheme): '
-          'the conditions aren\'t traced.',
-    1042: 'Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue A Cursed Relic): the '
-          'conditions aren\'t traced.',
-    1043: 'Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue Black Market Scheme): '
-          'the conditions aren\'t traced.',
+    1040: 'Cindered Shadows (DLC). In the main story he is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
+          'and talking to him there recruits him once Chapter 6 of Cindered Shadows is cleared (Fire Emblem Wiki). The paralogue A '
+          'Cursed Relic places him as your unit or a green one.',
+    1041: 'Cindered Shadows (DLC). In the main story he is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
+          'and talking to him there recruits him once Chapter 4 of Cindered Shadows is cleared (Fire Emblem Wiki). His paralogue '
+          'is Black Market Scheme.',
+    1042: 'Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
+          'and talking to her there recruits her once Chapter 2 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is '
+          'A Cursed Relic.',
+    1043: 'Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
+          'and talking to her there recruits her once Chapter 5 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is '
+          'Black Market Scheme.',
     1045: 'Expansion Pass (DLC). The paralogues The Secret Merchant and the next place him as your unit; the conditions aren\'t '
           'traced.',
     1046: 'Expansion Pass (DLC). Joins after the paralogue The Secret Merchant, which places her as your unit; the conditions '
@@ -197,6 +206,41 @@ def check_windows(by_person):
             first = next((ch for ch in range(1, 13) if any(talk_holds(t['conditions'], route, ch) is not False for t in talks)), None)
             want = JOINS_AT.get(p, {}).get(key, 1)
             assert first == want, (by_person[p]['name'], key, first, want)
+    # The Ashen Wolves have no recruit talk: the DLC's Abyss script has them from its first chapter, in every house.
+    firsts = abyss_firsts()
+    for p in WOLVES:
+        assert all(JOINS_AT[p].get(key) == firsts[p] for key in HOUSE_KEYS), (by_person[p]['name'], JOINS_AT[p], firsts.get(p))
+
+
+ABYSS_SCRIPT = 720               # the DLC's Abyss script for White Clouds (DLC file 720: Chapters 2 to 12)
+WOLVES = (1040, 1041, 1042, 1043)
+
+
+def _flat(t):
+    if t[0] in ('and', 'or'):
+        for k in t[1]:
+            yield from _flat(k)
+    else:
+        yield t
+
+
+def abyss_firsts():
+    """{person: the first chapter the DLC's White Clouds Abyss script (DLC file 720) tests them in}: each chapter's events place the
+    Ashen Wolves in the Abyss (PlaceCharacterInAbyss) and give each a talk by whether they've joined (RecruitmentCheckMonastery: bit 1
+    of the person's status byte, 0x5455fc), under that chapter's check (ChapterSelect ==) and no route check, so in every house. The
+    Abyss's own people come from Chapter 2 too (DLC file 730); nothing has them in Chapter 1."""
+    out, routed = {}, {}
+    for e in D.parse_events(D.dlc_file(ABYSS_SCRIPT)):
+        leaves = list(_flat(e['conditions']))
+        chs = [a[1] for n, a in leaves if n == 'ChapterSelect' and not a[0] and a[2] == 2]
+        for n, a in leaves:
+            if n == 'RecruitmentCheckMonastery' and chs:
+                out[a[1]] = min([out.get(a[1], 99)] + chs)
+                if any(x == 'Route' for x, _ in leaves):
+                    routed.setdefault(a[1], set()).update(chs)
+    # A route check only picks a later talk's words (Balthus's in Chapter 7, Constance's in 12), never the first chapter's.
+    assert not any(out[p] in chs for p, chs in routed.items()), routed
+    return out
 
 
 def when_text(talks):

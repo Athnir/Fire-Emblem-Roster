@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FE16_DATA } from '../../games/fe16'
-import { canTake } from '../logic'
+import { canTake, inArmy } from '../logic'
 import { joinOf, joinOptions, levelGain, project, shownStats } from '../plan'
 import { FE16_STATS, type Fe16Stats } from '../types'
 
@@ -97,5 +97,17 @@ describe('Three Houses: joining partway (0x3d0dc0, 0x3d4260)', () => {
     expect(joinOf(FE16_DATA, unit('Gilbert'), { house: 'bl' }, 13).level).toBe(26)
     expect(joinOptions(unit('Dimitri'), { house: 'bl' })).toEqual([])
     expect(joinOptions(unit('Felix'), { house: 'be' })).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  })
+
+  it("can have the Ashen Wolves from Chapter 2 in every house, as the DLC's Abyss script places them", () => {
+    // DLC file 720 places them in the Abyss from Chapter 2's month with no route check (and nothing has them in Chapter 1), so the
+    // spoiler block shows them from then; recruiting each needs a Cindered Shadows chapter cleared (Fire Emblem Wiki).
+    for (const name of ['Yuri', 'Balthus', 'Constance', 'Hapi']) {
+      for (const house of ['be', 'bl', 'gd'] as const) {
+        expect([name, house, inArmy(unit(name), { house }, 1)]).toEqual([name, house, false])
+        expect([name, house, inArmy(unit(name), { house }, 2)]).toEqual([name, house, true])
+      }
+      expect(inArmy(unit(name), { house: 'be', route: 'cf' }, 20)).toBe(true)
+    }
   })
 })
