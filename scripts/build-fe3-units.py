@@ -25,7 +25,8 @@ STATS = ['hp', 'str', 'skl', 'spd', 'lck', 'wlv', 'def', 'res', 'mov']
 # Knights on foot: a mounted class's units get off indoors, and a record placed in a castle has the dismounted class (Knight 5 or 6) with
 # the class it rides as at +6 (the unit record's "class it changes into"; a Manakete's dragon there). Their stats are given mounted.
 DISMOUNTED = {5, 6}
-FINAL = {41: 'Final 1', 42: 'Final 2', 43: 'Final 2 pt 2', 44: 'Final 2 pt 3'}
+# Book 2's Final Chapter in its four parts, as the Armory names them (the user's call, 2026-11-26, fe3-final).
+FINAL = {41: 'Final Ch. (part 1)', 42: 'Final Ch. (part 2)', 43: 'Final Ch. (part 3)', 44: 'Final Ch. (part 4)'}
 # What the scripts leave to the player, in Serenes Forest's words (its recruitment page).
 NOTES = {
     (1, 37): 'Visiting this village shuts the other: Arran or Samson, not both (Serenes Forest).',

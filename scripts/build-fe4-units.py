@@ -28,6 +28,8 @@ NOTES = {
     'Iuchar': 'Only one of Iuchar and Iucharba joins: both talks set the same event flag, so only the first works.',
     'Iucharba': 'Only one of Iuchar and Iucharba joins: both talks set the same event flag, so only the first works.',
     'Altena': 'After Leif talks to her and Travant is defeated (Serenes Forest).',
+    # One of the first generation who comes back (the look-over's fe4-finn): the Armory's Chapter 7 and 8 maps force him.
+    'Finn': 'Back for the second generation: Chapter 7 places him in your army with Leif and Nanna, forced in Chapters 7 and 8 (the chapters' scripts).',
     # A chapter's turn count starts at 0 ($80:AF24); a new turn adds one and starts with your phase, phase 0 ($81:A911); a
     # turn block runs when the turn and phase the game sends as a phase begins match ($81:A9A6, $86:9C1D).
     **{n: 'Arrives as your turn 2 begins, right after the first enemy phase.' for n in ('Dew', 'Edain')},

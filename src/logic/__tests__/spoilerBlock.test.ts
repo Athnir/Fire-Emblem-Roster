@@ -40,7 +40,7 @@ describe('the spoiler bar', () => {
   })
 
   it('names chapters in full, as the Armory does, and asks the Armory\'s question at a split', () => {
-    expect(['Ch.5', 'Ch. 6x', 'Part 3 Ch.7', 'Part 1 Prologue', 'Final', 'Final 2 pt 2', 'Endgame', 'Act 3'].map(barName)).toEqual([
+    expect(['Ch.5', 'Ch. 6x', 'Part 3 Ch.7', 'Part 1 Prologue', 'Final', 'Final Ch. (part 2)', 'Endgame', 'Act 3'].map(barName)).toEqual([
       'Chapter 5',
       'Chapter 6x',
       'Part 3, Chapter 7',

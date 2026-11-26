@@ -71,7 +71,7 @@ describe('Mystery of the Emblem units', () => {
     expect(join(2, 'Abel')).toBe('Ch.15 talk')
     expect(unitIn(2, 'Abel').join.with).toEqual(['Est', 'Marth'])
     expect(join(2, 'Sheena')).toBe('Ch.17 talk')
-    expect(join(2, 'Nyna')).toBe('Final 2 pt 3 talk')
+    expect(join(2, 'Nyna')).toBe('Final Ch. (part 4) talk')
     expect(unitIn(2, 'Midia').join.note).toMatch(/on foot/)
   })
 
