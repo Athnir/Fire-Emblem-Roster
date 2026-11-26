@@ -21,15 +21,23 @@ RANKS = {0: 'A', 1: 'B', 2: 'C'}
 GEN2_FIRST_ID = 25
 # What the scripts' triggers don't say in a way the reader can name: Serenes Forest's recruitment page, unless a routine is named.
 NOTES = {
-    'Chulainn': 'By beating the arena with a melee fighter (Serenes Forest).',
+    # Chapter 2's arena (its chapter data's +4): the first list, for a weapon whose minimum range is under 2, ends with him, seventh
+    # of seven; beating him sets the flag whose castle triggers put him in your army ($84:B5C3 raises the win, trigger 1E).
+    'Chulainn': "Beat him in the arena: he's the seventh and last match for a unit fighting with anything but a bow.",
     'Beowolf': 'Anyone can talk to him; he asks to be paid 10,000 gold (Serenes Forest).',
-    'Ares': 'The turn after Melgen is seized (Serenes Forest).',
-    # Ch.6's two talk triggers set the same event flag (29), so only the first works; the brothers share slot 6.
-    'Iuchar': 'Only one of Iuchar and Iucharba joins: both talks set the same event flag, so only the first works.',
-    'Iucharba': 'Only one of Iuchar and Iucharba joins: both talks set the same event flag, so only the first works.',
-    'Altena': 'After Leif talks to her and Travant is defeated (Serenes Forest).',
+    # Seizing Mergen sets Chapter 7's flag 1; army 2's next phase runs scene 0xFD, and your next phase scene 0xFF (53 2500 00).
+    'Ares': 'At the start of your phase after Mergen is seized (once the enemy phase after it passes).',
+    # Ch.6's four talks with the brothers share event flag 29 (0x1D): either talk sets it, and the talk table offers both only while
+    # it's clear ($86:8294), so once one has joined the other can't be talked to; the brothers share slot 6.
+    'Iuchar': "Only one of Iuchar and Iucharba joins: talking to either closes the other's talk (both talks share one event flag).",
+    'Iucharba': "Only one of Iuchar and Iucharba joins: talking to either closes the other's talk (both talks share one event flag).",
+    # Chapter 9's opening closes both talks; it opens Leif's only under 46 checks for Leif and Finn, and scene 0x14D opens
+    # Seliph's at the start of Thracia's phase once Travant is defeated after Leif's talk (the Armory's Chapter 9 says the same).
+    'Altena': ('Leif must talk to her first (that talk opens only if Leif and Finn are both in your army as the chapter starts): '
+               'she withdraws into Thracia and Travant comes out. Once Travant is defeated she comes back out at the start of '
+               "Thracia's next phase, and Seliph can talk to her (or she to him)."),
     # One of the first generation who comes back (the look-over's fe4-finn): the Armory's Chapter 7 and 8 maps force him.
-    'Finn': 'Back for the second generation: Chapter 7 places him in your army with Leif and Nanna, forced in Chapters 7 and 8 (the chapters' scripts).',
+    'Finn': "Back for the second generation: Chapter 7 places him in your army with Leif and Nanna, forced in Chapters 7 and 8 (the chapters' scripts).",
     # A chapter's turn count starts at 0 ($80:AF24); a new turn adds one and starts with your phase, phase 0 ($81:A911); a
     # turn block runs when the turn and phase the game sends as a phase begins match ($81:A9A6, $86:9C1D).
     **{n: 'Arrives as your turn 2 begins, right after the first enemy phase.' for n in ('Dew', 'Edain')},
