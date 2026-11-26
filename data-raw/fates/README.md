@@ -67,6 +67,12 @@ on these people's records, never on a class.
 Nine units have a third class: Gunter, Flora, Shura, Izana, Reina, Scarlet, Yukimura, Fuga and Anna.
 
 **Chapters:** 28 bytes from the CID pointer; +0x12 is the chapter's story level. The prologue is chapter 0 and the endgame 28.
++0x08 is the chapter's index; +0x0d, +0x0e and +0x0f the index of the chapter to clear before it opens on Birthright, Conquest and
+Revelation (for a story chapter, the one before it); +0x10 (u16) a paralogue's fixed parent, a person's index (the person record's
++0x1c; 0 for none). The opening routine (0x3d2e6c, as a chapter ends) opens a paralogue once that chapter is cleared and the parent
+is in your army and married to someone of the other gender (Corrin found as either Corrin). Every paralogue names Chapter 7 on every
+route but Midori's (Birthright 15); Mozu's names no parent. `FATES_GAME_PARALOGUES` carries them, and a test holds each child's
+`unlockChapter` to them: the later of the record's chapter and the parent's join, at the next My Castle visit.
 
 ## Other files
 

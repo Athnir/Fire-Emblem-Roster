@@ -4,8 +4,9 @@ import { getBaseStats, getStartingLevel } from '../../logic/levelProjection'
 import { characters, charactersById } from '../characters'
 import { FINAL_CHAPTER, levelForChapter, recruitChapters, storyLevelForChapter } from '../childLeveling'
 import { classes, classesById } from '../classes'
+import { FATES_JOINS, type FatesRoute } from '../fatesJoins'
 import { STAT_KEYS, type Route } from '../types'
-import { FATES_GAME_JOINS, FATES_GAME_NO_CASTLE_AFTER, FATES_GAME_PROMOTIONS, FATES_GAME_STORY_LEVELS } from './fatesGameJoins'
+import { FATES_GAME_JOINS, FATES_GAME_NO_CASTLE_AFTER, FATES_GAME_PARALOGUES, FATES_GAME_PROMOTIONS, FATES_GAME_STORY_LEVELS } from './fatesGameJoins'
 
 const REAL_ROUTES: Route[] = ['Birthright', 'Conquest', 'Revelation']
 const adults = characters.filter((c) => !c.isChild && c.id !== 'corrin_m' && c.id !== 'corrin_f')
@@ -54,6 +55,38 @@ describe("Fates joins against the game's own files", () => {
       for (const after of skipped.slice(0, -1)) expect([route, offered.includes(after + 1)]).toEqual([route, false])
     }
     expect(recruitChapters(16, 'Revelation')).toEqual([16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
+  })
+
+  it("opens each paralogue when its chapter record does: its chapter cleared and its fixed parent joined, at the next My Castle visit", () => {
+    // 0x3d2e6c: a paralogue opens as a chapter ends once the chapter its record names is cleared (Chapter 7 everywhere, Birthright 15
+    // for Midori's) and its fixed parent is in your army; no chapter whose script skips My Castle (Revelation 16) opens one before the
+    // next. The parents' joins are this app's own (FATES_JOINS); Corrin is always there, and Jakob counts at the later of his dates
+    // (castle_join.bin: once Chapter 15 is cleared, for the Corrin he isn't the retainer of).
+    const castleAfter = (route: FatesRoute, n: number) => {
+      let c = n
+      while (FATES_GAME_NO_CASTLE_AFTER[route].includes(c)) c++
+      return c
+    }
+    const opens = (p: (typeof FATES_GAME_PARALOGUES)[number], route: FatesRoute) => {
+      const joins = !p.parent || p.parent === 'Corrin' ? 0 : p.parent === 'Jakob' ? 15 : FATES_JOINS[p.parent.toLowerCase()]?.[route]
+      expect(joins, `${p.parent} on ${route}`).toBeDefined()
+      return castleAfter(route, Math.max(p.after[route], joins!)) + 1
+    }
+    let checked = 0
+    for (const p of FATES_GAME_PARALOGUES) {
+      for (const c of characters.filter((x) => x.isChild && p.children.some((n) => x.name === n || x.name.startsWith(`${n} (`)))) {
+        for (const route of routesOf(c.route) as FatesRoute[]) {
+          expect([c.name, route, c.unlockChapter?.[route]]).toEqual([c.name, route, opens(p, route)])
+          checked++
+        }
+      }
+    }
+    // Both Kanas, Shigure, Dwyer, Sophie and Midori on all three routes, the sixteen other children on their two.
+    expect(checked).toBe(50)
+    // Mozu's (Paralogue 1) names no parent: she's yours from Chapter 8 on every route.
+    const mozu = FATES_GAME_PARALOGUES[0]
+    expect(mozu.parent).toBeUndefined()
+    for (const route of REAL_ROUTES as FatesRoute[]) expect([route, FATES_JOINS.mozu[route]]).toEqual([route, opens(mozu, route)])
   })
 
   it("gives each base class the game's promotions", () => {

@@ -268,6 +268,33 @@ export const FATES_GAME_NO_CASTLE_AFTER: Record<string, number[]> = {
   Revelation: [16, 27],
 }
 
+/** Paralogues 1-22's chapter records (GameData.bin, CID_X001-X022): the story chapter to clear first on each route, and the
+ * fixed parent who must be in your army (married to someone of the other gender), with the children whose record names them. */
+export const FATES_GAME_PARALOGUES: { after: Record<string, number>; parent?: string; children: string[] }[] = [
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, children: [] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Corrin', children: ['Kana'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Azura', children: ['Shigure'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Jakob', children: ['Dwyer'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Silas', children: ['Sophie'] },
+  { after: { Birthright: 15, Conquest: 7, Revelation: 7 }, parent: 'Kaze', children: ['Midori'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Ryoma', children: ['Shiro'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Takumi', children: ['Kiragi'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Saizo', children: ['Asugi'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Kaden', children: ['Selkie'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Hinata', children: ['Hisame'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Azama', children: ['Mitama'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Subaki', children: ['Caeldori'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Hayato', children: ['Rhajat'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Xander', children: ['Siegbert'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Leo', children: ['Forrest'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Benny', children: ['Ignatius'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Keaton', children: ['Velouria'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Arthur', children: ['Percy'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Odin', children: ['Ophelia'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Laslow', children: ['Soleil'] },
+  { after: { Birthright: 7, Conquest: 7, Revelation: 7 }, parent: 'Niles', children: ['Nina'] },
+]
+
 /** Each base class's promotions (the male class names). */
 export const FATES_GAME_PROMOTIONS: Record<string, string[]> = {
   'Nohr Prince': ['Nohr Noble', 'Hoshido Noble'],

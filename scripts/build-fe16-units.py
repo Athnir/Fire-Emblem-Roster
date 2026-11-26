@@ -79,12 +79,14 @@ ROUTES = {
     32: ['ss', 'am', 'vw'], 34: ['ss', 'am', 'vw'],       # Catherine, Cyril (monastery script: not on the Black Eagles' path before 12)
     24: ['ss', 'am', 'vw'],                               # Hilda (the same)
     # Jeritza joins on Crimson Flower alone (the paralogues after The Secret Merchant place him), and Anna where The Secret Merchant
-    # opens: not on Silver Snow (the monastery's paralogue script, as the Armory reads it: FE16_OPENS). The user's call, 2026-11-26.
+    # opens: not on Silver Snow (the Armory's FE16_OPENS, Fire Emblem Wiki's windows: no script read opens the DLC's paralogues). The
+    # user's call, 2026-11-26.
     1045: ['cf'],
     1046: ['cf', 'am', 'vw'],
 }
 # The chapter each unit can first be yours in, by the house taught (what the spoiler block opens; 1 when not listed): the monastery
-# script's recruitment windows, and Serenes Forest's chapters for those who join on their own.
+# script's recruitment windows (file 360's RecruitTalk events), and for those who join on their own the program's (0x3d7720, run as each
+# scenario ends; the time skip, 0x3d91b0); Jeritza's and Anna's are the Armory's (Fire Emblem Wiki's: no script read places them).
 JOINS_AT = {
     24: {'be': 12},                          # Hilda: on the Black Eagles' path, Silver Snow from Chapter 12
     26: {'be': 12, 'bl': 12, 'gd': 12},      # Seteth: on his own
@@ -100,17 +102,19 @@ JOINS_AT = {
     1046: {'be': 13, 'bl': 9, 'gd': 9},      # Anna: The Secret Merchant's month (Crimson Flower's Chapter 13)
 }
 AUTO = {
-    26: 'Joins on his own in Chapter 12 (Serenes Forest; not traced).',
-    27: 'Joins on her own in Chapter 7 (Serenes Forest; not traced).',
-    30: 'Joins on his own on turn 3 of Chapter 13, Azure Moon only (Serenes Forest; the files place him as your unit by script in '
-        'scenario 13).',
+    26: 'Joins on his own after Chapter 11, so from Chapter 12 (0x3d7720). On Azure Moon and Verdant Wind only if Flayn is in your '
+        'army; never on Crimson Flower.',
+    27: 'Joins on her own after Chapter 6, in every house, so from Chapter 7 (0x3d7720).',
+    30: 'Joins on his own at the time skip, Azure Moon only (0x3d91b0); Chapter 13\'s script brings him onto the map on turn 3.',
 }
 NOTES = {
     15: 'Joins a female Byleth with no requirements (the recruitment record\'s flag).',
     24: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow (the monastery script).',
-    32: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow, where she joins on her own (Serenes Forest; not traced).',
-    33: 'On the Black Eagles\' path she joins on her own in Chapter 12 on Silver Snow (Serenes Forest; not traced).',
-    34: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow, where he joins on his own (Serenes Forest; not traced).',
+    32: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow (the monastery script), where she joins on her own after '
+        'Chapter 11 (0x3d7720).',
+    33: 'On Silver Snow she joins on her own after Chapter 11 if she isn\'t yours yet (0x3d7720).',
+    34: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow (the monastery script), where he joins on his own after '
+        'Chapter 11 (0x3d7720).',
     1040: 'Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue A Cursed Relic places him '
           'as your unit or a green one): the conditions aren\'t traced.',
     1041: 'Cindered Shadows (DLC). In the main story, once Cindered Shadows is cleared (the paralogue Black Market Scheme): '
@@ -126,15 +130,21 @@ NOTES = {
 }
 # The chapter units leave in for good, by route (with the spoiler block on, they drop out from then). Serenes Forest's, not traced.
 LEAVES_AT = {2: {'ss': 12}, 5: {'ss': 12}, 27: {'cf': 12}}
-# When units leave and come back (spoilers: blank under the spoiler block). Serenes Forest's, not traced.
+# When units leave and come back (spoilers: blank under the spoiler block). Ashe's, Lorenz's and Dedue's read in the program (the time
+# skip, 0x3d91b0; the story's joins and leaves, 0x3d7720; the battles' PersuadeKill, text table 0 #483-485); the rest Serenes Forest's,
+# not traced.
 AWAY = {
     2: ['Silver Snow: leaves at the end of Part I, in Chapter 11 (Serenes Forest; not traced).'],
     5: ['Silver Snow: leaves at the end of Part I, in Chapter 11 (Serenes Forest; not traced).'],
     27: ['Crimson Flower: leaves in Chapter 11 (Serenes Forest; not traced).'],
-    14: ['Recruited from another house, he leaves when Part II begins unless Edelgard or Dimitri leads; defeating him in '
-         'Chapter 15 recruits him again (Serenes Forest; not traced).'],
-    19: ['Recruited from another house, he leaves when Part II begins unless Edelgard or Claude leads; defeating him in '
-         'Chapter 16 recruits him again (Serenes Forest; not traced).'],
+    12: ['Azure Moon: leaves as Part II begins (0x3d7720). He rejoins on turn 2 of Chapter 16 only if War for the Weak was cleared '
+         'in Part I; otherwise he is lost.'],
+    14: ['Recruited from another house, he leaves at the time skip on Silver Snow and Verdant Wind (not Crimson Flower), 3 levels '
+         'up (0x3d91b0), and fights you in Chapter 15. Once he\'s defeated you\'re asked to persuade or kill him; persuading him '
+         'brings him back.'],
+    19: ['Recruited from another house, he leaves at the time skip on Silver Snow and Azure Moon (not Crimson Flower), 3 levels '
+         'up (0x3d91b0), and fights you in Chapter 16. Once he\'s defeated you\'re asked to persuade or kill him; persuading him '
+         'brings him back.'],
     22: ['Crimson Flower: if she wasn\'t recruited, defeating her in Chapter 14 recruits her (Serenes Forest; not traced).'],
 }
 
@@ -157,6 +167,38 @@ def ranks_of(d):
     return {SKILL_OF[k]: v for k, v in d.items() if v}
 
 
+HOUSE_KEYS = {'be': ('Black Eagles', 0), 'bl': ('Blue Lions', 1), 'gd': ('Golden Deer', 2)}   # the house and its route number
+
+
+def talk_holds(t, route, chapter):
+    """A recruit talk's route and chapter checks (ChapterSelect, Route) for a route number and chapter; None for anything else."""
+    if t[0] in ('and', 'or'):
+        vals = [v for v in (talk_holds(k, route, chapter) for k in t[1]) if v is not None]
+        return (all(vals) if t[0] == 'and' else any(vals)) if vals else None
+    name, args = t
+    if name == 'Route':
+        res = (args[1] == route) == bool(args[2])
+    elif name == 'ChapterSelect':
+        res = [chapter < args[1], chapter <= args[1], chapter == args[1], chapter >= args[1], chapter > args[1]][args[2]]
+    else:
+        return None
+    return not res if args[0] else res
+
+
+def check_windows(by_person):
+    """The recruitment windows in JOINS_AT are the monastery script's: each house's first chapter must be the first whose recruit talk
+    holds by its route number (Chapter 12 is the Black Eagles' Silver Snow, route 0), a house's own students left out."""
+    for p, talks in U.recruit_talks().items():
+        if p not in by_person or p in NO_RECRUIT:
+            continue
+        for key, (house, route) in HOUSE_KEYS.items():
+            if by_person[p]['join'].get('house') == house:
+                continue
+            first = next((ch for ch in range(1, 13) if any(talk_holds(t['conditions'], route, ch) is not False for t in talks)), None)
+            want = JOINS_AT.get(p, {}).get(key, 1)
+            assert first == want, (by_person[p]['name'], key, first, want)
+
+
 def when_text(talks):
     """The monastery script's window for a recruitment talk, in plain words."""
     if not talks:
@@ -172,6 +214,7 @@ def when_text(talks):
 def build():
     chars = [c for c in U.characters() if c['playable']]
     by_person = {c['person']: c for c in chars}
+    check_windows(by_person)
     classes = {c['id']: c for c in U.classes()}
     names = {c['person']: unit_id(c) for c in chars}
     learn_kind = {}

@@ -107,6 +107,27 @@ def main():
         for n in range(6, 29):
             assert chapters[f'CID_{route}{n:03}'] == story[n], (route, n)
 
+    # When a paralogue opens (0x3d2e6c, as a chapter ends): its chapter record (CID_X001-X022) names the story chapter to clear first on
+    # each route (+0x0d Birthright, +0x0e Conquest, +0x0f Revelation: that chapter's index, its record's +0x08) and the fixed parent who
+    # must be in your army (+0x10, a person's index, the person record's +0x1c; 0 for none, Mozu's). The children are those whose own
+    # record names that parent (+0x22).
+    records = {s(u32(o))[4:]: o for o in table('CID_', CHAPTER)}
+    code_at = {d[o + 8]: code for code, o in records.items()}
+    people = {u16(o + 0x1c): o for o in table('PID_', PERSON)}
+
+    def who(index):
+        o = people[index]
+        return 'Corrin' if s(u32(o)).startswith('PID_プレイヤー') else text[s(u32(o + 0x0c))]
+    paralogues = []
+    for n in range(1, 23):
+        o = records[f'X{n:03}']
+        after = {route: int(code_at[d[o + 0x0d + i]][1:]) for i, route in enumerate(('Birthright', 'Conquest', 'Revelation'))}
+        parent = u16(o + 0x10)
+        # Kana's record names Corrin (M); the program finds either Corrin (SPID_プレイヤー), so both Kanas are its children.
+        kids = sorted({text[s(u32(p + 0x0c))] for p in people.values() if parent and u16(p + 0x22) and
+                       (u16(p + 0x22) == parent or who(u16(p + 0x22)) == who(parent) == 'Corrin')})
+        paralogues.append({'after': after, **({'parent': who(parent)} if parent else {}), 'children': kids})
+
     # Chapters the game goes on from without a My Castle visit: their script calls ev::ChapterSetSkipChapterSaveCastle. Birthright's
     # scripts are in the cartridge's Scripts, Conquest's and Revelation's in the route DLC.
     no_castle = {route: [] for route in ROUTES.values()}
@@ -161,6 +182,14 @@ def main():
         'export const FATES_GAME_NO_CASTLE_AFTER: Record<string, number[]> = {',
         *[f"  {route}: [{', '.join(map(str, sorted(chs)))}]," for route, chs in no_castle.items()],
         '}',
+        '',
+        '/** Paralogues 1-22\'s chapter records (GameData.bin, CID_X001-X022): the story chapter to clear first on each route, and the',
+        ' * fixed parent who must be in your army (married to someone of the other gender), with the children whose record names them. */',
+        'export const FATES_GAME_PARALOGUES: { after: Record<string, number>; parent?: string; children: string[] }[] = [',
+        *['  { after: { ' + ', '.join(f'{r}: {c}' for r, c in p['after'].items()) + ' }, '
+          + (f"parent: {quote(p['parent'])}, " if 'parent' in p else '')
+          + 'children: [' + ', '.join(map(quote, p['children'])) + '] },' for p in paralogues],
+        ']',
         '',
         '/** Each base class\'s promotions (the male class names). */',
         'export const FATES_GAME_PROMOTIONS: Record<string, string[]> = {',

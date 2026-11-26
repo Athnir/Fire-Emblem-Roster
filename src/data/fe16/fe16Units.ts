@@ -2498,6 +2498,9 @@ export const FE16_UNITS: Fe16Unit[] = [
       "how": "house",
       "house": "Blue Lions"
     },
+    "away": [
+      "Azure Moon: leaves as Part II begins (0x3d7720). He rejoins on turn 2 of Chapter 16 only if War for the Weak was cleared in Part I; otherwise he is lost."
+    ],
     "minimumTwo": true,
     "timeskipLevels": 4,
     "recruitClasses": [
@@ -2862,7 +2865,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "away": [
-      "Recruited from another house, he leaves when Part II begins unless Edelgard or Dimitri leads; defeating him in Chapter 15 recruits him again (Serenes Forest; not traced)."
+      "Recruited from another house, he leaves at the time skip on Silver Snow and Verdant Wind (not Crimson Flower), 3 levels up (0x3d91b0), and fights you in Chapter 15. Once he's defeated you're asked to persuade or kill him; persuading him brings him back."
     ],
     "minimumTwo": true,
     "timeskipLevels": 2,
@@ -3815,7 +3818,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       }
     },
     "away": [
-      "Recruited from another house, he leaves when Part II begins unless Edelgard or Claude leads; defeating him in Chapter 16 recruits him again (Serenes Forest; not traced)."
+      "Recruited from another house, he leaves at the time skip on Silver Snow and Azure Moon (not Crimson Flower), 3 levels up (0x3d91b0), and fights you in Chapter 16. Once he's defeated you're asked to persuade or kill him; persuading him brings him back."
     ],
     "minimumTwo": true,
     "timeskipLevels": 2,
@@ -5159,7 +5162,7 @@ export const FE16_UNITS: Fe16Unit[] = [
     ],
     "join": {
       "how": "auto",
-      "note": "Joins on his own in Chapter 12 (Serenes Forest; not traced)."
+      "note": "Joins on his own after Chapter 11, so from Chapter 12 (0x3d7720). On Azure Moon and Verdant Wind only if Flayn is in your army; never on Crimson Flower."
     },
     "recruit": {
       "bylethLevel": 15
@@ -5351,7 +5354,7 @@ export const FE16_UNITS: Fe16Unit[] = [
     ],
     "join": {
       "how": "auto",
-      "note": "Joins on her own in Chapter 7 (Serenes Forest; not traced)."
+      "note": "Joins on her own after Chapter 6, in every house, so from Chapter 7 (0x3d7720)."
     },
     "budding": {
       "skill": "reason",
@@ -5892,7 +5895,7 @@ export const FE16_UNITS: Fe16Unit[] = [
     ],
     "join": {
       "how": "auto",
-      "note": "Joins on his own on turn 3 of Chapter 13, Azure Moon only (Serenes Forest; the files place him as your unit by script in scenario 13)."
+      "note": "Joins on his own at the time skip, Azure Moon only (0x3d91b0); Chapter 13's script brings him onto the map on turn 3."
     },
     "recruit": {
       "bylethLevel": 15
@@ -6254,7 +6257,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       "window": "on the Black Eagles' path, from Chapter 12 or from Chapter 4, Azure Moon or Verdant Wind"
     },
     "notes": [
-      "On the Black Eagles' path, only from Chapter 12 on Silver Snow, where she joins on her own (Serenes Forest; not traced)."
+      "On the Black Eagles' path, only from Chapter 12 on Silver Snow (the monastery script), where she joins on her own after Chapter 11 (0x3d7720)."
     ],
     "joinsAt": {
       "be": 12,
@@ -6439,7 +6442,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       "window": "from Chapter 5"
     },
     "notes": [
-      "On the Black Eagles' path she joins on her own in Chapter 12 on Silver Snow (Serenes Forest; not traced)."
+      "On Silver Snow she joins on her own after Chapter 11 if she isn't yours yet (0x3d7720)."
     ],
     "joinsAt": {
       "be": 5,
@@ -6618,7 +6621,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       "window": "from Chapter 5, Verdant Wind or Azure Moon or on the Black Eagles' path, from Chapter 12"
     },
     "notes": [
-      "On the Black Eagles' path, only from Chapter 12 on Silver Snow, where he joins on his own (Serenes Forest; not traced)."
+      "On the Black Eagles' path, only from Chapter 12 on Silver Snow (the monastery script), where he joins on his own after Chapter 11 (0x3d7720)."
     ],
     "joinsAt": {
       "be": 12,
