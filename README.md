@@ -1,49 +1,45 @@
 # Fire Emblem Roster
 
-The unit half of a pair of Fire Emblem companion apps (its partner, the Fire Emblem Armory, covers
-weapons, maps and battle numbers). Plan out parent pairings, see which children result and what
-they inherit, project a unit's stats through promotions and multi-classing, and build out skill
-loadouts — all client-side, nothing leaves your device.
+The unit half of a pair of Fire Emblem companion apps (its partner, the Armory, covers weapons, maps and battle numbers). Plan out
+parent pairings, see which children result and what they inherit, project a unit's stats through promotions and class changes, and
+build out skill loadouts, all on your device: nothing leaves it.
 
-Fire Emblem Fates, Path of Radiance, Radiant Dawn, Genealogy of the Holy War, Thracia 776, The Binding Blade, The Blazing Blade,
-The Sacred Stones, Mystery of the Emblem, Awakening, Shadows of Valentia and Shadow Dragon are in. This app was the Fates Unit Planner.
+Every mainline game is in, in the series' order: Shadow Dragon & the Blade of Light, Gaiden, Mystery of the Emblem, Genealogy of the
+Holy War, Thracia 776, The Binding Blade, The Blazing Blade, The Sacred Stones, Path of Radiance, Radiant Dawn, Shadow Dragon, New
+Mystery of the Emblem, Awakening, Fates, Shadows of Valentia, Three Houses and Engage (Fortune's Weave is too new for solid data). This
+app was the Fates Unit Planner.
 
 **Live app:** https://athnir.github.io/Fire-Emblem-Roster/
 
 ## Data sources
 
-- **Fates:** Serenes Forest's base stats, growth rates, maximum stats, class sets and supports, cross-checked against the Fire
-  Emblem Wiki. The class sets are tested against the game's own `GameData.bin` (`scripts/build-fates-class-sets.py`), and class
-  inheritance and the Partner and Friendship Seals follow the game's program. Formats and routines are in
-  [data-raw/fates/README.md](data-raw/fates/README.md).
-- **Path of Radiance:** the game's own files (the user's disc), read by `scripts/build-fe9-units.py`, and checked against
-  Serenes Forest's tables in the tests. Formats are in [data-raw/fe9/README.md](data-raw/fe9/README.md).
-- **Genealogy of the Holy War:** the clean Japanese ROM, read by `scripts/build-fe4-units.py`, with English names from the
-  Lil' Nordion patch applied in memory. Formats are in [data-raw/fe4/README.md](data-raw/fe4/README.md).
-- **Thracia 776:** the clean Japanese ROM, read by `scripts/build-fe5-units.py`, with names from the Lil' Manster patch.
-  Formats are in [data-raw/fe5/README.md](data-raw/fe5/README.md).
-- **The Binding Blade:** the clean Japanese ROM, read by `scripts/build-fe6-units.py`, with names from the FE6 Localization patch.
-  Formats are in [data-raw/fe6/README.md](data-raw/fe6/README.md).
-- **The Blazing Blade:** the English (U) ROM, read by `scripts/build-fe7-units.py`. Formats are in
-  [data-raw/fe7/README.md](data-raw/fe7/README.md).
-- **The Sacred Stones:** the English (U) ROM, read by `scripts/build-fe8-units.py`. Formats are in
-  [data-raw/fe8/README.md](data-raw/fe8/README.md).
-- **Mystery of the Emblem:** the clean Japanese ROM, read by `scripts/build-fe3-units.py`, with names from the translation patch.
-  Formats are in [data-raw/fe3/README.md](data-raw/fe3/README.md).
-- **Awakening:** the user's own cartridge and DLC dumps, read by `scripts/build-fe13-units.py` (growths deciphered as the game does,
-  `scripts/fe13_growths.py`; the DLC recruits, `scripts/fe13_dlc.py`). Formats are in [data-raw/fe13/README.md](data-raw/fe13/README.md).
-- **Shadows of Valentia:** the user's own cartridge dump, read by `scripts/build-fe15-units.py` (joins from the event files,
-  `scripts/fe15_joins.py`; class-change levels from Serenes Forest). Formats are in [data-raw/fe15/README.md](data-raw/fe15/README.md).
-- **Shadow Dragon:** the user's own cartridge dump, read by `scripts/build-fe11-units.py` (the class-change rules from Serenes Forest; the
-  reclass sets are the game's). Formats are in [data-raw/fe11/README.md](data-raw/fe11/README.md).
-- **Radiant Dawn:** the same, from the user's Wii disc, read by `scripts/build-fe10-units.py`. Formats are in
-  [data-raw/fe10/README.md](data-raw/fe10/README.md).
+Each game is read from the user's own copy by a script in `scripts/` (nothing dumped is in the repo), and each game's formats and
+routines are in its own `data-raw/<game>/README.md`:
+
+- **Shadow Dragon & the Blade of Light:** the Switch release's Famicom cartridge, `scripts/build-fe1-units.py`.
+- **Gaiden:** the translated ROM, `scripts/build-fe2-units.py`, with Shadows of Valentia's names.
+- **Mystery of the Emblem:** the clean Japanese ROM, `scripts/build-fe3-units.py`, with names from the translation patch.
+- **Genealogy of the Holy War:** the clean Japanese ROM, `scripts/build-fe4-units.py`, with names from the Lil' Nordion patch.
+- **Thracia 776:** the clean Japanese ROM, `scripts/build-fe5-units.py`, with names from the Lil' Manster patch.
+- **The Binding Blade:** the clean Japanese ROM, `scripts/build-fe6-units.py`, with names from the FE6 Localization patch.
+- **The Blazing Blade** and **The Sacred Stones:** the English (U) ROMs, `scripts/build-fe7-units.py` and `scripts/build-fe8-units.py`.
+- **Path of Radiance** and **Radiant Dawn:** the user's discs, `scripts/build-fe9-units.py` and `scripts/build-fe10-units.py`, checked
+  against Serenes Forest's tables in the tests.
+- **Shadow Dragon:** the cartridge, `scripts/build-fe11-units.py` (the class-change rules from Serenes Forest).
+- **New Mystery of the Emblem:** the Japanese cartridge, `scripts/build-fe12-units.py`, with Shadow Dragon's official names and Serenes
+  Forest's for the rest.
+- **Awakening:** the cartridge and DLC, `scripts/build-fe13-units.py` (growths as the game deciphers them, `scripts/fe13_growths.py`).
+- **Fates:** Serenes Forest's tables, cross-checked against the Fire Emblem Wiki and tested against the game's own `GameData.bin`
+  (`scripts/build-fates-class-sets.py`).
+- **Shadows of Valentia:** the cartridge, `scripts/build-fe15-units.py` (joins from the event files, `scripts/fe15_joins.py`).
+- **Three Houses:** the Switch cartridge, its update and DLC, `scripts/build-fe16-units.py`.
+- **Engage:** the Switch release and its Expansion Pass, `scripts/build-fe17-units.py` (portraits from its 3D models).
 
 ## Installing
 
-The live link above is a Progressive Web App (PWA) — it installs like a native app on every
-platform below, straight from the browser, no app store needed. Same app either way; installing
-just gets it its own window/icon and offline access instead of living in a browser tab.
+The live link above is a Progressive Web App (PWA): it installs like a native app on every platform below, straight from the browser,
+no app store needed. Same app either way; installing just gets it its own window and icon and offline access instead of living in a
+browser tab. It never updates on its own: "Check for updates" at the top looks for a new version, and "Update now" switches to it.
 
 ### Windows
 Open the link in **Chrome** or **Edge** → click the **install icon** (a monitor with a down arrow)
@@ -67,16 +63,15 @@ tap the **Share** button → **Add to Home Screen**. Installing this way (rather
 in a regular Safari tab) also makes iOS much less likely to clear your saved plans over time.
 
 Regardless of platform, use the **Export Backup** button (top of the app) any time you want a
-downloadable copy of everything you've saved — it's the one guaranteed way to not lose progress no
+downloadable copy of everything you've saved: it's the one guaranteed way to not lose progress no
 matter what the browser does with its storage.
 
 ### Restoring real portraits/icons (any platform, including mobile)
-The live deployment above doesn't include the real, copyrighted game portraits/skill icons (see
-"Development" below for why) — you'll see placeholder silhouettes/icons everywhere until you supply
-your own. To fix that from any device, no source checkout needed: toggle **Edit Mode** (top of the
-app) → **Bulk Upload** → select a batch of image files at once (matched automatically by filename)
-for skill icons, adult portraits, or a specific child/Corrin body variant. Everything's stored on
-that device only, in the browser's own local storage — nothing uploads anywhere.
+The live deployment above doesn't include the real, copyrighted game portraits and skill icons (see
+"Development" below for why): you'll see placeholder silhouettes and icons everywhere until you supply
+your own. To fix that from any device, no source checkout needed: on the home screen, **Bulk Upload: every game** takes one folder or
+.zip with a folder per game named by its number (fe14 for Fates); or in a game, toggle **Edit Mode** (top of the app) → **Bulk
+Upload**. Everything's stored on that device only, in the browser's own storage: nothing uploads anywhere.
 
 ## Development
 
@@ -89,6 +84,6 @@ npm run dist:win     # build the Windows portable .exe
 ```
 
 The copyrighted game-extracted art and skill icons (`public/art/`, `public/skills/`) are
-intentionally excluded from this repo — see [ART_ASSETS.md](ART_ASSETS.md) for how they're
+intentionally excluded from this repo: see [ART_ASSETS.md](ART_ASSETS.md) for how they're
 extracted, and drop your own copies back into `public/` to restore real portraits/icons locally
 (the app falls back to placeholder silhouettes/icons without them).

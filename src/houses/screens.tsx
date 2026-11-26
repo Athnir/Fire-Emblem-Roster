@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Held, UnseenContext } from '../components/Held'
+import { unseenTest } from '../logic/spoilerText'
 import { useSpoilerStore } from '../state/spoilerStore'
 import { selectClass, useArmy, useScreenshotUnit } from './hooks'
 import {
@@ -42,9 +44,7 @@ function UnitDetail({ data, unit, picks, chapter }: { data: Fe16Data; unit: Fe16
             {joinText(unit, picks.house)}
           </div>
           {unit.notes?.map((n) => (
-            <div key={n} className="text-neutral-400">
-              {n}
-            </div>
+            <Held key={n} text={n} className="text-neutral-400" />
           ))}
           {unit.crests.length > 0 && (
             <div>
@@ -194,7 +194,21 @@ export function Fe16Roster({ data }: { data: Fe16Data }) {
   const detailRef = useRef<HTMLDivElement>(null)
   const selected = units.find((u) => u.id === selectedId) ?? units[0]
   useScreenshotUnit(selected)
+  // Under the spoiler block, a note's sentences naming a later chapter, a unit still to come or a route not yours are held back: every
+  // route before Chapter 12, where they're locked in (rsb-notes, the user's call, 2026-11-26).
+  const route = routeOf(picks)
+  const unseen =
+    chapter === undefined
+      ? undefined
+      : unseenTest({
+          chapters: Array.from({ length: Math.max(0, 22 - chapter) }, (_, i) => `Ch.${chapter + 1 + i}`),
+          names: [...new Set(data.units.filter((u) => !units.some((x) => x.name === u.name)).map((u) => u.name))],
+          routes: Object.entries(ROUTE_NAMES)
+            .filter(([r]) => !(route && chapter >= SPLIT_CHAPTER && r === route))
+            .map(([, name]) => name),
+        })
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       <Picks data={data} picks={picks} chapter={chapter} />
       <div className="space-y-3">
@@ -230,6 +244,7 @@ export function Fe16Roster({ data }: { data: Fe16Data }) {
         {selected && <UnitDetail data={data} unit={selected} picks={picks} chapter={chapter} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }
 

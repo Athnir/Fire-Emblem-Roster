@@ -7804,6 +7804,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-marth",
     "name": "Marth",
     "joinChapter": "CID_M001",
+    "controlFrom": "CID_M002",
     "bondUnlock": "CID_S014",
     "ring": "Ring of the Hero-King",
     "engageAttack": "Lodestar Rush",
@@ -8883,6 +8884,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-celica",
     "name": "Celica",
     "joinChapter": "CID_M004",
+    "controlFrom": "CID_M005",
     "bondUnlock": "CID_S013",
     "ring": "Ring of the Caring Princess",
     "engageAttack": "Warp Ragnarok",
@@ -9404,6 +9406,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-micaiah",
     "name": "Micaiah",
     "joinChapter": "CID_M006",
+    "controlFrom": "CID_M007",
     "bondUnlock": "CID_S011",
     "ring": "Ring of the Dawn Maiden",
     "engageAttack": "Great Sacrifice",
@@ -9911,6 +9914,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-roy",
     "name": "Roy",
     "joinChapter": "CID_M008",
+    "controlFrom": "CID_M009",
     "bondUnlock": "CID_S012",
     "ring": "Ring of the Young Lion",
     "engageAttack": "Blazing Lion",
@@ -10925,6 +10929,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-lucina",
     "name": "Lucina",
     "joinChapter": "CID_M011",
+    "controlFrom": "CID_M012",
     "bondUnlock": "CID_S003",
     "ring": "Ring of the Princess Exalt",
     "engageAttack": "All for One",
@@ -11435,6 +11440,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-lyn",
     "name": "Lyn",
     "joinChapter": "CID_M011",
+    "controlFrom": "CID_M012",
     "bondUnlock": "CID_S004",
     "ring": "Ring of the Lady of the Plains",
     "engageAttack": "Astra Storm",
@@ -11935,6 +11941,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-ike",
     "name": "Ike",
     "joinChapter": "CID_M013",
+    "controlFrom": "CID_M014",
     "bondUnlock": "CID_S005",
     "ring": "Ring of the Radiant Hero",
     "engageAttack": "Great Aether",
@@ -13024,6 +13031,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-corrin",
     "name": "Corrin",
     "joinChapter": "CID_M015",
+    "controlFrom": "CID_M016",
     "bondUnlock": "CID_S007",
     "ring": "Ring of the Crux of Fate",
     "engageAttack": "Torrential Roar",
@@ -13541,6 +13549,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-eirika",
     "name": "Eirika",
     "joinChapter": "CID_M016",
+    "controlFrom": "CID_M017",
     "bondUnlock": "CID_S008",
     "ring": "Ring of the Azure Twins",
     "engageAttack": "Twin Strike",
@@ -14061,6 +14070,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-ephraim",
     "name": "Ephraim",
     "joinChapter": "CID_M016",
+    "controlFrom": "CID_M017",
     "bondUnlock": "CID_S008",
     "engageAttack": "Twin Strike",
     "bondCap": 11,
@@ -14580,6 +14590,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-alear",
     "name": "Alear",
     "joinChapter": "CID_M022",
+    "controlFrom": "CID_M023",
     "bondUnlock": "CID_S015",
     "ring": "Ring of the Connector",
     "engageAttack": "Dragon Blast",
@@ -15579,6 +15590,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-tiki",
     "name": "Tiki",
     "joinChapter": "CID_G001",
+    "controlFrom": "CID_M007",
     "ring": "Bracelet of the Ancestor",
     "expansionPass": true,
     "engageAttack": "Divine Blessing",
@@ -16158,6 +16170,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-hector",
     "name": "Hector",
     "joinChapter": "CID_G002",
+    "controlFrom": "CID_M007",
     "ring": "Bracelet of the Brash General",
     "expansionPass": true,
     "engageAttack": "Storm's Eye",
@@ -16673,6 +16686,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-veronica",
     "name": "Veronica",
     "joinChapter": "CID_G003",
+    "controlFrom": "CID_M007",
     "ring": "Bracelet of the Lonely Heir",
     "expansionPass": true,
     "engageAttack": "Summon Hero",
@@ -17203,6 +17217,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-soren",
     "name": "Soren",
     "joinChapter": "CID_G004",
+    "controlFrom": "CID_M007",
     "ring": "Bracelet of the Strategist",
     "expansionPass": true,
     "engageAttack": "Cataclysm",
@@ -17733,6 +17748,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-camilla",
     "name": "Camilla",
     "joinChapter": "CID_G005",
+    "controlFrom": "CID_M007",
     "ring": "Bracelet of the Doting Sister",
     "expansionPass": true,
     "engageAttack": "Dark Inferno",
@@ -18257,6 +18273,7 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "id": "fe17-chrom-robin",
     "name": "Chrom & Robin",
     "joinChapter": "CID_G006",
+    "controlFrom": "CID_M007",
     "ring": "Bracelet of the Shepherd Exalt",
     "expansionPass": true,
     "engageAttack": "Giga Levin Sword",
@@ -18795,7 +18812,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "Mystery of the Emblem",
     "emblem": "Marth",
     "world": "World of the Hero-King",
-    "joinChapter": "CID_M001",
+    "joinChapter": "CID_M002",
     "rings": [
       {
         "name": "Caeda",
@@ -19857,7 +19874,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "The Binding Blade",
     "emblem": "Roy",
     "world": "World of the Young Lion",
-    "joinChapter": "CID_M008",
+    "joinChapter": "CID_M009",
     "rings": [
       {
         "name": "Lilina",
@@ -20211,7 +20228,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "The Blazing Blade",
     "emblem": "Lyn",
     "world": "World of the Lady of the Plains",
-    "joinChapter": "CID_M011",
+    "joinChapter": "CID_M012",
     "rings": [
       {
         "name": "Eliwood",
@@ -20565,7 +20582,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "The Sacred Stones",
     "emblem": "Eirika",
     "world": "World of the Azure Twins",
-    "joinChapter": "CID_M016",
+    "joinChapter": "CID_M017",
     "rings": [
       {
         "name": "Seth",
@@ -20919,7 +20936,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "Path of Radiance",
     "emblem": "Ike",
     "world": "World of the Radiant Hero",
-    "joinChapter": "CID_M013",
+    "joinChapter": "CID_M014",
     "rings": [
       {
         "name": "Mist",
@@ -21273,7 +21290,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "Radiant Dawn",
     "emblem": "Micaiah",
     "world": "World of the Dawn Maiden",
-    "joinChapter": "CID_M006",
+    "joinChapter": "CID_M007",
     "rings": [
       {
         "name": "Sothe",
@@ -21627,7 +21644,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "Awakening",
     "emblem": "Lucina",
     "world": "World of the Princess Exalt",
-    "joinChapter": "CID_M011",
+    "joinChapter": "CID_M012",
     "rings": [
       {
         "name": "Chrom",
@@ -21981,7 +21998,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "Fates",
     "emblem": "Corrin",
     "world": "World of the Crux of Fate",
-    "joinChapter": "CID_M015",
+    "joinChapter": "CID_M016",
     "rings": [
       {
         "name": "Azura",
@@ -22335,7 +22352,7 @@ export const FE17_BOND_RINGS: Fe17BondRingSet[] = [
     "game": "Shadows of Valentia",
     "emblem": "Celica",
     "world": "World of the Caring Princess",
-    "joinChapter": "CID_M004",
+    "joinChapter": "CID_M005",
     "rings": [
       {
         "name": "Alm",

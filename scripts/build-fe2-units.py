@@ -32,7 +32,7 @@ ALM_PROMOTION = ("Alm promotes when Celica's army talks to Hark at the Sage Vill
                  "if none is (8:$A96F). His class stays Fighter's (a flag, $744A, names him Hero and lets him use bows), so his Mov "
                  "stays 5.")
 CELICA_PROMOTION = ("Celica promotes in a scene at Fort Geeth (Chapter 3; walking onto its spot, 13:$97D8): her level becomes 1 and "
-                    "nothing else changes. Her class stays the Priestess's (a flag, $744B, gives her the Princess's name, Royal in the "
+                    "nothing else changes; her class stays the Priestess's (a flag, $744B, gives her the Princess's name, Royal in the "
                     "translation).")
 WEAPON_NOTES = {
     6: 'not the Hand Lance or the Galdius (15:$F46F)',

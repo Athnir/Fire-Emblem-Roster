@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Held, UnseenContext } from '../components/Held'
+import { unseenOf, unseenTest } from '../logic/spoilerText'
 import { capsTitle } from '../components/StatBlocks'
 import { chapterLabel, luckExtra, pairingChoices, selectClass, useArmy, useProfiles, useScreenshotUnit } from './hooks'
 import { bloodSources, capsOf, excludedUnits, FE4_MAX_LEVEL, loveFor, NO_HUSBAND, project, promoteLevelOf, ringBonus, skillsWith, type Fe4Data, type Fe4Plan } from './logic'
@@ -47,7 +49,7 @@ function UnitDetail({ data, unit }: { data: Fe4Data; unit: Fe4Unit }) {
             <span className="text-neutral-500">Joins: </span>
             {joinText(data, unit)}
           </div>
-          {unit.join?.note && <div className="text-neutral-400">{unit.join.note}</div>}
+          <Held text={unit.join?.note} className="text-neutral-400" />
           {unit.role === 'child' && unit.mother && (
             <div>
               <span className="text-neutral-500">Parents: </span>
@@ -125,7 +127,10 @@ export function Fe4Roster({ data }: { data: Fe4Data }) {
   const left = excludedUnits(data, picks, pairings)
   const selected = data.units.find((u) => u.id === selectedId)
   useScreenshotUnit(selected)
+  // Under the spoiler block, a note's sentences naming a chapter or unit still to come are held back (rsb-notes).
+  const unseen = data.allChapters && data.allUnits ? unseenTest(unseenOf({ chapters: data.allChapters, units: data.allUnits }, data)) : undefined
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       <p className="text-xs text-neutral-500">
         A child or their substitute shows once you pick their mother's husband in Pairings (or No husband); until then both show.
@@ -168,6 +173,7 @@ export function Fe4Roster({ data }: { data: Fe4Data }) {
         {selected && <UnitDetail data={data} unit={selected} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }
 

@@ -26,7 +26,13 @@ function useFe13Data(): Fe13Data {
     return withoutUnits(FE13_DATA, [other, ...FE13_UNITS.filter((u) => u.parent === other).map((u) => u.id)])
   }, [gender])
   if (!reached) return base
-  return { ...base, chapters: base.chapters.filter((c) => reached.has(c.id)), units: base.units.filter((u) => !u.joinChapter || reached.has(u.joinChapter)) }
+  return {
+    ...base,
+    allChapters: base.chapters,
+    allUnits: base.units,
+    chapters: base.chapters.filter((c) => reached.has(c.id)),
+    units: base.units.filter((u) => !u.joinChapter || reached.has(u.joinChapter)),
+  }
 }
 
 // The bulk upload matches portraits by unit name, and skill icons (in a "skills" folder) by skill name.

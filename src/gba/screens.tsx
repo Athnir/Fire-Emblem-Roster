@@ -5,6 +5,9 @@ import { persist } from 'zustand/middleware'
 import { ChapterBar } from '../components/ChapterBar'
 import { Portrait } from '../components/Portrait'
 import { useScreenshotContextStore } from '../state/screenshotContextStore'
+import { Held, UnseenContext } from '../components/Held'
+import { unseenOf, unseenTest } from '../logic/spoilerText'
+import { isPlanned } from '../logic/planned'
 import { useSpoilerStore } from '../state/spoilerStore'
 import {
   GBA_GROWING,
@@ -151,6 +154,8 @@ interface GbaState {
   /** A game's own switches, by name (New Mystery's every-class reclassing once Hard is cleared). */
   settings: Record<string, Record<string, boolean>>
   setPlan: (gameId: string, unitId: string, plan: GbaPlan | null) => void
+  /** A saved set loaded back (the Bulk Viewer): every plan of a game at once. */
+  replacePlans: (gameId: string, plans: Record<string, GbaPlan>) => void
   setStory: (gameId: string, storyId: string) => void
   setSetting: (gameId: string, key: string, on: boolean) => void
 }
@@ -169,6 +174,7 @@ const useGbaStore = create<GbaState>()(
           else delete game[unitId]
           return { plans: { ...state.plans, [gameId]: game } }
         }),
+      replacePlans: (gameId, plans) => set((state) => ({ plans: { ...state.plans, [gameId]: plans } })),
       setStory: (gameId, storyId) => set((state) => ({ stories: { ...state.stories, [gameId]: storyId } })),
       setSetting: (gameId, key, on) =>
         set((state) => ({ settings: { ...state.settings, [gameId]: { ...state.settings?.[gameId], [key]: on } } })),
@@ -562,7 +568,7 @@ function UnitDetail({ data, unit: joined }: { data: GbaData; unit: GbaUnit }) {
             {cls.name} · Lv {unit.level}
             {promo.length > 0 && <span className="text-neutral-500"> · promotes to {promo.map((c) => c.name).join(' or ')}</span>}
           </div>
-          {cls.storyPromotion && <div className="text-neutral-400">{cls.storyPromotion}</div>}
+          <Held text={cls.storyPromotion} className="text-neutral-400" />
           {unit.reclass && (
             <div>
               <span className="text-neutral-500">Reclass set: </span>
@@ -579,7 +585,7 @@ function UnitDetail({ data, unit: joined }: { data: GbaData; unit: GbaUnit }) {
             <span className="text-neutral-500">Joins: </span>
             {joinText(data, unit)}
           </div>
-          {unit.join.note && <div className="text-neutral-400">{unit.join.note}</div>}
+          <Held text={unit.join.note} className="text-neutral-400" />
           {unit.traits?.map((t) => (
             <div key={t}>
               <span className="text-neutral-500">Special: </span>
@@ -603,13 +609,17 @@ function UnitDetail({ data, unit: joined }: { data: GbaData; unit: GbaUnit }) {
 
 /** Every playable unit by the chapter they join; tapping one shows their data below the list. */
 export function GbaRoster({ data: game }: { data: GbaData }) {
-  const { view: data, picker } = useStory(game)
+  const { view: data, story, picker } = useStory(game)
   const block = useSpoilerStore((s) => s.block)
+  // Under the block, a note's sentences naming a chapter or unit still to come in this story are held back (rsb-notes).
+  const mine = <T extends { story?: string }>(xs: T[]) => xs.filter((x) => !x.story || !story || x.story === story.id)
+  const unseen = block ? unseenTest(unseenOf({ chapters: mine(game.chapters), units: mine(game.units) }, data)) : undefined
   const [selectedId, setSelectedId] = useState(data.units[0]?.id ?? '')
   const detailRef = useRef<HTMLDivElement>(null)
   const selected = data.units.find((u) => u.id === selectedId) ?? data.units[0]
   useScreenshotUnit(selected)
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       {picker}
       <div className="space-y-3">
@@ -621,7 +631,7 @@ export function GbaRoster({ data: game }: { data: GbaData }) {
           return (
             <div key={ch.id}>
               <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">{ch.label}</h3>
-              {ch.note && <p className="mb-1 text-xs text-neutral-500">{ch.note}</p>}
+              <Held text={ch.note} className="mb-1 text-xs text-neutral-500" />
               {choices.map((c) => (
                 <JoinChoicePicker key={c.id} data={data} choice={c} />
               ))}
@@ -651,6 +661,7 @@ export function GbaRoster({ data: game }: { data: GbaData }) {
         {selected && <UnitDetail data={data} unit={selected} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }
 
@@ -877,6 +888,18 @@ function SpellsLine({ data, unit, plan, steps }: { data: GbaData; unit: GbaUnit;
 }
 
 /** One unit's average stats through a promotion. Saved per unit. */
+/** A unit's plan untouched: promoted at the class's last level where it can be, a trainee's second promotion too, to Lv 20. */
+function defaultPlanOf(data: GbaData, unit: GbaUnit): GbaPlan {
+  const start = data.classes[unit.classId]
+  const first = changesOf(data, unit, start)
+  return {
+    promoteAt: first.length ? maxLevelOf(start) : null,
+    targetLevel: MAX_LEVEL,
+    // A second promotion by default only where there is one (a trainee's), never a reclass.
+    promoteAt2: first.length && isPromotion(data, start, first[0]) && optionsOf(data, first[0]).length ? MAX_LEVEL : null,
+  }
+}
+
 export function GbaPlanner({ data: game }: { data: GbaData }) {
   const { view: data, picker } = useStory(game)
   const [unitId, setUnitId] = useState(data.units[0]?.id ?? '')
@@ -894,12 +917,7 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
   const avatarOptions = data.avatar?.classes[unit.id]
   const start = data.classes[unit.classId]
   const first = changesOf(data, unit, start)
-  const plan: GbaPlan = saved ?? {
-    promoteAt: first.length ? maxLevelOf(start) : null,
-    targetLevel: MAX_LEVEL,
-    // A second promotion by default only where there is one (a trainee's), never a reclass.
-    promoteAt2: first.length && isPromotion(data, start, first[0]) && optionsOf(data, first[0]).length ? MAX_LEVEL : null,
-  }
+  const plan: GbaPlan = saved ?? defaultPlanOf(data, unit)
   const atOf = [plan.promoteAt, plan.promoteAt2 ?? null, plan.promoteAt3 ?? null, ...(plan.more ?? []).map((m) => m.at)]
   // A change past the third is kept in `more`.
   const withMore = (k: number, patch: Partial<NonNullable<GbaPlan['more']>[number]>) => {
@@ -1214,8 +1232,9 @@ export function GbaSupports({ data: game }: { data: GbaData }) {
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">What each affinity gives, per support level</h4>
                 <p className="text-xs text-neutral-500">
                   With the partner within 3 tiles, each support level adds the unit's affinity row and the partner's together: a C is one
-                  level, a B two, an A three. Both units get it, and the bonuses of several partners in reach add up (Serenes Forest). The
-                  game's table holds each value doubled: it adds the two rows, multiplies by the level and halves, rounding down.
+                  level, a B two, an A three. Both units get it, each working out its own from its own partners. The game's table holds each
+                  value doubled: it adds every partner in reach's rows times their levels, then halves the total once, rounding down, so half
+                  points from different partners can add up to a whole one (the battle code, as the Armory says it).
                 </p>
                 <StatBlocks stats={AFFINITY_KEYS} labels={AFFINITY_LABELS} rows={affinityRows} fmt={(n) => String(n)} />
               </div>
@@ -1440,5 +1459,175 @@ function RankedSupports({ data, unit, onPick }: { data: GbaData; unit: GbaUnit; 
         })}
       </div>
     </>
+  )
+}
+
+// ---- The Bulk Viewer (sys-bulk-viewer, the user's call, 2026-11-26: every game gets one): as Fates' Team Viewer, every unit with a
+// plan, its final class, level, stats and growths, under the current plans or a saved set; and the saved sets themselves.
+
+interface GbaSet {
+  id: string
+  name: string
+  plans: Record<string, GbaPlan>
+}
+
+interface GbaBuildState {
+  /** By game: the plans saved under a name. */
+  sets: Record<string, GbaSet[]>
+  save: (gameId: string, name: string, plans: Record<string, GbaPlan>) => void
+  rename: (gameId: string, id: string, name: string) => void
+  remove: (gameId: string, id: string) => void
+}
+
+/** Saved under `fe-roster-gba-builds`, so the backup picks it up. */
+const useGbaBuilds = create<GbaBuildState>()(
+  persist(
+    (set) => ({
+      sets: {},
+      save: (gameId, name, plans) =>
+        set((state) => {
+          const list = state.sets[gameId] ?? []
+          const same = list.find((s) => s.name === name)
+          const next = same ? list.map((s) => (s === same ? { ...s, plans } : s)) : [...list, { id: crypto.randomUUID(), name, plans }]
+          return { sets: { ...state.sets, [gameId]: next } }
+        }),
+      rename: (gameId, id, name) =>
+        set((state) => ({ sets: { ...state.sets, [gameId]: (state.sets[gameId] ?? []).map((s) => (s.id === id ? { ...s, name } : s)) } })),
+      remove: (gameId, id) => set((state) => ({ sets: { ...state.sets, [gameId]: (state.sets[gameId] ?? []).filter((s) => s.id !== id) } })),
+    }),
+    { name: 'fe-roster-gba-builds' },
+  ),
+)
+
+const NO_PLANS: Record<string, GbaPlan> = {}
+const NO_SETS: GbaSet[] = []
+
+export function GbaBulkViewer({ data: game }: { data: GbaData }) {
+  const { view: data, picker } = useStory(game)
+  const current = useGbaStore((s) => s.plans[data.gameId] ?? NO_PLANS)
+  const replacePlans = useGbaStore((s) => s.replacePlans)
+  const sets = useGbaBuilds((s) => s.sets[data.gameId] ?? NO_SETS)
+  const save = useGbaBuilds((s) => s.save)
+  const rename = useGbaBuilds((s) => s.rename)
+  const remove = useGbaBuilds((s) => s.remove)
+  const [source, setSource] = useState('current')
+  const [name, setName] = useState('')
+  const set = sets.find((s) => s.id === source)
+  const plans = set?.plans ?? current
+  // Only the units with a plan, as Fates' Team Viewer shows only the units in its sets (user, 2026-11-05).
+  const rows = data.units.flatMap((joined) => {
+    const unit = avatarUnit(data, joined, plans[joined.id])
+    if (!isPlanned(plans[joined.id], defaultPlanOf(data, unit))) return []
+    const plan = plans[joined.id] ?? defaultPlanOf(data, unit)
+    const stages = project(data, unit, plan)
+    const final = stages[stages.length - 1]
+    const cls = data.classes[final.classId]
+    return [{ unit, cls, level: final.level, stats: final.stats, growths: withClassGrowths(data, unit, cls), caps: capsFor(unit, cls) }]
+  })
+  const link = 'text-xs text-violet-300 hover:text-violet-200'
+  return (
+    <div className="space-y-4">
+      {picker}
+      <div className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
+        <h3 className="text-base font-semibold text-neutral-100">Team Viewer</h3>
+        <p className="text-xs text-neutral-500">
+          Everyone's final class, level, stats and growths under the current plans, or a saved set. Save the current plans as a set to keep a
+          playthrough, and load one back into the Unit Planner.
+        </p>
+        <label className="flex flex-col gap-1 text-xs text-neutral-400">
+          Show
+          <select value={source} onChange={(e) => setSource(e.target.value)} className={`${selectClass} max-w-xs`}>
+            <option value="current">The current plans</option>
+            {sets.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Save the current plans as… (e.g. Hard run)"
+            className="min-w-[12rem] flex-1 rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-sm text-neutral-200"
+          />
+          <button
+            type="button"
+            disabled={!name.trim()}
+            onClick={() => {
+              save(data.gameId, name.trim(), current)
+              setName('')
+            }}
+            className="rounded-md bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {sets.some((s) => s.name === name.trim()) ? 'Update set' : 'Save set'}
+          </button>
+        </div>
+        {set && (
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(`Replace the current plans with "${set.name}"?`)) {
+                  replacePlans(data.gameId, set.plans)
+                  setSource('current')
+                }
+              }}
+              className={link}
+            >
+              Load into the Unit Planner
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = window.prompt('Rename set', set.name)
+                if (next && next.trim()) rename(data.gameId, set.id, next.trim())
+              }}
+              className="text-xs text-neutral-400 hover:text-neutral-200"
+            >
+              Rename
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                remove(data.gameId, set.id)
+                setSource('current')
+              }}
+              className="text-xs text-neutral-400 hover:text-red-400"
+            >
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="space-y-3">
+        {rows.length === 0 && (
+          <p className="text-sm text-neutral-500">
+            No plans yet: a unit shows here once it has a plan (change anything for them in the Unit Planner), as in Fates' Team Viewer.
+          </p>
+        )}
+        {rows.map((r) => (
+          <div key={r.unit.id} className="space-y-2 rounded-lg border border-neutral-800 bg-neutral-900 p-3 text-sm">
+            <div className="flex items-center gap-2">
+              <UnitPortrait data={data} unit={r.unit} size={28} />
+              <span className="font-medium text-neutral-200">{r.unit.name}</span>
+              <span className="text-neutral-500">
+                · {r.cls.name} Lv {r.level}
+              </span>
+            </div>
+            <div className="text-xs text-neutral-400">Weapons: {weaponsText(r.cls)}</div>
+            <StatTable
+              data={data}
+              rows={[
+                { label: 'Stats (averages)', values: r.stats, caps: r.caps },
+                { label: 'Growths', values: r.growths, suffix: '%' },
+              ]}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }

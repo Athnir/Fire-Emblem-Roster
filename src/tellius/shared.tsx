@@ -18,7 +18,8 @@ export function SkillIcon({ data, skillId, size = 28 }: { data: TelliusData; ski
 }
 
 export function chapterLabel(data: TelliusData, chapterId: string): string {
-  const ch = data.chapters.find((c) => c.id === chapterId)
+  // Every chapter's name, those not reached under the spoiler block too, never the id (rsb-rawids).
+  const ch = (data.allChapters ?? data.chapters).find((c) => c.id === chapterId)
   return ch ? ch.label : chapterId
 }
 
@@ -106,11 +107,15 @@ export function WeaponsLine({ data, classId }: { data: TelliusData; classId: str
 /** The story's promotions, or why there are none ("Thief promotes only by the story, which never promotes Sothe"). */
 export function StoryPromotions({ data, unit }: { data: TelliusData; unit: TelliusUnit }) {
   const cls = data.classes[unit.classId]
-  if (unit.storyPromotions?.length) {
+  // Under the spoiler block, only the promotions of the chapters reached (rsb-notes).
+  const reached = data.allChapters ? new Set(data.chapters.map((c) => c.id)) : undefined
+  const promotions = unit.storyPromotions?.filter((p) => !reached || reached.has(p.chapter))
+  if (unit.storyPromotions?.length && !promotions?.length) return null
+  if (promotions?.length) {
     return (
       <p className="text-xs text-neutral-400">
         Promoted by the story, not a Seal or Crown:{' '}
-        {unit.storyPromotions
+        {promotions
           .map((p) => `${p.when === 'end' ? 'at the end of' : 'at the start of'} ${chapterLabel(data, p.chapter)}${p.note ? `, ${p.note}` : ''}`)
           .join('; then ')}
         . Whatever level they've reached then.

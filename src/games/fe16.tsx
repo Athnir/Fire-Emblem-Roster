@@ -70,7 +70,7 @@ const fe16: GameParts = {
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe16BulkViewer data={useFe16Data()} /> },
     { id: 'info', label: 'Info', component: () => <Fe16Info data={useFe16Data()} /> },
   ],
-  spoiler: "The Roster follows the chapter you're on: units show once they can be yours, the Black Eagles' route is asked at the split (Chapter 12), and when units leave stays blank.",
+  spoiler: "Every tab follows the chapter you're on: units show once they can be yours, the bar names the house until Chapter 12 and the route from it, the Black Eagles' route is asked at the split, and when units leave stays blank.",
   spoilerBar: () => <Fe16SpoilerBar data={useFe16Data()} />,
   bulkUpload: ({ onClose }) => (
     <TelliusBulkUpload

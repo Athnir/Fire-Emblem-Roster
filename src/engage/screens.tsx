@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { UnseenContext, useHeld } from '../components/Held'
+import { unseenOf, unseenTest } from '../logic/spoilerText'
 import { chip, selectClass, useArmy, useEngageReached, useScreenshotUnit } from './hooks'
 import { bondTop, chapterLabel, controlled, labelOf, supportsOf, type Fe17Data } from './logic'
 import { FE17_STAT_LABELS, type Fe17BondRingSet, type Fe17StatsMov, type Fe17Unit } from './types'
@@ -8,6 +10,7 @@ import { EmblemFace, RingFace, SkillChips, SkillIcon, SkillList, UnitPortrait, U
  * and the Supports tab, their class's weapons in the Classes tab. */
 function UnitDetail({ data, unit }: { data: Fe17Data; unit: Fe17Unit }) {
   const cls = data.classes[unit.classId]
+  const held = useHeld()
   return (
     <div className="space-y-4 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
       <div className="flex flex-col items-start gap-4 sm:flex-row">
@@ -25,7 +28,9 @@ function UnitDetail({ data, unit }: { data: Fe17Data; unit: Fe17Unit }) {
           </div>
           {unit.protected && (
             <div className="text-neutral-400">
-              {unit.protected === 'always' ? "Can't be lost: they retreat instead." : `Can't be lost ${unit.protected}: they retreat instead.`}
+              {unit.protected === 'always'
+                ? "Can't be lost: they retreat instead."
+                : held(`Can't be lost ${unit.protected}: they retreat instead.`) || "Can't be lost for now: they retreat instead."}
             </div>
           )}
         </div>
@@ -40,12 +45,15 @@ function UnitDetail({ data, unit }: { data: Fe17Data; unit: Fe17Unit }) {
 
 /** Every unit by the chapter they join; tapping one shows their data below. */
 export function Fe17Roster({ data }: { data: Fe17Data }) {
-  const { units } = useArmy(data)
+  const { units, reached } = useArmy(data)
+  // Under the spoiler block, a note's sentences naming a chapter or unit still to come are held back (rsb-notes).
+  const unseen = reached ? unseenTest(unseenOf(data, { chapters: data.chapters.filter((c) => reached.has(c.id)), units })) : undefined
   const [selectedId, setSelectedId] = useState(units[0]?.id ?? '')
   const detailRef = useRef<HTMLDivElement>(null)
   const selected = units.find((u) => u.id === selectedId) ?? units[0]
   useScreenshotUnit(selected)
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       <div className="space-y-3">
         {data.chapters.map((ch) => {
@@ -80,6 +88,7 @@ export function Fe17Roster({ data }: { data: Fe17Data }) {
         {selected && <UnitDetail data={data} unit={selected} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }
 

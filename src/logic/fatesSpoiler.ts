@@ -35,7 +35,7 @@ export function fatesAvatarHides(c: Character, gender: AvatarGender | undefined)
  * character the table doesn't list shows. With Corrin's gender set (`gender`), the one of Felicia and Jakob of Corrin's gender comes
  * only from Chapter 16, and Dwyer, whose father Jakob is there early for a female Corrin, opens as Kana's paralogue does (the user's
  * call, 2026-11-26). */
-export function fatesVisible(c: Character, chapter: number, route: FatesRoute | undefined, gender?: AvatarGender, kanaUnlock?: Character['unlockChapter']): boolean {
+export function fatesVisible(c: Character, chapter: number, route: FatesRoute | undefined, gender?: AvatarGender, kanaUnlock: Character['unlockChapter'] = KANA_UNLOCK): boolean {
   if (c.isChild) {
     const unlock = c.id === 'dwyer' && gender === 'F' && kanaUnlock ? kanaUnlock : c.unlockChapter
     const at = route ? unlock?.[route] : undefined
@@ -88,5 +88,5 @@ export function useFatesListRoute(): Route {
 export function useFatesVisible(): (c: Character) => boolean {
   const { on, chapter, route } = useFatesSpoiler()
   const gender = useAvatarGender('fates')
-  return (c) => !fatesAvatarHides(c, gender) && (!on || fatesVisible(c, chapter, route, gender, KANA_UNLOCK))
+  return (c) => !fatesAvatarHides(c, gender) && (!on || fatesVisible(c, chapter, route, gender))
 }

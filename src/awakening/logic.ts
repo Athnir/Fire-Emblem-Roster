@@ -3,6 +3,10 @@ import { FE13_STATS, type Fe13Asset, type Fe13Class, type Fe13Skill, type Fe13St
 export interface Fe13Data {
   chapters: { id: string; label: string }[]
   units: Fe13Unit[]
+  /** Under the spoiler block (the view's), every chapter and unit: to hold back a note naming one still to come
+   * (src/logic/spoilerText.ts). */
+  allChapters?: { id: string; label: string }[]
+  allUnits?: Fe13Unit[]
   classes: Record<string, Fe13Class>
   /** The Avatar's asset and flaw table. */
   assets?: Fe13Asset[]

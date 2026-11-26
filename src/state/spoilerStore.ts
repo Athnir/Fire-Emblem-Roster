@@ -6,7 +6,8 @@ interface SpoilerState {
   block: boolean
   /** The chapter each game is opened up to, by game (or game/story, for a game told in several): as that game counts them. */
   progress: Record<string, number>
-  /** The route picked at each split that only the spoiler block asks for (The Binding Blade's), by game/split. */
+  /** What the bar asked at each split or pick, by game/split: The Binding Blade's and The Sacred Stones' routes, Fates' route
+   * ('fates/route'), New Mystery's answers. A route stays picked when the bar goes back; a pick of who joins is taken back. */
   branches: Record<string, string>
   setBlock: (on: boolean) => void
   setProgress: (key: string, chapter: number) => void

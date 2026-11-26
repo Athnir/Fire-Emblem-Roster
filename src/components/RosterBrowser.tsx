@@ -18,7 +18,7 @@ import { useScreenshotContextStore } from '../state/screenshotContextStore'
 import { AssetIcon } from './AssetIcon'
 import { Portrait } from './Portrait'
 import { RouteFilter } from './RouteFilter'
-import { useFatesListRoute, useFatesVisible } from '../logic/fatesSpoiler'
+import { useFatesListRoute, useFatesSpoiler, useFatesVisible } from '../logic/fatesSpoiler'
 
 /** Non-child candidates who could plausibly be the given fixed parent's spouse and thus supply a
  * dynamic-hair child's hair color. Corrin is included alongside the fixed-hex adults — their color
@@ -48,6 +48,7 @@ type GenderFilter = 'all' | 'M' | 'F'
  * lives in the Unit Planner tab instead, to keep this tab a quick reference.
  */
 function CharacterDetail({ character: rawCharacter, activeRoute }: { character: Character; activeRoute: Route }) {
+  const spoiler = useFatesSpoiler()
   const build = useCorrinBuildStore((state) => state.build)
   const isCorrin = rawCharacter.id === 'corrin_m' || rawCharacter.id === 'corrin_f'
   const character = isCorrin ? applyCorrinBuild(rawCharacter, build) : rawCharacter
@@ -101,8 +102,9 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
         <div>
           <h3 className="text-lg font-semibold text-neutral-100">{character.name}</h3>
           <p className="text-sm text-neutral-400">
-            {character.gender === 'both' ? 'M/F' : character.gender} ·{' '}
-            {character.route.includes('all') ? 'All Routes' : character.route.join(' / ')}
+            {character.gender === 'both' ? 'M/F' : character.gender}
+            {/* Under the spoiler block no route is named before the split (rsb-notes, the user's call, 2026-11-26). */}
+            {!(spoiler.on && !spoiler.route) && <> · {character.route.includes('all') ? 'All Routes' : character.route.join(' / ')}</>}
           </p>
         </div>
       </div>

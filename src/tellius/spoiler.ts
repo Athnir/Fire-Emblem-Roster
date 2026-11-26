@@ -7,6 +7,8 @@ export function useTelliusView(data: TelliusData): TelliusData {
   if (!reached) return data
   return {
     ...data,
+    allChapters: data.chapters,
+    allUnits: data.units,
     chapters: data.chapters.filter((c) => reached.has(c.id)),
     units: data.units.filter((u) => reached.has(u.joinChapter)),
     choices: data.choices?.filter((c) => reached.has(c.chapter)),

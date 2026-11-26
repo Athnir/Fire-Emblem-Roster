@@ -246,6 +246,10 @@ export interface TelliusData {
   /** 'fe9': the namespace for uploaded art and saved plans. */
   gameId: string
   chapters: TelliusChapter[]
+  /** Under the spoiler block (the view's), every chapter and unit: to name a chapter not reached yet, and to hold back a note naming
+   * one (src/logic/spoilerText.ts). */
+  allChapters?: TelliusChapter[]
+  allUnits?: TelliusUnit[]
   units: TelliusUnit[]
   classes: Record<string, TelliusClass>
   skills: Record<string, TelliusSkill>

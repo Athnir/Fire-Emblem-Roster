@@ -18,8 +18,9 @@ new rule, add it here.
   "Fire Emblem" (user, 2026-11-26, as the Armory's: "Genealogy of the Holy War", "The Binding Blade", "Shadows of Valentia", never
   "Echoes"), and each mainline game the app doesn't have (Fortune's Weave) in its place, grayed out.
 - **Every game gets a Bulk Viewer** (user, 2026-11-02): at least the Team Viewer, with saved sets of plans; a game with a second
-  generation adds the Parent Checker. The games still without one get theirs in their review. It shows only the units with a plan
-  (or in the set shown), never the whole roster, as Fates' does (user, 2026-11-05).
+  generation adds the Parent Checker. It shows only the units with a plan (or in the set shown), never the whole roster, as Fates' does
+  (user, 2026-11-05). The games on the shared screens have one of their own since 2026-11-26 (`GbaBulkViewer`: final class, level,
+  stats and growths; sets saved per game under `fe-roster-gba-builds`).
 - **Rules too long for the tabs go in an Info tab** (user, 2026-11-02, Thracia's rescue, capture and fatigue): the user checks them by
   hand, rather than the tabs working them out and getting busy.
 - **Finish one game across every tab before starting the next.** Order: Fates, Path of Radiance, Radiant Dawn, Genealogy of the
@@ -123,6 +124,10 @@ new rule, add it here.
 - **What the game has one copy of is flagged, not blocked** (user, 2026-11-02, Thracia's skill manuals): two plans can use it, and a
   note says the game doesn't allow it and names the other unit, as Fates' warning for a spouse picked twice.
 - **When units leave and come back shows in the Roster** (user, 2026-11-02, Thracia), and stays blank under the spoiler block.
+- **Under the block a note names nothing still to come** (user, 2026-11-26): a sentence naming a chapter not reached, a unit not yet in
+  the army or a route not yet picked is left out, the rest of the note kept (`src/logic/spoilerText.ts`, `Held`); a chapter is always
+  named, never shown by its id. Marriages bend the rule a little, for planning's sake: a parent is listed in Genealogy's Pairings and
+  Awakening's Marriage Planner as soon as they join, before any child has come.
 - **Support levels are written out with their half levels** (user, 2026-11-03, Three Houses): C+, B+ and A+ where a pair has them,
   and a pair that stops before A shows where it stops.
 - **Engage and Three Houses follow Fates' tabs** (user, 2026-11-04): the Avatar as two units, the Unit Planner's growths and
@@ -216,6 +221,10 @@ reveals it. What that means for each tab is settled with the user as each game i
   changes it (an earlier one drops the later picks); a pick of who joins (Thracia's Olwen or Ilios, New Mystery's answers) is taken
   back when you go back before the chapter that asks it. Fates' route follows the bar under the block: the route pills give way to
   it, only the route's saved plans and sets are offered, and before the split the lists show every route's units.
+- **Three Houses names the house until Chapter 12, then the route** (user, 2026-11-26), on the bar and in its notes, every route
+  being locked in at 12; picking a new house steps the bar back to Chapter 11 at the latest and drops the Black Eagles' route (the same
+  house picked again changes nothing), and its Info and Classes tabs show the time skip, the leaders' classes and the story's own
+  classes from their chapters, on their routes.
 - **A personal skill's later form replaces the first once the chapter reaches it** (user, 2026-11-04, Three Houses): Professor's
   Guidance+ from Chapter 11 (the Sothis fusion in Chapter 10), the house leaders' Lineage+ from Part II (Chapter 13); before then
   only the first shows. With the block off, both.
@@ -229,9 +238,13 @@ reveals it. What that means for each tab is settled with the user as each game i
   Emblem's, Jean's, Anna's) counts as cleared from the chapter after the one that opens it, and the Expansion Pass's the same (opened
   by Chapter 6, so from Chapter 7). A tick box above the tabs shows the Expansion Pass's content at all (its units, Emblems, Bond Rings
   and classes, flagged in the game's data); shown, it follows those rules.
-- **Engage's rings show with their Emblem** (user, 2026-11-03): an Emblem Ring (major), and the Bond Rings (minor) of its world,
-  from the chapter the ring first comes in; the six rings taken after Chapter 10 don't hide again. The Heroes Bond Rings come from
-  the first visit to the Somniel (after Chapter 3). The Emblems tab shows Major or Minor rings, picked at its top.
+- **Engage's rings show with their Emblem** (user, 2026-11-03): an Emblem Ring (major), and the Bond Rings (minor) of its world;
+  the six rings taken after Chapter 10 don't hide again. The Emblems tab shows Major or Minor rings, picked at its top. An Emblem counts
+  from the first chapter after it's reached, the first base after (user, 2026-11-26, as the Armory counts all a battle hands over;
+  the generator's `after()`): under the block it shows from the chapter it comes in, but its abilities, its world's Bond Rings and a
+  place in the planners wait for the next (`controlFrom`), and its bond levels past its cap for its paralogue to be playable
+  (`bondUnlock`, read from each paralogue's note). The Heroes Bond Rings come from the chapter after the first visit to the Somniel
+  (Chapter 4), a unit who joins after a chapter's battle (Hortensia) from the next chapter.
 
 ## Build and offline
 

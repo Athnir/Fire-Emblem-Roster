@@ -1,5 +1,5 @@
 import { FE11_CHAPTERS, FE11_CLASSES, FE11_RECLASS_SWAP, FE11_UNITS } from '../data/fe11/fe11Units'
-import { GbaPlanner, GbaRoster, type GbaData } from '../gba/screens'
+import { GbaBulkViewer, type GbaData, GbaPlanner, GbaRoster } from '../gba/screens'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
@@ -31,6 +31,7 @@ const fe11: GameParts = {
   tabs: [
     { id: 'roster', label: 'Roster', component: () => <GbaRoster data={FE11_DATA} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={FE11_DATA} /> },
+    { id: 'viewer', label: 'Bulk Viewer', component: () => <GbaBulkViewer data={FE11_DATA} /> },
   ],
   spoiler: "Each tab follows the chapter you're on: units show once they join.",
   bulkUpload: ({ onClose }) => <TelliusBulkUpload data={UPLOAD_DATA} title="Shadow Dragon" onClose={onClose} />,

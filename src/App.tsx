@@ -149,7 +149,7 @@ function App() {
         </nav>
         {spoilerBlock && current && (
           <p className="mt-2 text-xs text-emerald-400">
-            {current.spoiler ?? `The spoiler block isn't set up for ${game?.short} yet, so everything shows.`}
+            {current.spoiler}
           </p>
         )}
         {editModeEnabled && (

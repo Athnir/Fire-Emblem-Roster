@@ -21,7 +21,7 @@ import {
   FE12_SUPPORTS,
   FE12_UNITS,
 } from '../data/fe12/fe12Units'
-import { GbaPlanner, GbaRoster, GbaSupports, useGbaPlan, useStory, type GbaData } from '../gba/screens'
+import { GbaBulkViewer, GbaPlanner, GbaRoster, GbaSupports, useGbaPlan, useStory, type GbaData } from '../gba/screens'
 import { useSpoilerStore } from '../state/spoilerStore'
 import type { GbaAvatar, GbaJoinChoice, GbaStat, GbaStats, GbaUnit } from '../gba/types'
 import type { GameArt, MatchResult, MatchedFile } from '../logic/bulkAssetImport'
@@ -377,6 +377,7 @@ const fe12: GameParts = {
     { id: 'roster', label: 'Roster', component: () => <GbaRoster data={useFe12Data()} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={useFe12Data()} /> },
     { id: 'supports', label: 'Supports', component: () => <GbaSupports data={useFe12Data()} /> },
+    { id: 'viewer', label: 'Bulk Viewer', component: () => <GbaBulkViewer data={useFe12Data()} /> },
     { id: 'info', label: 'Info', component: () => <Fe12Info /> },
   ],
   spoiler: "Each tab follows the chapter you're on: units show once they join, and the prologue's three questions are asked as the bar reaches them.",

@@ -1,5 +1,5 @@
 import { FE15_CHAPTERS, FE15_CLASSES, FE15_SPELL_BOOK, FE15_SPELL_STATS, FE15_STORIES, FE15_SUPPORTS, FE15_UNITS } from '../data/fe15/fe15Units'
-import { GbaPlanner, GbaRoster, GbaSupports, type GbaData } from '../gba/screens'
+import { GbaBulkViewer, GbaPlanner, GbaRoster, GbaSupports, type GbaData } from '../gba/screens'
 import { GbaSpells } from '../gba/spells'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
@@ -40,6 +40,7 @@ const fe15: GameParts = {
     { id: 'roster', label: 'Roster', component: () => <GbaRoster data={FE15_DATA} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={FE15_DATA} /> },
     { id: 'supports', label: 'Supports', component: () => <GbaSupports data={FE15_DATA} /> },
+    { id: 'viewer', label: 'Bulk Viewer', component: () => <GbaBulkViewer data={FE15_DATA} /> },
     { id: 'spells', label: 'Spells', component: () => <GbaSpells data={FE15_DATA} /> },
   ],
   spoiler: "Each tab follows the act you're on with the army picked (Alm's or Celica's, each keeping its own place): units show once they join.",

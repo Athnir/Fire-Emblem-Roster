@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Held, UnseenContext } from '../components/Held'
+import { unseenOf, unseenTest } from '../logic/spoilerText'
 import { Biorhythm } from './Biorhythm'
 import { excludedUnits, useTelliusChoices } from './choiceStore'
 import { chapterLabel, chapterRuns, StoryPromotions, UnitPortrait, useScreenshotUnit } from './shared'
@@ -34,17 +36,15 @@ function UnitDetail({ data, unit }: { data: TelliusData; unit: TelliusUnit }) {
             <span className="text-neutral-500">Joins: </span>
             {joinText(data, unit)}
           </div>
-          {unit.join.note && <div className="text-neutral-400">{unit.join.note}</div>}
-          {unit.talkedBack?.map((t) => (
+          <Held text={unit.join.note} className="text-neutral-400" />
+          {unit.talkedBack?.filter((t) => !data.allChapters || data.chapters.some((c) => c.id === t.chapter)).map((t) => (
             <div key={t.chapter} className="text-neutral-400">
               {chapterLabel(data, t.chapter)}: fighting for the other side, {t.with.join(' or ')} can talk them back
               {t.porA?.length ? ` (${t.porA.join(' and ')} only with an A support between them in Path of Radiance)` : ''}.
             </div>
           ))}
           {unit.porNotes?.map((n) => (
-            <div key={n} className="text-neutral-400">
-              {n}
-            </div>
+            <Held key={n} text={n} className="text-neutral-400" />
           ))}
           {unit.leadership !== undefined && (
             <div>
@@ -111,6 +111,8 @@ function ChoicePicker({ data, choice }: { data: TelliusData; choice: TelliusChoi
 
 /** Every playable unit, by the chapter they join; tapping one shows their data below the list. */
 export function TelliusRoster({ data }: { data: TelliusData }) {
+  // Under the spoiler block, a note's sentences naming a chapter or unit still to come are held back (rsb-notes).
+  const unseen = data.allChapters && data.allUnits ? unseenTest(unseenOf({ chapters: data.allChapters, units: data.allUnits }, data)) : undefined
   const [selectedId, setSelectedId] = useState(data.units[0]?.id ?? '')
   const detailRef = useRef<HTMLDivElement>(null)
   const picks = useTelliusChoices((s) => s.picks[data.gameId])
@@ -124,6 +126,7 @@ export function TelliusRoster({ data }: { data: TelliusData }) {
   }
 
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       <div className="space-y-3">
         {data.chapters.map((ch) => {
@@ -164,5 +167,6 @@ export function TelliusRoster({ data }: { data: TelliusData }) {
         {selected && <UnitDetail data={data} unit={selected} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }

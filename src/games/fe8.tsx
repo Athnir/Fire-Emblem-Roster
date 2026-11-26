@@ -1,5 +1,5 @@
 import { FE8_AFFINITIES, FE8_CHAPTERS, FE8_CLASSES, FE8_STORIES, FE8_SUPPORT_LEVELS, FE8_SUPPORTS, FE8_UNITS } from '../data/fe8/fe8Units'
-import { GbaPlanner, GbaRoster, GbaSupports, type GbaData } from '../gba/screens'
+import { GbaBulkViewer, GbaPlanner, GbaRoster, GbaSupports, type GbaData } from '../gba/screens'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
@@ -27,6 +27,7 @@ const fe8: GameParts = {
     { id: 'roster', label: 'Roster', component: () => <GbaRoster data={FE8_DATA} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={FE8_DATA} /> },
     { id: 'supports', label: 'Supports', component: () => <GbaSupports data={FE8_DATA} /> },
+    { id: 'viewer', label: 'Bulk Viewer', component: () => <GbaBulkViewer data={FE8_DATA} /> },
   ],
   spoiler: "Each tab follows the chapter you're on: units show once they join, and the bar asks for Eirika's or Ephraim's route when you reach the split after Chapter 8.",
   bulkUpload: ({ onClose }) => <TelliusBulkUpload data={UPLOAD_DATA} title="The Sacred Stones" onClose={onClose} />,

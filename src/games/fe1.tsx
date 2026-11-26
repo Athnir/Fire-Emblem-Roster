@@ -1,5 +1,5 @@
 import { FE1_CHAPTERS, FE1_CLASSES, FE1_UNITS } from '../data/fe1/fe1Units'
-import { GbaPlanner, GbaRoster, type GbaData } from '../gba/screens'
+import { GbaBulkViewer, type GbaData, GbaPlanner, GbaRoster } from '../gba/screens'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
@@ -34,6 +34,7 @@ const fe1: GameParts = {
   tabs: [
     { id: 'roster', label: 'Roster', component: () => <GbaRoster data={FE1_DATA} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <GbaPlanner data={FE1_DATA} /> },
+    { id: 'viewer', label: 'Bulk Viewer', component: () => <GbaBulkViewer data={FE1_DATA} /> },
   ],
   spoiler: "Each tab follows the chapter you're on: units show once they join.",
   bulkUpload: ({ onClose }) => <TelliusBulkUpload data={UPLOAD_DATA} title="Shadow Dragon & the Blade of Light" onClose={onClose} />,

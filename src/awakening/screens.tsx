@@ -1,6 +1,9 @@
 import { capsTitle, StatBlocks } from '../components/StatBlocks'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Portrait } from '../components/Portrait'
+import { Held, UnseenContext } from '../components/Held'
+import { unseenOf, unseenTest } from '../logic/spoilerText'
+import { useSpoilerStore } from '../state/spoilerStore'
 import { assetKeys } from '../data/assetStorage'
 import {
   MAX_LEVEL,
@@ -174,6 +177,7 @@ const AVATARS: Fe13AvatarId[] = ['fe13-avatar-m', 'fe13-avatar-f']
 /** The Avatar's asset and flaw, for both Avatars (`stats`; the planners), and each one's hair colour (`genders`: whose) from the game's
  * own palette (`palette`; the Roster only, with the portraits, as Fates' Roster has Corrin's looks, user 2026-11-05). */
 export function AvatarBuild({ palette, genders = AVATARS, stats = true }: { palette?: string[]; genders?: Fe13AvatarId[]; stats?: boolean }) {
+  const block = useSpoilerStore((s) => s.block)
   const avatar = useFe13Store((s) => s.avatar)
   const setAvatar = useFe13Store((s) => s.setAvatar)
   const pick = (label: string, key: 'asset' | 'flaw', other: Fe13Stat | null) => (
@@ -203,8 +207,10 @@ export function AvatarBuild({ palette, genders = AVATARS, stats = true }: { pale
             {pick('Flaw', 'flaw', avatar.asset)}
           </div>
           <p className="text-xs text-neutral-500">
-            Changes both Robins' bases, growths and modifiers, and so what Morgan and Robin's other children inherit (the game's
-            PersonalityData table). None is the person record's own numbers. Set once here for every tab.
+            {/* Under the spoiler block, no word of the children to come (rsb-notes). */}
+            {block
+              ? "Changes both Robins' bases, growths and modifiers (the game's PersonalityData table). None is the person record's own numbers. Set once here for every tab."
+              : "Changes both Robins' bases, growths and modifiers, and so what Morgan and Robin's other children inherit (the game's PersonalityData table). None is the person record's own numbers. Set once here for every tab."}
           </p>
         </>
       )}
@@ -356,7 +362,7 @@ function UnitDetail({ data, unit }: { data: Fe13Data; unit: Fe13Unit }) {
             <span className="text-neutral-500">Joins: </span>
             {joinText(data, unit)}
           </div>
-          {unit.join.note && <div className="text-neutral-400">{unit.join.note}</div>}
+          <Held text={unit.join.note} className="text-neutral-400" />
           {unit.parent && (
             <div>
               <span className="text-neutral-500">Parent: </span>
@@ -427,7 +433,10 @@ export function Fe13Roster({ data: raw }: { data: Fe13Data }) {
   const detailRef = useRef<HTMLDivElement>(null)
   const selected = data.units.find((u) => u.id === selectedId) ?? data.units[0]
   useScreenshotUnit(selected)
+  // Under the spoiler block, a note's sentences naming a chapter or unit still to come are held back (rsb-notes).
+  const unseen = raw.allChapters && raw.allUnits ? unseenTest(unseenOf({ chapters: raw.allChapters, units: raw.allUnits }, raw)) : undefined
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       <div className="space-y-3">
         {data.chapters.map((ch) => {
@@ -462,6 +471,7 @@ export function Fe13Roster({ data: raw }: { data: Fe13Data }) {
         {selected && <UnitDetail data={data} unit={selected} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }
 
@@ -1142,6 +1152,8 @@ function Fe13PlanManager() {
  * marriage to the plan. The plan shows as a tree, with every child it gives below. */
 export function Fe13MarriagePlanner({ data: raw, all }: { data: Fe13Data; all?: Fe13Data }) {
   const data = useAvatarData(raw)
+  // Under the spoiler block, nothing naming a chapter or unit still to come (Lucina before she joins).
+  const unseenNames = raw.allChapters && raw.allUnits ? unseenTest(unseenOf({ chapters: raw.allChapters, units: raw.allUnits }, raw)) : undefined
   const spouses = useFe13Store((s) => s.spouses)
   const plans = useFe13Store((s) => s.plans)
   const marry = useFe13Store((s) => s.marry)
@@ -1247,7 +1259,7 @@ export function Fe13MarriagePlanner({ data: raw, all }: { data: Fe13Data; all?: 
           )}
         </div>
         <PlanTree data={data} spouses={spouses} onRemove={(id) => marry(id, null)} />
-        {!spouses['fe13-chrom'] && (
+        {!spouses['fe13-chrom'] && !unseenNames?.('Lucina') && (
           <p className="text-xs text-neutral-500">
             At the end of Chapter 11 Chrom marries whoever he has the highest support with (C or above), or the village maiden if he has
             no one. Pick her as his wife to see that Lucina: the maiden is a person record of zeros, so Lucina takes only Chrom's side

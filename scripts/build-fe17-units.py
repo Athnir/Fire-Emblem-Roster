@@ -142,13 +142,13 @@ def build():
         return later[0] if later else cid
 
     # Each emblem's ring from the first chapter that gives it (fe17_units.build_emblem_joins: every site; the earliest counts), and
-    # the chapter it's yours from: the next, for a ring given after the battle (a chapter's _kizuna exploration, the Somniel).
-    after_battle = re.compile(r'(?:\b\w+_kizuna: |the Somniel, once that chapter is cleared)')
+    # the chapter it counts from: the next, the first base after it's reached, as the Armory counts all a battle hands over (the
+    # user's call, 2026-11-26, fe17-emblems); the spoiler block shows it from the first, its abilities and Bond Rings from the next.
     emblem_join, emblem_from = {}, {}
     for gid, sites in d['emblem_joins'].items():
         first = min(sites, key=lambda s: place[s['cid']])
         emblem_join[gid] = first['cid']
-        emblem_from[gid] = after(first['cid']) if after_battle.search(first['how']) else first['cid']
+        emblem_from[gid] = after(first['cid'])
     # The Somniel first follows the first chapter flagged Hub; the Expansion Pass's rings from Heroes come there
     # (HubSequence.ContentsEvent -> ContentsRewardSequence.RewordAll, data-raw/fe17/README.md 2.12), so from the chapter after.
     first_hub = next(cid for cid in order if d['chapters'][cid]['hub'])

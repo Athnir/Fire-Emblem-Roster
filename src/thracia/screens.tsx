@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { Held, UnseenContext, useHeld } from '../components/Held'
+import { unseenOf, unseenTest } from '../logic/spoilerText'
 import { useArmy, useScreenshotUnit } from './hooks'
 import { joinOf, joinText, onRoute, type Fe5Data } from './logic'
 import type { Fe5Unit } from './types'
@@ -44,6 +46,7 @@ function UnitDetail({ data, unit, picks, reached }: { data: Fe5Data; unit: Fe5Un
   const { joinChapter, join } = joinOf(unit, picks)
   const promo = unit.promotion ? data.classes[unit.promotion.classId] : undefined
   const step = unit.storyStep ? data.classes[unit.storyStep.classId] : undefined
+  const held = useHeld()
   return (
     <div className="space-y-4 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
       <div className="flex flex-col items-start gap-4 sm:flex-row">
@@ -55,23 +58,17 @@ function UnitDetail({ data, unit, picks, reached }: { data: Fe5Data; unit: Fe5Un
           </div>
           {promo && unit.promotion && (
             <div className="text-neutral-400">
-              {unit.promotion.by === 'seal' ? `Promotes to ${promo.name} with a Master Seal, from Lv 10.` : `Becomes a ${promo.name}. ${unit.promotion.note ?? ''}`}
+              {unit.promotion.by === 'seal' ? `Promotes to ${promo.name} with a Master Seal, from Lv 10.` : held(`Becomes a ${promo.name}. ${unit.promotion.note ?? ''}`)}
             </div>
           )}
-          {step && unit.storyStep && (
-            <div className="text-neutral-400">
-              Can become a {step.name}. {unit.storyStep.note}
-            </div>
-          )}
+          {step && unit.storyStep && <Held text={`Can become a ${step.name}. ${unit.storyStep.note ?? ''}`} className="text-neutral-400" />}
           <div>
             <span className="text-neutral-500">Joins: </span>
             {joinText(data, joinChapter, join)}
           </div>
-          {join.note && <div className="text-neutral-400">{join.note}</div>}
+          <Held text={join.note} className="text-neutral-400" />
           {unit.notes?.map((n) => (
-            <div key={n} className="text-neutral-400">
-              {n}
-            </div>
+            <Held key={n} text={n} className="text-neutral-400" />
           ))}
         </div>
       </div>
@@ -92,10 +89,8 @@ function UnitDetail({ data, unit, picks, reached }: { data: Fe5Data; unit: Fe5Un
         <div className="space-y-1">
           <h4 className="text-sm font-semibold text-neutral-200">Personal skills</h4>
           {unit.skills.length > 0 && <SkillList data={data} skills={unit.skills} />}
-          {unit.storySkill && (
-            <p className="text-sm text-neutral-400">
-              Can learn {unit.storySkill.skill}: {unit.storySkill.note}
-            </p>
+          {unit.storySkill && held(`Can learn ${unit.storySkill.skill}: ${unit.storySkill.note}`) && (
+            <p className="text-sm text-neutral-400">{held(`Can learn ${unit.storySkill.skill}: ${unit.storySkill.note}`)}</p>
           )}
         </div>
       )}
@@ -111,7 +106,10 @@ export function Fe5Roster({ data }: { data: Fe5Data }) {
   const detailRef = useRef<HTMLDivElement>(null)
   const selected = units.find((u) => u.id === selectedId) ?? units[0]
   useScreenshotUnit(selected)
+  // Under the spoiler block, a note's sentences naming a chapter or unit still to come are held back (rsb-notes).
+  const unseen = reached ? unseenTest(unseenOf(data, { chapters: data.chapters.filter((c) => reached.has(c.id)), units })) : undefined
   return (
+    <UnseenContext.Provider value={unseen}>
     <div className="space-y-6">
       <p className="text-xs text-neutral-500">
         The route and two either-or joins are picked under their chapters. The units of an option you don't pick drop out of every tab.
@@ -155,6 +153,7 @@ export function Fe5Roster({ data }: { data: Fe5Data }) {
         {selected && <UnitDetail data={data} unit={selected} picks={picks} reached={reached} />}
       </div>
     </div>
+    </UnseenContext.Provider>
   )
 }
 

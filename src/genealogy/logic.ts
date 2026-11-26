@@ -16,6 +16,10 @@ export interface Fe4Data {
   gameId: string
   chapters: { id: string; label: string }[]
   units: Fe4Unit[]
+  /** Under the spoiler block (the view's), every chapter and unit: to hold back a note naming one still to come
+   * (src/logic/spoilerText.ts). */
+  allChapters?: { id: string; label: string }[]
+  allUnits?: Fe4Unit[]
   classes: Record<string, Fe4Class>
   bloods: Fe4Blood[]
   choices?: Fe4Choice[]

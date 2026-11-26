@@ -27,6 +27,8 @@ function useFe4Data(): Fe4Data {
   if (!reached) return FE4_DATA
   return {
     ...FE4_DATA,
+    allChapters: FE4_DATA.chapters,
+    allUnits: FE4_DATA.units,
     chapters: FE4_DATA.chapters.filter((c) => reached.has(c.id)),
     units: FE4_DATA.units.filter((u) => !u.joinChapter || reached.has(u.joinChapter)),
     choices: FE4_DATA.choices?.filter((c) => reached.has(c.chapter)),
