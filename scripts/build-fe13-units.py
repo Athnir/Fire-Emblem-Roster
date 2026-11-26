@@ -38,13 +38,22 @@ NOTES = {
     'PID_バジーリオ': 'After Validar is defeated (Serenes Forest).',
     'PID_フラヴィア': 'After Validar is defeated (Serenes Forest).',
 }
-# The DLC: when an episode opens, and the Path of a Grandmaster episodes' conditions (Serenes Forest's recruitment page).
-DLC_OPENS = 'DLC episodes open after Chapter 4 (Serenes Forest).'
+# A recruit who starts the talk herself, and what her AI does (Paralogue 10's Severa, a green unit: data/dispos/X010.bin gives her
+# AI_MI_X010Serena, AI_MI_Talk's command, and AI_MV_X010Serena, AI_MV_Person's, both on Holland, run until she turns hostile; X010.cmb's
+# handler 19 is her talk, which takes Holland off the map and hands her over, and handler 16 turns her against you if he falls first).
+STARTS = {'PID_セレナ': ': a green unit, she makes for Holland herself and joins when she talks to him. If Holland falls first, she '
+                        'turns against you'}
+# The DLC: when an episode opens (GameData's ChapterData: the Outrealm Gate, CID_E000, opens with Chapter 5, once Chapter 4 is cleared,
+# +0x14), and the Path of a Grandmaster episodes' conditions, the checks their end handlers make before ev::CompleteJoin, worded as the
+# Armory words them: E016's ゾンビ離脱 (set by the exit areas), E017's 商人死亡 (the Annas' deaths), E018's ボス撤退 (turn 10's enemy phase
+# takes Algol off the map if he's alive), E019's 途中棄権 (quitting between battles) and 裏面 (the secret battles).
+DLC_OPENS = 'DLC episodes open at the Outrealm Gate once Chapter 4 is cleared (the chapter data).'
 DLC_NOTES = {
-    'E018': 'Only if Algol is defeated within 10 turns (Serenes Forest).',
-    'E017': 'Only if all five NPC Annas survive (Serenes Forest).',
-    'E016': 'Only if all 7 Revenants (starting and reinforcements) are defeated (Serenes Forest).',
-    'E019': 'Only if all five enemy waves on the normal route are defeated (Serenes Forest).',
+    'E018': 'Only if Algol is defeated before the enemy phase of turn 10, when he leaves the map (its end checks).',
+    'E017': 'Only if none of the five Annas falls (its end checks).',
+    'E016': 'Only if none of the seven Revenants escapes (its end checks).',
+    'E019': ('Only if you win all five normal battles without quitting; the secret battles, offered when the first battle is won by '
+             'turn 2, give the Supreme Emblem instead (its end checks).'),
 }
 
 
@@ -145,6 +154,14 @@ def main():
     def name_of(pid):
         return AVATARS.get(pid) or MORGAN.get(pid) or D.name_of(b.str(rec[pid] + 20))
 
+    def partner_name(key, pid):
+        """Who a talk is with: one of the army's people, or one of the chapter's own (data/person/<key>.bin: Paralogue 10's
+        Holland), else the Avatar (the scripts' PID_プレイヤー)."""
+        if pid in rec or pid in AVATARS or pid in MORGAN:
+            return name_of(pid)
+        own = D.persons(key).get(pid)
+        return (D.name_of(own['name_label']) if own and own['name_label'] else None) or 'Robin'
+
     def uid(pid):
         # The Avatars keep the ids they had as "Avatar (M)" and "Avatar (F)": saved plans, marriages and art use them.
         n = {'PID_プレイヤー男': 'Avatar (M)', 'PID_プレイヤー女': 'Avatar (F)'}.get(pid) or name_of(pid)
@@ -180,7 +197,7 @@ def main():
         name = name_of(pid)
         notes = []
         if rest and 'starts' in rest:
-            notes.append(f'{name} starts the talk.')
+            notes.append(f'{name} starts the talk{STARTS.get(pid, "")}.')
         if pid in NOTES:
             notes.append(NOTES[pid])
         ch = CHAPTERS.get(key, {})
@@ -190,7 +207,7 @@ def main():
         units.append({
             'id': uid(pid), 'pid': pid, 'name': name, 'female': female, 'classId': f'c{cls}', 'level': raw[69],
             'joinChapter': f'fe13-{key.lower()}',
-            'join': {'how': how, **({'with': [name_of(w) if w in rec else 'Robin' for w in dict.fromkeys(with_)]} if with_ else {}),
+            'join': {'how': how, **({'with': [partner_name(key, w) for w in dict.fromkeys(with_)]} if with_ else {}),
                      **({'turn': turn} if turn else {}), **({'note': ' '.join(notes)} if notes else {})},
             'bases': bases, 'personal': dict(zip(STATS, personal)),
             'growths': dict(zip(STATS, G.person_growths(raw, o))),
@@ -282,7 +299,12 @@ def main():
             **({'maxLevel': 30} if not promoted and not promotions(i) else {}),
         }
 
-    chapters = [{'id': f'fe13-{k.lower()}', 'label': label(k)} for k in keys] + dlc_chapters
+    # Each paralogue and DLC episode says the story chapter whose clearing opens it (ChapterData +0x14, `after`; every DLC episode the
+    # Outrealm Gate's, CID_E000: Chapter 4), as the Armory's fe13Opens.ts has them.
+    def opens(key):
+        return {'opensAfter': f"fe13-{CHAPTERS[key]['after'].lower()}"}
+    chapters = ([{'id': f'fe13-{k.lower()}', 'label': label(k), **(opens(k) if k.startswith('X') else {})} for k in keys]
+                + [{**c, **opens('E000')} for c in dlc_chapters])
 
     # WeaponBonusData: 12 bytes a weapon type (Sword to Staff), Hit then Atk for A, B and C (the rest 0); a staff's Atk is its recovery.
     wb = gd.at['WeaponBonusData']

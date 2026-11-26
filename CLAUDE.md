@@ -76,9 +76,11 @@ new rule, add it here.
   git-ignored except each game's `README.md` (the formats). Only data derived from them goes in the repo.
 - **Japanese-only games:** read the clean Japanese files; English names come from the community translation patches' name
   tables, applied in memory only (as the Armory does). Gaiden, whose only copy is the user's already-translated ROM, shows Shadows
-  of Valentia's official names for units and classes instead (2026-11-05, not yet settled with the user): its translation's menus cut
-  them to five letters ("Pala", "Bird"), so the translation's name stays beside each unit. New Mystery, with no translation patch,
-  takes Shadow Dragon's official names where it has them and Serenes Forest's for the rest.
+  of Valentia's official names for units and classes instead, and for the foes and items its notes name (the user's call, 2026-11-26:
+  Tatarrah, Garth; its translation's menus cut names to five letters, "Pala", "Bird"), the translation's name beside each unit;
+  places keep the translation's. New Mystery takes Shadow Dragon's official names where it has them and the Heroes of Shadow
+  translation's for the rest, as the Armory reads them (the look-over, 2026-11-26: Cecille, Malicia, Elrean, the Geosphere); a
+  renamed unit keeps its id and its portrait's file name.
 - **Everything generated comes from a re-runnable script**; fix the generator, never the output. Formats go in
   `data-raw/<game>/README.md`.
 - **The game wins.** When the data contradicts a wiki or memory, say so plainly and point to the file.
@@ -98,8 +100,9 @@ new rule, add it here.
 - **Blossom** (user, 2026-11-02): in Path of Radiance it's in Sothe's skills from the start and can be removed; in Radiant Dawn it's
   a tickbox, assumed kept on for the whole plan, as Aptitude is in Fates. Either way it's a carried skill and takes capacity.
 - **The story's choices of who joins are picked in the Roster** (user, 2026-11-02: Path of Radiance's Nasir or Ena, and the
-  Endgame royal; Genealogy's Iuchar or Iucharba; Thracia's route by Ch.15's exit, Olwen or Ilios, and Ced or Saias); the other
-  options' units drop out of every tab. Genealogy's children and their
+  Endgame royal; Genealogy's Iuchar or Iucharba; Thracia's route by Ch.15's exit, Olwen or Ilios, and Ced or Saias; Gaiden's and
+  Shadows of Valentia's desert, Deen or Sonya: the leader of the desert Celica's army takes falls there, the other joins, 2026-11-26);
+  the other options' units drop out of every tab. Genealogy's children and their
   substitutes follow the pairings the same way (a mother not picked yet keeps both).
 - **Genealogy's children join as the game makes them** (user, 2026-11-02): the code's formulas ($87:A869, $87:A6E6), from the
   parents' Unit Planner plans. A child's Luck shows its average and range (the game adds a random 1 to 10), and a stat stored
@@ -123,7 +126,16 @@ new rule, add it here.
   before her Master Seal), as Path of Radiance's story promotions are.
 - **What the game has one copy of is flagged, not blocked** (user, 2026-11-02, Thracia's skill manuals): two plans can use it, and a
   note says the game doesn't allow it and names the other unit, as Fates' warning for a spouse picked twice.
-- **When units leave and come back shows in the Roster** (user, 2026-11-02, Thracia), and stays blank under the spoiler block.
+- **When units leave and come back shows in the Roster** (user, 2026-11-02, Thracia; Path of Radiance's Gatrie, Shinon and Jill, The
+  Sacred Stones' Orson and Ephraim, Three Houses' Dedue: the look-over, 2026-11-26), and stays blank under the spoiler block.
+- **A gaiden chapter shows what opens it** (Shadow Dragon and New Mystery, read as the Armory reads them), and New Mystery's prologue
+  questions are asked in the game's own words, their buttons the chapter and then the answer ("Proceed to Prologue IV: answered Yes"),
+  never naming who joins (the look-over, 2026-11-26).
+- **A join note says what the game's files say** (the look-over, 2026-11-26): a talk recruit's partners are the speakers of the talks
+  whose code hands that unit over (Path of Radiance's Astrid: Ike alone); a place and room as the game names them (Shadows of
+  Valentia's `MID_<place>` and its rooms), citing the scripts' or event sheets' checks for what a join waits on, Serenes Forest's
+  words only where the files don't show it, credited; a step that isn't a story chapter says what opens it, as the Armory does (Path
+  of Radiance's trial maps: clearing the story by difficulty, a Game Boy Advance link for Trials 4 to 6).
 - **Under the block a note names nothing still to come** (user, 2026-11-26): a sentence naming a chapter not reached, a unit not yet in
   the army or a route not yet picked is left out, the rest of the note kept (`src/logic/spoilerText.ts`, `Held`); a chapter is always
   named, never shown by its id. Marriages bend the rule a little, for planning's sake: a parent is listed in Genealogy's Pairings and
@@ -239,12 +251,18 @@ reveals it. What that means for each tab is settled with the user as each game i
   by Chapter 6, so from Chapter 7). A tick box above the tabs shows the Expansion Pass's content at all (its units, Emblems, Bond Rings
   and classes, flagged in the game's data), off until ticked as any paid DLC is (the user's call, 2026-11-26); shown, it follows those
   rules.
+- **Awakening's bar has the story chapters alone too** (the user's call, 2026-11-26, as the Armory's bar and Engage's): the
+  Prologue, Chapters 1 to 25 and the Endgame. A paralogue or DLC episode counts from the chapter after the one whose clearing opens it
+  (the chapter data's +0x14, `opensAfter`: the Outrealm Gate's episodes from Chapter 5), so a child shows with their paralogue from
+  there (`src/awakening/spoiler.ts`; a save from before keeps the story chapter it was on or before).
 - **Engage's rings show with their Emblem** (user, 2026-11-03): an Emblem Ring (major), and the Bond Rings (minor) of its world;
   the six rings taken after Chapter 10 don't hide again. The Emblems tab shows Major or Minor rings, picked at its top. An Emblem counts
   from the first chapter after it's reached, the first base after (user, 2026-11-26, as the Armory counts all a battle hands over;
   the generator's `after()`): under the block it shows from the chapter it comes in, but its abilities, its world's Bond Rings and a
   place in the planners wait for the next (`controlFrom`), and its bond levels past its cap for its paralogue to be playable
-  (`bondUnlock`, read from each paralogue's note). The Heroes Bond Rings come from the chapter after the first visit to the Somniel
+  (`bondUnlock`, read from each paralogue's note); an Emblem with no unlock variable has no cap: Emblem Alear's bond is set by its
+  wearer's support with Alear (C 5, B 10, A 20, the ring rank 21). Engage's fourth support rank is the ring rank, "Ring" (the game's
+  ring icon), never "S" (the look-over, 2026-11-26). The Heroes Bond Rings come from the chapter after the first visit to the Somniel
   (Chapter 4), a unit who joins after a chapter's battle (Hortensia) from the next chapter.
 
 ## Build and offline

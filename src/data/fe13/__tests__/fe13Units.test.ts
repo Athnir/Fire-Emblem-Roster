@@ -87,6 +87,9 @@ describe('Awakening units', () => {
     expect(join('Owain')).toBe('Paralogue 5 talk')
     expect(unit('Owain').join.with).toEqual(['Chrom', 'Lissa'])
     expect(join('Severa')).toBe('Paralogue 10 talk')
+    // Her talk is with Holland, a person of the paralogue's own file (data/person/X010.bin), whom her AI walks her to (X010.cmb).
+    expect(unit('Severa').join.with).toEqual(['Holland'])
+    expect(unit('Severa').join.note).toMatch(/^Severa starts the talk: a green unit, she makes for Holland herself and joins when she talks to him\. If Holland falls first, she turns against you\./)
     expect(join('Laurent')).toBe('Paralogue 14 visit')
     expect(unit('Laurent').join.with).toEqual(['Chrom', 'Miriel'])
     expect(join('Noire')).toBe('Paralogue 15 event')
@@ -178,5 +181,21 @@ describe('Awakening units', () => {
       seen.add(row![0])
     }
     expect([...seen].sort()).toEqual(Object.keys(SF_PAIR_UP).sort())
+  })
+
+  it('says when each paralogue and DLC episode opens, from the chapter data, as the Armory does', () => {
+    // ChapterData +0x14: the chapter whose clearing opens it; the DLC's is the Outrealm Gate's (CID_E000), once Chapter 4 is cleared.
+    const opens = (id: string) => FE13_CHAPTERS.find((c) => c.id === id)!.opensAfter
+    expect([opens('fe13-x001'), opens('fe13-x002'), opens('fe13-x005'), opens('fe13-x017'), opens('fe13-x023')]).toEqual([
+      'fe13-003', 'fe13-005', 'fe13-013', 'fe13-018', 'fe13-025',
+    ])
+    expect(FE13_CHAPTERS.filter((c) => c.id.startsWith('fe13-e')).every((c) => c.opensAfter === 'fe13-004')).toBe(true)
+    expect(FE13_CHAPTERS.filter((c) => /^fe13-(p|\d)/.test(c.id)).every((c) => c.opensAfter === undefined)).toBe(true)
+    // Every paralogue and episode opens after a story chapter that's on the list.
+    for (const c of FE13_CHAPTERS) if (c.opensAfter) expect(FE13_CHAPTERS.some((x) => x.id === c.opensAfter && /^fe13-\d/.test(x.id))).toBe(true)
+    expect(unit('Palla').join.note).toBe(
+      'Only if none of the seven Revenants escapes (its end checks). DLC episodes open at the Outrealm Gate once Chapter 4 is cleared (the chapter data).',
+    )
+    expect(FE13_UNITS.some((u) => u.join.note?.includes('Serenes Forest') && u.joinChapter.startsWith('fe13-e'))).toBe(false)
   })
 })

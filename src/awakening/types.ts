@@ -19,6 +19,8 @@ export const FE13_STAT_LABELS: Record<Fe13Stat | 'mov', string> = {
 export interface Fe13Chapter {
   id: string
   label: string
+  /** A paralogue's or DLC episode's: the story chapter whose clearing opens it (the chapter data's +0x14). */
+  opensAfter?: string
 }
 
 export interface Fe13Join {

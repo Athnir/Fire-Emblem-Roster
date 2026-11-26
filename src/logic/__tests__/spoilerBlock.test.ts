@@ -18,6 +18,7 @@ import { FE15_DATA } from '../../games/fe15'
 import { FE16_DATA } from '../../games/fe16'
 import { FE17_DATA } from '../../games/fe17'
 import { LAST_CHAPTER } from '../../houses/logic'
+import { fe13FromOld, fe13OpenerOf, fe13Reached, fe13Story, isFe13Side } from '../../awakening/spoiler'
 import { withoutUnits } from '../../state/avatarStore'
 import { FATES_ENDGAME, fatesAvatarHides, fatesVisible } from '../fatesSpoiler'
 import { heldBack, unseenTest } from '../spoilerText'
@@ -51,6 +52,24 @@ describe('the spoiler bar', () => {
       'Act 3',
     ])
     expect(SPLIT_QUESTION).toBe("The story splits here: pick the route you're playing to carry on.")
+  })
+})
+
+describe("Awakening's bar (the user's call, 2026-11-26: the story chapters alone, as the Armory's)", () => {
+  const story = fe13Story(FE13_DATA.chapters)
+  const stepOf = (id: string) => story.findIndex((c) => c.id === id)
+  it('has no paralogue or DLC step, and every side chapter opens after a story chapter', () => {
+    expect(story.map((c) => c.label)).toEqual(['Prologue', ...Array.from({ length: 25 }, (_, i) => `Ch.${i + 1}`), 'Endgame'])
+    for (const c of FE13_DATA.chapters.filter((c) => isFe13Side(c.id))) expect(stepOf(fe13OpenerOf(FE13_DATA.chapters, c.id) ?? ''), c.id).toBeGreaterThanOrEqual(0)
+  })
+  it('opens a paralogue or DLC episode from the chapter after the one whose clearing opens it (the chapter data)', () => {
+    expect(fe13Reached(FE13_DATA.chapters, stepOf('fe13-003')).has('fe13-x001')).toBe(false)
+    expect(fe13Reached(FE13_DATA.chapters, stepOf('fe13-004')).has('fe13-x001')).toBe(true)
+    // The Outrealm Gate opens once Chapter 4 is cleared, with Chapter 5 (CID_E000's +0x14 is CID_004).
+    expect(fe13Reached(FE13_DATA.chapters, stepOf('fe13-004')).has('fe13-e001')).toBe(false)
+    expect(fe13Reached(FE13_DATA.chapters, stepOf('fe13-005')).has('fe13-e001')).toBe(true)
+    // A save from before (an index counting the side chapters) keeps the story chapter it was on or before.
+    expect(fe13FromOld(FE13_DATA.chapters, FE13_DATA.chapters.findIndex((c) => c.id === 'fe13-x001'))).toBe(stepOf('fe13-003'))
   })
 })
 

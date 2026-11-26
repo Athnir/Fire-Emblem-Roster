@@ -46,6 +46,9 @@ const MALE = FE12_AVATAR.units.male
 const FEMALE = FE12_AVATAR.units.female
 const isKris = (id: string) => id === MALE || id === FEMALE
 const chapterName = (id: string) => FE12_CHAPTERS.find((c) => c.id === id)?.label ?? id
+// Units named anew by the translation patch's spellings (Cecille, Malicia, Elrean; 2026-11-26) keep their portraits under the names
+// they were uploaded by (cecil.png, malliesia.png, ellerean.png), as they keep their ids.
+const ART_STEM: Record<string, string> = { 'fe12-cecil': 'cecil', 'fe12-malliesia': 'malliesia', 'fe12-ellerean': 'ellerean' }
 
 // Every class of a gender, both tiers: what a reclass offers once Hard or above has been cleared (arm9 0x205b334).
 const ALL_MALE = [...FE12_RECLASS_FREE['male-base'], ...FE12_RECLASS_FREE['male-promoted']]
@@ -63,14 +66,18 @@ const units: GbaUnit[] = FE12_UNITS.map((u) => {
 const byId = new Map(units.map((u) => [u.id, u]))
 const names = (ids: string[]) => ids.map((id) => byId.get(id)?.name ?? id).join(' and ')
 
-// The side chapters: what opens each (Serenes Forest's; the scripts that check them are blank in the cartridge image).
+// The side chapters: what opens each, read from the end of the chapter before (scripts/fe12_joins.py).
 const chapters = FE12_CHAPTERS.map((c) => (FE12_GAIDEN[c.id] ? { ...c, note: `Opens only if: ${FE12_GAIDEN[c.id]}` } : c))
 
-// The prologue's three questions: each answer plays the next chapter's version with one unit, and the other joins later (FE12_ALT_JOINS).
+// The prologue's three questions, asked in the game's words as the Armory asks them: each answer plays the next chapter's version
+// with one unit, and the other joins later (FE12_ALT_JOINS). The first answer is Yes (the B version); the picks keep their ids, first
+// and second. The bar's buttons name the chapter, then the answer ("Proceed to Prologue IV: answered Yes"), never who joins.
+const ANSWER = { first: 'Yes', second: 'No' } as const
 const choices: GbaJoinChoice[] = FE12_CHOICES.map((c) => {
   const option = (id: 'first' | 'second', joiners: string[], others: string[]) => ({
     id,
-    label: `${names(joiners)} (${id} answer)`,
+    label: `${chapterName(c.chapter)} (${ANSWER[id]})`,
+    proceed: `Proceed to ${chapterName(c.chapter)}: answered ${ANSWER[id]}`,
     joins: Object.fromEntries([
       ...joiners.map((uid) => {
         const u = byId.get(uid)!
@@ -78,7 +85,7 @@ const choices: GbaJoinChoice[] = FE12_CHOICES.map((c) => {
           uid,
           {
             joinChapter: u.joinChapter,
-            join: { how: u.join.how, note: `With the ${id} answer at the end of ${chapterName(c.after)}.` },
+            join: { how: u.join.how, note: `With the answer ${ANSWER[id]} at the end of ${chapterName(c.after)}.` },
             away: FE12_AWAY[uid],
           },
         ]
@@ -89,7 +96,10 @@ const choices: GbaJoinChoice[] = FE12_CHOICES.map((c) => {
           uid,
           {
             joinChapter: alt.chapter,
-            join: { how: alt.how, note: `${chapterName(c.chapter)} brought ${names(joiners)} instead (the ${id} answer at the end of ${chapterName(c.after)}).` },
+            join: {
+              how: alt.how,
+              note: `${chapterName(c.chapter)} brought ${names(joiners)} instead (the answer ${ANSWER[id]} at the end of ${chapterName(c.after)}).`,
+            },
           },
         ]
       }),
@@ -98,7 +108,7 @@ const choices: GbaJoinChoice[] = FE12_CHOICES.map((c) => {
   return {
     id: c.id,
     after: c.after,
-    question: `${c.question.replace(/\.$/, '')}: who joins in ${chapterName(c.chapter)}?`,
+    question: c.question,
     options: [option('first', c.first, c.second), option('second', c.second, c.first)],
   }
 })
@@ -142,7 +152,7 @@ export const FE12_DATA: GbaData = {
   slotSupports: FE12_SUPPORTS,
   slotSupportBonus: [0, 1, 2, 3].map((i) => [FE12_SUPPORT_BONUS.hit[i], FE12_SUPPORT_BONUS.avoid[i], FE12_SUPPORT_BONUS.crit[i], FE12_SUPPORT_BONUS.dodge[i]]),
   slotSupportText:
-    "Supports go one way: each partner here gives this unit its bonus while within 3 tiles, and several partners' bonuses add up (overlay 00 0x21f2e0c). The pair's points start at the number shown (0 unless said) and rise by 1 each turn both are on the map, up to the last level it can reach (arm9 0x2050db0); the columns are the turns that takes, and – is a level the pair never reaches. An ally holding the Earth Orb also adds Crit +10.",
+    "Supports go one way: each partner here gives this unit its bonus while within 3 tiles, and several partners' bonuses add up (overlay 00 0x21f2e0c). The pair's points start at the number shown (0 unless said) and rise by 1 each turn both are on the map, up to the last level it can reach (arm9 0x2050db0); the columns are the turns that takes, and – is a level the pair never reaches. An ally holding the Geosphere also adds Crit +10.",
   baseTalks: FE12_BASE_TALKS.map((t) => ({
     a: t.a,
     b: t.b,
@@ -151,8 +161,13 @@ export const FE12_DATA: GbaData = {
     reward: t.item ? `a ${t.item.name} (${statsText(t.item.bonus)}${t.item.chapterOnly ? ' for the rest of the chapter' : ''})` : undefined,
   })),
   baseTalkText:
-    "Support talks at the base (FE12BaseTalk.bin), most of them with Kris. Each A talk gives a Bond. What opens each talk is in the chapters' scripts, which are blank in this cartridge image, so when each comes isn't shown.",
-  portrait: (unit, size) => (isKris(unit.id) ? <KrisPortrait unit={unit} size={size} /> : undefined),
+    "Support talks at the base (FE12BaseTalk.bin), most of them with Kris. Each A talk gives a Bond. What opens each talk (script/BaseTalk.cmb's checks) isn't read yet, so when each comes isn't shown.",
+  portrait: (unit, size) =>
+    isKris(unit.id) ? (
+      <KrisPortrait unit={unit} size={size} />
+    ) : ART_STEM[unit.id] ? (
+      <Portrait characterId={`fe12/${ART_STEM[unit.id]}`} isChild={false} size={size} />
+    ) : undefined,
   rosterExtra: (unit) => (isKris(unit.id) ? <KrisLooks unit={unit} /> : null),
 }
 
@@ -320,9 +335,14 @@ function Fe12Info() {
   )
 }
 
-// ---- Art: the portraits by unit name, and Kris's parts by gender (avatar/m/body_A.png, eyes_A.png, hair_00.png...).
+// ---- Art: the portraits by unit name (the three named anew by their old names, ART_STEM), and Kris's parts by gender
+// (avatar/m/body_A.png, eyes_A.png, hair_00.png...).
 
-const UPLOAD_DATA = { gameId: 'fe12', units, skills: {} } as unknown as TelliusData
+const UPLOAD_DATA = {
+  gameId: 'fe12',
+  units: units.map((u) => (ART_STEM[u.id] ? { ...u, name: ART_STEM[u.id][0].toUpperCase() + ART_STEM[u.id].slice(1) } : u)),
+  skills: {},
+} as unknown as TelliusData
 const BASE_ART = telliusArt(UPLOAD_DATA)
 const PART_NAME = /^(body_[a-e]|eyes_[a-k]|hair_\d{2})$/
 const pathOf = (f: File) => ((f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name).replace(/\\/g, '/').toLowerCase().split('/')

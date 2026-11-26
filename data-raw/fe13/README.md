@@ -92,7 +92,11 @@ the Armory's readers:
 
 - The load handler's groups and the opening's (turn 1, your phase: the Prologue places Chrom's party there) are the start.
 - Talks first: a talk that hands over its target (UnitTransferByIndex) recruits it by its talker; one that hands over its talker is the
-  recruit's own (Severa talks to Holland).
+  recruit's own (Severa talks to Holland, a person of the paralogue's own file, `data/person/X010.bin`, named from it: her AI walks
+  her to him, `AI_MI_X010Serena` being `AI_MI_Talk`'s command, until she turns hostile; if he falls first, X010.cmb's handler 16
+  turns her against you).
+- Each paralogue's and DLC episode's chapter entry says the story chapter whose clearing opens it (`opensAfter`: ChapterData +0x14,
+  `after`; every episode the Outrealm Gate's, CID_E000, Chapter 4), as the Armory's `fe13Opens.ts`.
 - Villages: the `_Terrain` script's tiles of kind 8; a group a visit places on your side, for the visitors the script names (Laurent,
   for Chrom or Miriel).
 - Then turn, area and condition handlers (a handler on turn -1 runs on a condition), and the end handler last.
@@ -116,8 +120,11 @@ From the user's DLC dump (`dlc/E0xx`, each episode's files; `dlc/<content id>/E0
 - English: the episode's `m/E/E000.bin` (its title, MCID_E000, and the unit's name) and the global archives' `m/E/E0xxG.bin` (the DLC
   classes and skills: Dread Fighter, Bride, Resistance +10, Aggressor, Rally Heart, Bond, Limit Breaker...), read from the archives.
 - Every recruit's level, stats, Mov, skills and modifiers match Serenes Forest's DLC pages (the test); Roy's growths are its worked
-  example. Lodestar's record teaches no skills. When an episode opens (after Chapter 4) and the Path of a Grandmaster episodes'
-  conditions are Serenes Forest's.
+  example. Lodestar's record teaches no skills. An episode opens at the Outrealm Gate once Chapter 4 is cleared (ChapterData:
+  CID_E000's +0x14 is CID_004, as Chapter 5's); the Path of a Grandmaster episodes' conditions are the checks their end handlers make
+  before `ev::CompleteJoin`, worded as the Armory words them (E016: no Revenant escapes, ゾンビ離脱; E017: no Anna falls, 商人死亡; E018:
+  Algol beaten before turn 10's enemy phase takes him off the map, ボス撤退; E019: all five normal battles won without quitting,
+  途中棄権, the secret battles, 裏面, giving the Supreme Emblem instead).
 
 ## The program (`code.bin`)
 

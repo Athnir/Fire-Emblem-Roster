@@ -1,5 +1,5 @@
 import { Fe13BulkViewer } from '../awakening/bulk'
-import { LinearSpoilerBar } from '../components/LinearSpoilerBar'
+import { ChapterBar } from '../components/ChapterBar'
 import { Fe13MarriagePlanner, Fe13Planner, Fe13RobinPanel, Fe13Roster, Fe13Supports } from '../awakening/screens'
 import { Fe13SkillPlanner } from '../awakening/skills'
 import type { Fe13Data } from '../awakening/logic'
@@ -9,15 +9,35 @@ import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
 import { useMemo } from 'react'
 import { useAvatarGender, withoutUnits } from '../state/avatarStore'
-import { useReached } from '../state/spoilerStore'
+import { useSpoilerStore } from '../state/spoilerStore'
+import { FE13_PROGRESS, fe13FromOld, fe13Reached, fe13Story } from '../awakening/spoiler'
 import type { GameParts } from './index'
 
 export const FE13_DATA: Fe13Data = { chapters: FE13_CHAPTERS, units: FE13_UNITS, classes: FE13_CLASSES, assets: FE13_ASSETS, maiden: FE13_MAIDEN, skills: FE13_SKILLS, weaponBonus: FE13_WEAPON_BONUS, avatarHair: FE13_AVATAR_HAIR }
 
+/** Where the bar stands, a story step (no paralogues: the user's call, 2026-11-26); a save from before is moved to the story chapter it
+ * was on or before. */
+function useFe13Progress(): number {
+  const at = useSpoilerStore((s) => s.progress[FE13_PROGRESS])
+  const old = useSpoilerStore((s) => s.progress.fe13)
+  return at ?? (old === undefined ? 0 : fe13FromOld(FE13_CHAPTERS, old))
+}
+
+/** The spoiler block's bar: the Prologue, the chapters and the Endgame, as the Armory's; each paralogue and DLC episode counts from the
+ * chapter after the one that opens it. */
+function Fe13SpoilerBar() {
+  const at = useFe13Progress()
+  const setProgress = useSpoilerStore((s) => s.setProgress)
+  const steps = fe13Story(FE13_CHAPTERS)
+  return <ChapterBar steps={steps} at={Math.min(at, steps.length - 1)} onChange={(i) => setProgress(FE13_PROGRESS, Math.max(0, i))} />
+}
+
 /** The data as the spoiler block opens it: the chapters and paralogues reached and the units they've brought (a child with their
  * paralogue). */
 function useFe13Data(): Fe13Data {
-  const reached = useReached('fe13', FE13_DATA.chapters)
+  const block = useSpoilerStore((s) => s.block)
+  const at = useFe13Progress()
+  const reached = useMemo(() => (block ? fe13Reached(FE13_CHAPTERS, at) : undefined), [block, at])
   // With Robin's gender set (Settings), the other Robin and their Morgan leave every tab (the user's call, 2026-11-26).
   const gender = useAvatarGender('fe13')
   const base = useMemo(() => {
@@ -59,8 +79,9 @@ const fe13: GameParts = {
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe13BulkViewer data={useFe13Data()} /> },
   ],
   banner: Fe13RobinPanel,
-  spoiler: "Every tab follows the chapter you're on: units show once they join, the children with their paralogues.",
-  spoilerBar: () => <LinearSpoilerBar gameId="fe13" chapters={FE13_DATA.chapters} />,
+  spoiler:
+    "Every tab follows the chapter you're on: units show once they join. The bar has the story chapters alone: a paralogue or DLC episode counts from the chapter after the one whose clearing opens it, so a child shows with their paralogue from there.",
+  spoilerBar: () => <Fe13SpoilerBar />,
   bulkUpload: ({ onClose }) => <TelliusBulkUpload data={UPLOAD_DATA} title="Awakening" onClose={onClose} />,
   art: telliusArt(UPLOAD_DATA, FE13_LAYERS),
 }

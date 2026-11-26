@@ -6,8 +6,10 @@ data-raw/fe11/README.md describes:
   has flag 0x01 (scene actors have 0x80 alone; 0x40 marks one who only visits, Nyna). 'mikata' is only the deployment slots; Chapter
   1's 'mikata1'-'mikata3' are the army on the Hard modes, which have no prologue.
 - A talk handler (trigger 0x08, two people) that hands a unit to your army (UnitTransfar) recruits it; both of a unit's talks count.
-- A village (a terrain script's tile of kind 8) that places a group of your side recruits it (only Marth visits villages: Serenes
-  Forest).
+- A village (a terrain script's tile of kind 8) that places a group of your side recruits it. Only Marth visits a village: the Visit
+  command (overlay 00 0x21c112c) offers one only to a unit with attribute 0x02 (the test, arm9 0x203c810), which only Marth's
+  placements carry (+0x0c); a house (kind 9) is open to anyone, and the village handlers don't check the visitor.
+- What opens a gaiden chapter is read from the Ending of the chapter before (`gaiden()`, as the Armory reads it).
 - The Ending places units joining after the chapter (Cain and Jagen after Prologue II), or hands one over (Horace, Etzel, Ymir). A unit
   the same scene takes off again doesn't join (Elice in Prologue I's ending).
 
@@ -166,6 +168,43 @@ def record_of(groups, pid):
             if u['person']['pid'] == pid:
                 return u
     return None
+
+
+DECOY = 19   # a terrain script's tile kind: Prologue IV's decoy fort
+
+
+def decoy_checks():
+    """Who Prologue IV's decoy fort (bmap204's terrain script, its tile of kind 19) asks for by name (UnitCheckPID), Marth first (he's
+    turned back), then each one it has a farewell for (Jagen, Cain, Abel, Frey; anyone else gets Gordin's)."""
+    s = script('bmap204_ter')
+    h = next(h for h in s.handlers() if len(h['args']) > 2 and h['args'][2] == DECOY)
+    return [a[1] for fn, a in s.calls(h) if fn == 'UnitCheckPID' and len(a) > 1 and isinstance(a[1], str)]
+
+
+def gaiden():
+    """{chapter id: what opens it} for the gaiden chapters, read from the Ending of the chapter before as the Armory's
+    gaiden_condition() reads it (its scripts/build-fe11-maps.py): the count of your units against a number (ForceGetCountAllPlayerUnit,
+    force 0 and 2, the units on the map and the rest of the army, then '<'), or (Chapter 24) the army holding an item (AllianceCheckItem:
+    a unit's or the convoy's) or a person (ForceUnitCheckPID), either of which keeps the story on its main path."""
+    items = {i['iid']: i['name'] for i in D.items()}
+    names = {p['pid']: p['name'] for p in D.persons()}
+    out = {}
+    for n, key in AFTER.items():
+        s = script(f'bmap{n:03d}')
+        ops = s.disasm(named(s, 'Ending'))
+        text = None
+        for k, (_, op, v) in enumerate(ops):
+            if op == 'call' and v[0] == 'ForceGetCountAllPlayerUnit':
+                limit = next(x for _, o, x in ops[k:] if o == 'int')
+                text = f'{limit - 1} or fewer of your units are alive at the end of Ch. {n}.'
+                break
+        if text is None:
+            item = next(ops[k - 1][2] for k, (_, op, v) in enumerate(ops) if op == 'call' and v[0] == 'AllianceCheckItem')
+            who = next(ops[k - 1][2] for k, (_, op, v) in enumerate(ops) if op == 'call' and v[0] == 'ForceUnitCheckPID')
+            text = (f'Ch. {n} ends with neither the {items[item]} nor {names[who]} in your army (without either, the story goes '
+                    f'this way).')
+        out[chapter_id(key)] = text
+    return out
 
 
 def joins():

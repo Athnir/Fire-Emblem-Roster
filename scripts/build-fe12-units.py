@@ -48,6 +48,11 @@ def slug(name):
     return name.lower().replace(' ', '-').replace("'", '')
 
 
+# Units named anew (the translation patch's spellings, 2026-11-26) keep the ids they had (saved plans, picks and supports use them;
+# src/games/fe12.tsx keeps their portraits under the old names too).
+KEEP_IDS = {'Cecille': 'cecil', 'Malicia': 'malliesia', 'Elrean': 'ellerean'}
+
+
 def main():
     persons = D.persons()
     jobs = D.jobs()
@@ -62,7 +67,8 @@ def main():
         return english(D.say('MPID_' + p['fid'][4:]) or D.say('MPID_' + p['pid'][4:]))
 
     def unit_id(p, suffix=''):
-        return f'fe12-{slug(pname(p))}{suffix}'
+        name = pname(p)
+        return f'fe12-{KEEP_IDS.get(name) or slug(name)}{suffix}'
 
     # Classes: bases (with Mov), caps, growths the class adds, promotions, weapons, max level.
     def promotions(j):
@@ -238,15 +244,21 @@ def main():
                       'withKris': t['b'] == 'PID_PLAYER' or t['a'] == 'PID_PLAYER', 'level': level, 'points': t['points'],
                       'item': stat_item(t['item'])})
 
-    # The prologue's three choices, units joining for each answer, and the main-story join otherwise.
+    # The prologue's three choices, units joining for each answer, and the main-story join otherwise. Each question is the game's
+    # (the translation patch's English of the message the chapter's Ending asks it with, DialogYesNo: MS203_ED2, MS205_ED3 and
+    # MS206_ED2, the Avatar's name Kris), word for word as the Armory asks it (its fe12MapSet.ts); the first answer is Yes, which sets
+    # Ｂに行く and plays the next chapter's second version.
     choices = [
         {'id': 'p4', 'after': chapter_id('bmap203'), 'chapter': chapter_id('bmap204'),
-         'question': "End of Prologue III: Jagen asks whether Kris knows how Marth fought the last war.",
+         'question': "At the end of Prologue III, Jagen asks: \"Don't tell me you're still in the dark about Prince Marth's method of "
+                     "fighting during the War of Shadows?\"",
          'first': by_pid['PID_ATHENA'], 'second': by_pid['PID_GOHDON']},
         {'id': 'p6', 'after': chapter_id('bmap205'), 'chapter': chapter_id('bmap206'),
-         'question': 'End of Prologue V.', 'first': by_pid['PID_DOHGA'], 'second': by_pid['PID_OGUMA']},
+         'question': 'At the end of Prologue V, Katarina asks: "What\'s the matter, Kris? Is there something bothering you?"',
+         'first': by_pid['PID_DOHGA'], 'second': by_pid['PID_OGUMA']},
         {'id': 'p7', 'after': chapter_id('bmap206'), 'chapter': chapter_id('bmap207'),
-         'question': 'End of Prologue VI.', 'first': by_pid['PID_KAIN'], 'second': by_pid['PID_EST']},
+         'question': 'At the end of Prologue VI, Katarina asks: "Um, what about you, Kris? Do you, perhaps, feel the same as I...?"',
+         'first': by_pid['PID_KAIN'], 'second': by_pid['PID_EST']},
     ]
     alt, away = {}, {}
     for pidv, jn in J.items():
@@ -321,8 +333,8 @@ def main():
         '  start: number',
         '  levels: (number | null)[]',
         '}',
-        '/** A base conversation (FE12BaseTalk.bin). `points` is the record\'s +0x39 (what the missing BaseTalk script compares it with',
-        ' * is unconfirmed). The A conversation gives a stat-boosting item. */',
+        '/** A base conversation (FE12BaseTalk.bin). `points` is the record\'s +0x39 (what script/BaseTalk.cmb compares it with isn\'t',
+        ' * read yet). The A conversation gives a stat-boosting item. */',
         'export interface Fe12BaseTalk {',
         '  a: string',
         '  b: string',
@@ -337,8 +349,9 @@ def main():
         '  /** The chapter whose ending asks; the chapter it changes. */',
         '  after: string',
         '  chapter: string',
+        "  /** The game's question, in its words. */",
         '  question: string',
-        "  /** Units who join in `chapter` for the first answer (its B version) and for the second. */",
+        "  /** Units who join in `chapter` for the first answer, Yes (its B version), and for the second, No. */",
         '  first: string[]',
         '  second: string[]',
         '}',
@@ -396,7 +409,7 @@ def main():
         '// When units leave the army and come back. Spoilers.',
         f'export const FE12_AWAY: Record<string, string[]> = {js(away)}',
         '',
-        "// The gaiden chapters' requirements (Serenes Forest's; the scripts that check them are missing from the dump).",
+        "// The gaiden chapters' requirements, read from the end of the chapter before each (scripts/fe12_joins.py's gaiden()).",
         f'export const FE12_GAIDEN: Record<string, string> = {js({"fe12-" + k: v for k, v in GAIDEN.items()})}',
         '',
     ]

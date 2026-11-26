@@ -9,7 +9,7 @@ import os
 import re
 
 import fe11_data as D
-from fe11_joins import chapter_id, chapter_label, joins, story
+from fe11_joins import chapter_id, chapter_label, decoy_checks, gaiden, joins, story
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'src', 'data', 'fe11', 'fe11Units.ts')
@@ -25,7 +25,9 @@ NAMES = {'JID_SWORDMASTER': 'Swordmaster', 'JID_SWORDMASTER_F': 'Swordmaster'}
 # What a script leaves to the player, or decides by counting the army (Serenes Forest's recruitment page unless it says the file).
 NOTES = {
     'Frey': 'Only with the prologue (Normal mode).',
-    'Norne': 'Only with the prologue (Normal mode), and only if 4 or fewer of your units are left after it (Serenes Forest).',
+    # bmap204's Ending counts your units on the map before it clears it (ForceGetCount(0)) and places her (z02) below 5.
+    'Norne': 'Only with the prologue (Normal mode), and only if 4 or fewer of your units, Marth included, are left at the end of '
+             "Prologue IV (its ending counts them).",
     'Minerva': 'Must have recruited Maria first (Serenes Forest).',
     'Jake': "Only after visiting Anna's village in the same chapter (the talk checks it).",
     'Arran': 'Only one of Arran and Samson: visiting one village closes the other (the terrain script).',
@@ -37,6 +39,12 @@ NOTES = {
     'Gotoh': "Only if Chapter 24x wasn't played (the opening checks).",
 }
 HARD = 'On the Hard modes (no prologue) joins at the start of Chapter 1.'
+# Prologue IV's decoy, the fort at (13, 1) (bmap204's terrain script, its tile of kind 19): enabled the first player phase after Gordin
+# joins, it takes any of your units but Marth that visits it off the map as dead (UnitRemoveEventDead; Marth is turned back,
+# MS204_EV8_1_B), and the ending has Jiol order him killed (MS204_ED_OTORI). The handler has a farewell for Jagen, Cain, Abel and Frey,
+# and Gordin's for anyone else: said on every unit in the army by then but Marth.
+DECOY = ('In Prologue IV (Normal mode), once Gordin has joined, a unit other than Marth that visits the fort at (13, 1) stays behind '
+         "as the decoy and leaves the army for good (the fort's handler in bmap204's terrain script).")
 
 
 def signed(v):
@@ -87,7 +95,15 @@ def main():
         return sorted(members, key=lambda x: (J[x]['set'] > 3, J[x]['column'], by_jid[x][0]['index']))
 
     units, used = [], set()
-    for pid, j in joins().items():
+    found = joins()
+    # Who can be Prologue IV's decoy: every unit of the army by then but Marth (those its ending brings, Draug and Norne, come after);
+    # the fort's handler names each of them but the last one it falls back on, Gordin.
+    order = story()
+    decoys = {pid for pid, j in found.items() if pid != 'PID_MARS' and (order.index(j['key']) < order.index('bmap204')
+                                                                         or j['key'] == 'bmap204' and j['how'] != 'end')}
+    checked = decoy_checks()
+    assert checked[0] == 'PID_MARS' and decoys - set(checked) == {'PID_GOHDON'} and set(checked[1:]) <= decoys, (decoys, checked)
+    for pid, j in found.items():
         p, o = persons[pid]
         r = raw(o, PERSON)
         rec = j['unit']
@@ -101,7 +117,7 @@ def main():
         for k, w in enumerate(WEAPONS):
             if cls['wexp'][k]:
                 ranks[w] = D.rank_of(r[0x1c + k] + cls['wexp'][k])
-        notes = [x for x in (NOTES.get(p['name']), HARD if j.get('hard') else None) if x]
+        notes = [x for x in (NOTES.get(p['name']), DECOY if pid in decoys else None, HARD if j.get('hard') else None) if x]
         join = {'how': j['how']}
         if j['with']:
             join['with'] = j['with']
@@ -158,6 +174,9 @@ def main():
         'export const FE11_CLASSES: Record<string, GbaClass> = {',
         *[f'  {js(k)}: {js(v)},' for k, v in classes.items()],
         '}',
+        '',
+        "// What opens each gaiden chapter, read from the end of the chapter before as the Armory reads it (scripts/fe11_joins.py's gaiden()).",
+        f'export const FE11_GAIDEN: Record<string, string> = {js(gaiden())}',
         '',
     ]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

@@ -57,23 +57,26 @@ FOE_HOW = {
     ('bmap106', 'PID_SEAZER'): ('end', []),
     ('bmap106', 'PID_RADEI'): ('end', []),
 }
-# Units who join in the prologue only for one answer to a choice at the end of the chapter before (the B groups are the first answer).
+# Units who join in the prologue only for one answer to a choice at the end of the chapter before (the B groups are the first
+# answer, Yes, which sets Ｂに行く).
 CHOICE_UNITS = {'PID_GOHDON', 'PID_ATHENA', 'PID_OGUMA', 'PID_DOHGA', 'PID_EST', 'PID_KAIN'}
 # Where the placements don't hold a recruit: the scripts' conditions (Serenes Forest's where it says so).
 NOTES = {
-    'PID_GOHDON': 'Joins at the end of Prologue IV if the second answer was picked at the end of Prologue III (Jeorge is the '
-                  'opponent); otherwise at the start of Ch. 1, as the Ch. 1 deployment creates him (flag 0x80).',
-    'PID_ATHENA': 'Joins at the end of Prologue IV if the first answer was picked at the end of Prologue III (she is the opponent); '
-                  'leaves after Prologue VIII (MS208_ED3_3B); otherwise first in Ch. 13x.',
-    'PID_OGUMA': 'Joins at the end of Prologue VI if the second answer was picked at the end of Prologue V (he is the opponent); '
-                 'leaves after Prologue VIII (MS208_ED3_1_2A); otherwise first at the start of Ch. 4.',
-    'PID_DOHGA': 'Joins at the end of Prologue VI if the first answer was picked at the end of Prologue V (he is the opponent); '
-                 'otherwise at the start of Ch. 1, as the Ch. 1 deployment creates him (flag 0x80).',
-    'PID_EST': 'Joins at the end of Prologue VII if the second answer was picked at the end of Prologue VI (she is the opponent); '
-               'leaves after Prologue VIII (MS208_ED3_1A); otherwise first at the start of Ch. 15.',
-    'PID_KAIN': 'Joins at the end of Prologue VII if the first answer was picked at the end of Prologue VI (he is the opponent); '
-                'otherwise first at the start of Ch. 8.',
-    'PID_RICARD': 'Talk with Julian in Ch. 5, or in Ch. 6 if not recruited in Ch. 5 (he comes as a reinforcement there).',
+    'PID_GOHDON': 'Joins at the end of Prologue IV if the answer at the end of Prologue III was No (Jeorge is the opponent); '
+                  'otherwise at the start of Ch. 1, as the Ch. 1 deployment creates him (flag 0x80).',
+    'PID_ATHENA': 'Joins at the end of Prologue IV if the answer at the end of Prologue III was Yes (she is the opponent); leaves '
+                  'after Prologue VIII (MS208_ED3_3B); otherwise first in Ch. 13x.',
+    'PID_OGUMA': 'Joins at the end of Prologue VI if the answer at the end of Prologue V was No (he is the opponent); leaves after '
+                 'Prologue VIII (MS208_ED3_1_2A); otherwise first at the start of Ch. 4.',
+    'PID_DOHGA': 'Joins at the end of Prologue VI if the answer at the end of Prologue V was Yes (he is the opponent); otherwise at '
+                 'the start of Ch. 1, as the Ch. 1 deployment creates him (flag 0x80).',
+    'PID_EST': 'Joins at the end of Prologue VII if the answer at the end of Prologue VI was No (she is the opponent); leaves after '
+               'Prologue VIII (MS208_ED3_1A); otherwise first at the start of Ch. 15.',
+    'PID_KAIN': 'Joins at the end of Prologue VII if the answer at the end of Prologue VI was Yes (he is the opponent); otherwise '
+                'first at the start of Ch. 8.',
+    # Ch. 6's MapBegin places him at the start (DisposMoment m02) unless gf_リカード味方 (recruited) or gf_リカード殺害 (killed) is set.
+    'PID_RICARD': "Talk with Julian in Ch. 5. If he wasn't recruited or killed there, Ch. 6 places him at its start, where Julian can "
+                  'still recruit him (its opening checks the flags his recruitment and death set).',
     'PID_JORJUE': 'Only if he wasn\'t killed in Ch. 5, where he fights you: Ch. 8 places him unless the flag his death sets.',
     'PID_ASTRIA': 'Only if he wasn\'t killed in Ch. 7, 8 or 9, where he fights you: Ch. 16 places him unless the flag his death sets.',
     'PID_TIKI': 'Talk with Marth; needs the Starsphere (Serenes Forest).',
@@ -84,10 +87,13 @@ NOTES = {
                 'she lives turns her and Samson back into foes (Serenes Forest).',
     'PID_SAMSON': 'Talk with Sheema once she has joined.',
     'PID_BIRAKU': 'Comes with the reinforcements of Ch. 19\'s second area, unless he was killed in Ch. 18.',
-    'PID_MISHEIL': 'In Ch. 21, Minerva steps onto the village by turn 15 while it\'s unvisited, then a unit visits it; he joins once '
+    # Only Marth visits a village (bmap021_ter's (27, 2) is kind 9; the Visit command, overlay 00 0x21ec9e0, offers one only to
+    # attribute 0x02, which only Marth has).
+    'PID_MISHEIL': 'In Ch. 21, Minerva steps onto the village by turn 15 while it\'s unvisited, then Marth visits it; he joins once '
                    'the chapter ends (its Ending places him; MS021_EV2 / MS021_VIL1).',
-    'PID_DICE': "Joins at the end of Ch. 10 (its Ending places him), for Ch. 10x.",
-    'PID_MARIS': "Joins at the end of Ch. 10 (its Ending places her), for Ch. 10x.",
+    # bmap010's Ending places m02 (DisposMoment) with no check, before it checks whether 10x opens.
+    'PID_DICE': "Joins at the end of Ch. 10, whether or not Ch. 10x opens (its Ending places him before it checks).",
+    'PID_MARIS': "Joins at the end of Ch. 10, whether or not Ch. 10x opens (its Ending places her before it checks).",
 }
 FACE = re.compile(r'[\x06\x07\x0b\x0c]\x08([A-Za-z_0-9]+)\|')
 

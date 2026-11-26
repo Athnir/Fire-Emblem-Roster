@@ -106,7 +106,8 @@ your side, it reuses the person's unit from force 2 (set aside) if there is one,
 - A talk (`MSnnn_TKn`) showing a person placed on the foe's side recruits them, the other faces (who have joined by then) being the
   talkers (each matches a talk handler of the chapter's script, type 0x08).
 - The prologue (Prologue I-VIII, bmap201-208, every difficulty: each mode's menu starts bmap201) has three choices: the first
-  answer at the end of Prologue III, V and VI plays the chapter's B version (MapTable bmap204B / 206B / 207B; the placements' B
+  answer, Yes, to the question at the end of Prologue III, V and VI (the message the Ending's DialogYesNo follows: MS203_ED2,
+  MS205_ED3 and MS206_ED2, asked in the patch's words as the Armory asks it; Yes sets Ｂに行く) plays the chapter's B version (MapTable bmap204B / 206B / 207B; the placements' B
   groups), so Athena, Draug or Cain joins instead of Gordin, Ogma or Est (Serenes Forest; the B groups say who). Units not in
   Chapter 1's deployment leave after Prologue VIII (their goodbyes are MS208_ED3_*) and come back where they're next created; Gordin
   and Draug are created by Chapter 1's deployment whichever answer was picked.
@@ -132,8 +133,8 @@ your side, it reuses the person's unit from force 2 (set aside) if there is one,
 - The menu (display order differs; the label `Mエディット_Q_n_k` is answer k-1) offers 13 hair styles, 10 colours and 10 eye styles
   (counts 0x2230024, 0x222ffcc, 0x222ff74). Story scripts can set the rest (`PCSetHair`, `PCSetHairColor`, `PCSetEye`, `PCSetClothes`,
   arm9 0x205adec-0x205af18): hair 13-17 (N-R: a man's bald head, a headband, a hat, a circlet, a tiger or wolf hood), eyes K (a
-  mask), outfit E (a man's). Prologue VIII has Kris change hairstyle and asks whether to keep it (MS208_OP0 / ED4); which index is in
-  the missing scripts.
+  mask), outfit E (a man's). Prologue VIII has Kris change hairstyle and asks whether to keep it (MS208_OP0 / ED4); which index isn't
+  read from the script yet.
 - The portrait (`scripts/fe12_portraits.py` has the parts' formats): body, then eyes, then hair, hue-turned 36 degrees a colour step.
 
 ## Supports
@@ -143,11 +144,11 @@ your side, it reuses the person's unit from force 2 (set aside) if there is one,
 - Points rise by 1 a turn (map sequence step 0x21d3198, where each unit's turn flags are cleared) for each partner also on the map,
   up to the highest level reachable (arm9 0x2050db0).
 - In battle (overlay 00 0x21f2e0c): each partner within 3 tiles adds, at C, Hit +5 and Avoid +5; at B, +10 / +10; at A, +10 / +10 and
-  Crit +5, Crit avoid +5. A held Earth Orb adds Crit +10 to allies in the same reach.
+  Crit +5, Crit avoid +5. A held Geosphere adds Crit +10 to allies in the same reach.
 - FE12BaseTalk.bin (64-byte records): 69 story conversations (by chapter) and 297 support conversations (99 pairs, C / B / A; most
   with Kris): +0x2c / +0x30 the pair, +0x34 the item the A conversation gives (a Bond, +2 to one stat for the chapter, use 0x17),
-  +0x39 the points it names, +0x3a the conversation before it. What +0x39 is compared with is in the missing BaseTalk script
-  (unconfirmed); its numbers differ from the battle slots' (Arran and Kris: 3 / 6 / 10 against 5 / 11 / 18).
+  +0x39 the points it names, +0x3a the conversation before it. What +0x39 is compared with is in script/BaseTalk.cmb, not read
+  yet (unconfirmed); its numbers differ from the battle slots' (Arran and Kris: 3 / 6 / 10 against 5 / 11 / 18).
 
 ## Portraits (`scripts/fe12_portraits.py`)
 
@@ -157,9 +158,13 @@ name label, +8 the file in `f/`); the files are LZ11, LZ10 or Shadow Dragon's ze
 
 ## English names (`scripts/fe12_names.py`)
 
-Shadow Dragon's official names where it has the Japanese name (its Japanese and North American text matched by label); the rest
-Serenes Forest's FE12 names: Kris, Luke, Rody, Cecil, Ryan, Katarina, Malliesia, Warren, Yumina, Yubello, Sirius, Samto, Feena,
-Ellerean, Dice, Maris, Robert, Belf, Leiden, Sheema, Frost, and the Dancer.
+Shadow Dragon's official names where it has the Japanese name (its Japanese and North American text matched by label; without the
+Japanese cartridge, FE12's own text matched to the North American by the same labels, which names everyone the same); the rest the
+Heroes of Shadow translation's (the patch Serenes Forest hosts), as the Armory reads them from its MPID_ labels: Kris (the game's
+default; the patch's is Chris), Luke, Rody, Cecille, Ryan, Katarina, Malicia, Warren, Yumina, Yubello, Sirius, Samto, Feena, Elrean,
+Dice, Maris, Robert, Belf, Leiden, Sheema, Frost, and the Dancer (the user's call, 2026-11-26: Serenes Forest's pages spell three of
+them Cecil, Malliesia and Ellerean). Those three keep their ids (`fe12-cecil`, `fe12-malliesia`, `fe12-ellerean`) and their
+portraits' names (`cecil.png`...).
 
 ## Cross-checks (Serenes Forest, light-and-shadow; 2026-11-05)
 

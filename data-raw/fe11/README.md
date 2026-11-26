@@ -30,11 +30,20 @@ Each chapter's placements (`dispos/`, 80-byte records: +0 person, +2 class, +8 t
 - The opening (MapBegin, then Opening, played through) places the units joining at the start: your side's named people with flag 0x01
   (0x80 alone is a scene actor, 0x40 one who only visits: Nyna). The group 'mikata' is only the deployment slots.
 - A talk handler (trigger 0x08) that hands a unit over (UnitTransfar) recruits it; every such talk counts (Wendell: Marth or Merric).
-- A village (a `_ter` script's tile of kind 8) placing a group of your side. Only Marth visits villages (Serenes Forest).
+- A village (a `_ter` script's tile of kind 8) placing a group of your side. Only Marth visits a village: the Visit command (overlay
+  00 0x21c112c) offers one only to a unit with attribute 0x02 (the test, arm9 0x203c810), which only Marth's placements carry
+  (+0x0c); a house (kind 9) is anyone's, and the village handlers don't check the visitor.
 - The Ending places units joining after the chapter (Cain and Jagen after Prologue II) or hands one over (Horace, Etzel, Ymir). One the
   same scene takes off again doesn't join (Elice in Prologue I's ending).
 - The prologue is Normal's only: Chapter 1's opening places the starting army ('mikata1'-'mikata3') on the Hard modes, and Frey and
   Norne never join there. The Endgame's opening places Nagi if 24x was played, Gotoh if not.
+- Prologue IV's ending places Norne (z02) only while 4 or fewer of your units are on the map, Marth included (ForceGetCount(0) < 5,
+  counted before it clears the map). Its decoy fort (the `_ter` script's tile of kind 19, at (13, 1)), enabled the first player
+  phase after Gordin joins, takes any unit but Marth that visits it off as dead (UnitRemoveEventDead; Marth is turned back): it has a
+  farewell for Jagen, Cain, Abel and Frey (UnitCheckPID) and Gordin's for anyone else. Each of them says so (`decoy_checks`).
+- The gaiden chapters' conditions (`gaiden`, as the Armory reads them): 6x, 12x, 17x and 20x open if Chapters 6, 12, 17 and 20 end
+  with fewer than 16 of your units (ForceGetCountAllPlayerUnit: force 0, on the map, and 2, the rest of the army); 24x if Chapter
+  24 ends with neither the Falchion (AllianceCheckItem: a unit's or the convoy's) nor Tiki in your army. Shown with each chapter.
 
 Serenes Forest lists a unit joining at a chapter's end under the next chapter; the test allows for it.
 
@@ -68,7 +77,7 @@ Serenes Forest lists a unit joining at a chapter's end under the next chapter; t
 
 - Reclassing opening in Chapter 4, a Master Seal working from Lv 10, and the limits' numbers (1 plus the units of that line you could
   have recruited).
-- Norne's condition (4 or fewer units after the prologue) and Minerva needing Maria first.
+- Minerva needing Maria first.
 - The faceless replacement units (`PID_REP_*`, arm9 0xd5154) aren't listed.
 - No supports in this game.
 

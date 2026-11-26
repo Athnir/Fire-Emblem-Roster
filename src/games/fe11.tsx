@@ -1,13 +1,16 @@
-import { FE11_CHAPTERS, FE11_CLASSES, FE11_RECLASS_SWAP, FE11_UNITS } from '../data/fe11/fe11Units'
+import { FE11_CHAPTERS, FE11_CLASSES, FE11_GAIDEN, FE11_RECLASS_SWAP, FE11_UNITS } from '../data/fe11/fe11Units'
 import { GbaBulkViewer, type GbaData, GbaPlanner, GbaRoster } from '../gba/screens'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
 import type { GameParts } from './index'
 
+// The gaiden chapters: what opens each, read from the end of the chapter before (as New Mystery's).
+const chapters = FE11_CHAPTERS.map((c) => (FE11_GAIDEN[c.id] ? { ...c, note: `Opens only if: ${FE11_GAIDEN[c.id]}` } : c))
+
 export const FE11_DATA: GbaData = {
   gameId: 'fe11',
-  chapters: FE11_CHAPTERS,
+  chapters,
   units: FE11_UNITS,
   classes: FE11_CLASSES,
   // HP, Str, Mag, Skl, Spd, Lck, Def, Res and Mov; Mov doesn't grow.

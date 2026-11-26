@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FE11_CHAPTERS, FE11_CLASSES, FE11_UNITS } from '../fe11Units'
+import { FE11_DATA } from '../../../games/fe11'
+import { FE11_CHAPTERS, FE11_CLASSES, FE11_GAIDEN, FE11_UNITS } from '../fe11Units'
 
 // Serenes Forest's Shadow Dragon tables, copied here to check the data built from the game's files against them.
 // Base stats (characters/base-stats/default): Lv, HP, Str, Mag, Skl, Spd, Lck, Def, Res, Mov; and weapon ranks.
@@ -95,5 +96,22 @@ describe('Shadow Dragon units', () => {
       }
     }
     expect(checked).toBeGreaterThan(300)
+  })
+
+  it("says what opens each gaiden chapter, read from the end of the chapter before as the Armory reads it", () => {
+    // ForceGetCountAllPlayerUnit (your units on the map and in the rest of the army) below 16; Chapter 24's checks of the Falchion and
+    // Tiki (AllianceCheckItem, ForceUnitCheckPID), either of which keeps the story on its main path.
+    expect(Object.keys(FE11_GAIDEN)).toEqual(['fe11-6x', 'fe11-12x', 'fe11-17x', 'fe11-20x', 'fe11-24x'])
+    expect(FE11_GAIDEN['fe11-6x']).toBe('15 or fewer of your units are alive at the end of Ch.6.')
+    expect(FE11_GAIDEN['fe11-24x']).toMatch(/^Ch\.24 ends with neither the Falchion nor Tiki in your army/)
+    expect(FE11_DATA.chapters.find((c) => c.id === 'fe11-17x')!.note).toBe('Opens only if: 15 or fewer of your units are alive at the end of Ch.17.')
+  })
+
+  it("says that Prologue IV's decoy leaves for good, on every unit who can be it, and where Norne's condition comes from", () => {
+    // bmap204's terrain script, its fort of kind 19: a farewell for Jagen, Cain, Abel and Frey (UnitCheckPID), Gordin's for anyone else.
+    const decoys = FE11_UNITS.filter((u) => u.join.note?.includes('stays behind as the decoy')).map((u) => u.name)
+    expect(decoys.sort()).toEqual(['Abel', 'Cain', 'Frey', 'Gordin', 'Jagen'])
+    expect(FE11_UNITS.find((u) => u.name === 'Norne')!.join.note).toContain('are left at the end of Prologue IV (its ending counts them)')
+    expect(FE11_UNITS.some((u) => u.join.note?.includes('Serenes Forest') && u.name === 'Norne')).toBe(false)
   })
 })
