@@ -318,9 +318,11 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
         </div>
         {yours ? (
           <p className="text-xs text-neutral-500">
-            Bond levels 1-20 (a base game ring stops at 10 until its paralogue). Syncing adds the stats and sync skills of the bond level
-            reached, on top of the caps; skills can be inherited from bond 5, for SP, two at a time; a level's proficiency is the unit's
-            for good once the bond reaches it.
+            {e.name === 'Alear'
+              ? "Bond levels 1-20, set by the wearer's support with Alear: none 1, C 5, B 10, A 20 (GodBond.SetLevelFromUnitReliance 0x2b4e2b0), with no cap to lift."
+              : 'Bond levels 1-20 (a base game ring stops at 10 until its paralogue).'}{' '}
+            Syncing adds the stats and sync skills of the bond level reached, on top of the caps; skills can be inherited from bond 5, for
+            SP, two at a time; a level's proficiency is the unit's for good once the bond reaches it.
           </p>
         ) : (
           <p className="text-xs text-neutral-400">Its bond levels and its world's Bond Rings show once it's yours.</p>
@@ -329,8 +331,8 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
         {e.name === 'Alear' && (!reached || reached.has(PACT_RING_CHAPTER)) && (
           <p className="text-xs text-neutral-400">
             <span className="text-neutral-300">The Pact Ring:</span> once Paralogue "The Connector" (after Chapter 22) is cleared, Alear can
-            give it to one partner (the ring's text asks for an A support). Their support becomes S, and the partner's bond with Emblem
-            Alear can reach 21 (GodBond.GetMaxLevel 0x2b4db90).
+            give it to one partner (the ring's text asks for an A support). Their support goes from A to the ring rank (a ring in the game's
+            menus, not a letter), and the partner's bond with Emblem Alear can reach 21 (GodBond.GetMaxLevel 0x2b4db90).
           </p>
         )}
         {/* A block for each bond level, stacked so nothing squeezes or scrolls sideways on a phone (user, 2026-11-05). */}
@@ -410,7 +412,7 @@ export function Fe17Info() {
         'Skill points: the EXP gained with an emblem ring on, half that with a bond ring, none without a ring; at most 9,999.',
       ])}
       {section('Emblems', [
-        "A base game emblem's bond stops at 10 until its paralogue is cleared; the Expansion Pass's go to 20. Inheriting opens at bond 5, two skills at a time.",
+        "A base game emblem's bond stops at 10 until its paralogue is cleared; the Expansion Pass's go to 20. Emblem Alear's has no cap: its bond is set by the wearer's support with Alear (C 5, B 10, A 20, the Pact Ring's rank 21). Inheriting opens at bond 5, two skills at a time.",
         'The engage meter needs 7 (one less at bond 20); an engage lasts 3 turns (4 from bond 11).',
       ])}
       {section('Stat boosters', [

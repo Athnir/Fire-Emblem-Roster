@@ -887,7 +887,9 @@ def build_supports():
     return {
         'pairs': pairs,
         'partners': {p: sorted(set(v), key=pids.index) for p, v in by.items()},
-        'levels': ['C', 'B', 'A', 'A+ (Pact Ring)'],
+        # The fourth is the ring rank (RelianceData.Level.APlus): the game shows it as a ring icon (RelianceData.GetLevelText 0x200f8e0:
+        # Mess.CreateSystemSpriteTag("RelianceRing")), "Ring Rank" in its text, never a letter (README 2.9).
+        'levels': ['C', 'B', 'A', 'Ring'],
         'pact_ring': {
             'item': 'IID_約束の指輪',
             'who': 'Alear (the Hero, UnitPool.GetHero) with one partner who has an A support with Alear',

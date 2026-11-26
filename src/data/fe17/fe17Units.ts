@@ -14591,7 +14591,6 @@ export const FE17_EMBLEMS: Fe17Emblem[] = [
     "name": "Alear",
     "joinChapter": "CID_M022",
     "controlFrom": "CID_M023",
-    "bondUnlock": "CID_S015",
     "ring": "Ring of the Connector",
     "engageAttack": "Dragon Blast",
     "bondCap": 11,

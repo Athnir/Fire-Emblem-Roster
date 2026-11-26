@@ -153,7 +153,9 @@ def build():
     # (HubSequence.ContentsEvent -> ContentsRewardSequence.RewordAll, data-raw/fe17/README.md 2.12), so from the chapter after.
     first_hub = next(cid for cid in order if d['chapters'][cid]['hub'])
     # Each base game Emblem's paralogue, which lifts its bond cap (its chapter's Help names it: "シグルド外伝"; Eirika's covers
-    # Ephraim, who shares her bond): the levels past the cap show from there under the spoiler block.
+    # Ephraim, who shares her bond): the levels past the cap show from there under the spoiler block. Only an Emblem with an unlock
+    # variable has a cap to lift (GodUnit.IsUnlockedLevelCap 0x2340bf0 is true where UnlockLevelCapVarName is empty): Emblem Alear has
+    # none, its bond set by the wearer's support with Alear (README 2.8), though The Connector's Help is "リュール外伝".
     PARALOGUE_NAME = {'エフラム': 'エイリーク'}
     paralogue_of = {}
     for cid, c in d['chapters'].items():
@@ -222,7 +224,8 @@ def build():
             'name': e['name'],
             'joinChapter': emblem_join[e['gid']],
             **({'controlFrom': emblem_from[e['gid']]} if emblem_from[e['gid']] != emblem_join[e['gid']] else {}),
-            **({'bondUnlock': paralogue_of[PARALOGUE_NAME.get(e['gid'][4:], e['gid'][4:])]} if PARALOGUE_NAME.get(e['gid'][4:], e['gid'][4:]) in paralogue_of else {}),
+            **({'bondUnlock': paralogue_of[PARALOGUE_NAME.get(e['gid'][4:], e['gid'][4:])]}
+               if e['bond_level_cap_unlock_variable'] and PARALOGUE_NAME.get(e['gid'][4:], e['gid'][4:]) in paralogue_of else {}),
             **({'ring': e['ring_name']} if e['ring_name'] else {}),
             **({'expansionPass': True} if e['expansion_pass'] else {}),
             **({'engageAttack': e['engage_attack']['name']} if (e['engage_attack'] or {}).get('name') else {}),

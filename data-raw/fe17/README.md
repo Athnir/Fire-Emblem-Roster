@@ -106,14 +106,20 @@ offsets in the update's program (`main.bin`, IL2CPP; `global-metadata.dat` names
   innate | additional | the starting class's weapons (AddAptitudeFromWeaponMask 0x1a0bf10). After that from emblem bonds only:
   each bond level-up (GodLevelUpSequence.LeveUp 0x23341a0 -> Unit.InheritAptitude 0x1a3dd90) adds that level's Aptitude
   (GodUnit.GetAptitude 0x2342ee0).
-- **2.8 Emblems**: bond 1-20; base rings stop at 10 until their paralogue sets G_<name>レベルキャップ解放 (common.lua, S003-S014);
-  bracelets don't stop; conversations at 5, 10, 20; +1 for the Pact Ring partner (GodBond.GetMaxLevel 0x2b4db90: Emblem Alear's
-  bond with them reaches 21). Synced: cumulative SynchroSkills (GodUnit.GetSyncroSkills 0x2342530); engaged (status 0x800000):
-  EngagedSkills. Sync stat bonus = the stat skills' EnhanceValue; a group's higher skill replaces lower ones (SkillData.GroupAssign
+- **2.8 Emblems**: bond 1-20; base rings stop at 10 until their paralogue sets G_<name>レベルキャップ解放 (common.lua, S003-S014):
+  LevelCap 11 is the first locked level (GodBond.IsLevelCapNormal 0x2b4e470: the next level is LevelCap and the cap isn't unlocked;
+  GetNextLevelExpInternal 0x2b4dd10 holds the bond EXP at level 10's threshold; the ring list's GetToLv 0x1b17da0 gives 10), and
+  GodUnit.IsUnlockedLevelCap 0x2340bf0 is true where UnlockLevelCapVarName is empty, so bracelets and Emblem Alear (LevelCap 11, no
+  unlock variable) don't stop. Emblem Alear's bond follows its wearer's support with Alear (GodBond.SetLevelFromUnitReliance
+  0x2b4e2b0: none 1, C 5, B 10, A 20, the ring rank 21; the tutorial MID_TUT_GOD_LUEUR_KL_1 says the same). Conversations at 5, 10,
+  20; +1 for the Pact Ring partner (GodBond.GetMaxLevel 0x2b4db90: Emblem Alear's bond with them reaches 21). Synced: cumulative
+  SynchroSkills (GodUnit.GetSyncroSkills 0x2342530); engaged (status 0x800000): EngagedSkills. Sync stat bonus = the stat skills' EnhanceValue; a group's higher skill replaces lower ones (SkillData.GroupAssign
   0x248d0c0: consecutive rows whose Priority rises by at most 50). Inheritance from bond 5 (GodUnit.CanInheritSkills 0x2341360), at
   InheritanceCost SP, 2 slots (Unit.EquipSkillMax). Engage meter 7, -1 at bond 20, -1 with Divine Spirit (0x1a57b90); engage turns
   3, +1 from bond 11 (0x1a57d60).
-- **2.9 Supports and the Pact Ring**: the fifth level ("Ring", RelianceData.Level.APlus) is Alear and one partner only
+- **2.9 Supports and the Pact Ring**: the fifth level ("Ring", RelianceData.Level.APlus; the game draws it as a ring icon,
+  RelianceData.GetLevelText 0x200f8e0: Mess.CreateSystemSpriteTag("RelianceRing"), never a letter; "Ring Rank" in the profile card's
+  text, PCTMID_RelianceRing; the item's help "from A to [the ring]") is Alear and one partner only
   (HubUtil.CanPromiseEngage 0x2a5fdc0 via UnitPool.GetHero; UnitReliance.CanBeLevelAPlus 0x1c5ac10;
   LinkGodUnitCanBeRelianceLevelS 0x1c5ad60; GodBond.CanBeRelianceLevelS 0x2b4e700); needs GameUserData.IsRelianceAPlusPermit and no
   partner chosen; the permit is set at the end of Paralogue "The Connector" (S015, opens after Chapter 22: s015.lua Ending calls
@@ -198,7 +204,6 @@ Rings page, which also gives the forging chances (60/30/7/3); its heading spells
 7. HP after a class change: set to max except under an unidentified flag test (0x1f7f6c0).
 8. Ivy's group's join condition (Serenes: the turn after an ally is 6 squares from the end).
 9. What DieType.Exist does in Classic.
-10. Emblem Alear's bond cap (LevelCap 11, no unlock variable; Serenes lists 20/21).
 
 
 ## Portraits (`scripts/fe17_portraits.py`)

@@ -78,8 +78,10 @@ describe('Engage bond rings', () => {
     const of = (name: string) => FE17_EMBLEMS.find((e) => e.name === name)!
     // Sigurd after Chapter 3, Leif after 8, Byleth after 14 (the exploration after the battle): each yours from the next.
     expect([of('Sigurd').controlFrom, of('Leif').controlFrom, of('Byleth').controlFrom]).toEqual(['CID_M004', 'CID_M009', 'CID_M015'])
-    // Every base game Emblem's cap is lifted by a paralogue of its own (Eirika's covers Ephraim).
-    for (const e of FE17_EMBLEMS.filter((x) => !x.expansionPass)) expect(e.bondUnlock, e.name).toMatch(/^CID_S\d{3}$/)
+    // Every base game Emblem's cap is lifted by a paralogue of its own (Eirika's covers Ephraim), but Emblem Alear's: it has no
+    // unlock variable, so no cap (GodUnit.IsUnlockedLevelCap), its bond set by the wearer's support with Alear (A is bond 20).
+    for (const e of FE17_EMBLEMS.filter((x) => !x.expansionPass && x.name !== 'Alear')) expect(e.bondUnlock, e.name).toMatch(/^CID_S\d{3}$/)
     expect(of('Ephraim').bondUnlock).toBe(of('Eirika').bondUnlock)
+    expect(of('Alear').bondUnlock).toBeUndefined()
   })
 })
