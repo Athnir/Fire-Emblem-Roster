@@ -58,16 +58,18 @@ SKILL_TEXT = {
     'Canto': 'Moves again after acting. Mounted classes have it; on foot it goes ($83:A7BA).',
 }
 # The skill manuals the chapters hold (items 158-167; using one teaches the skill for good, $87:BDAF). Found by playing every
-# chapter's scripts and reading its units and shops; the Ch.6 house's script gives the Paragon Manual behind a branch the runner
-# doesn't take ($99:A8A0). The Bargain and Miracle Manuals are in no chapter.
+# chapter's scripts and reading its units and shops. The Ch.6 house at (2, 14) ($99:A8A0) gives the Paragon Manual only if Bowie
+# escaped in 4x: it tests flag 141 ($99:A8AB), one of the flags that last from chapter to chapter, which 4x's escapes set from the
+# table at $FD:8F82 ($8C:A2F4). The Luna Manual's carrier is a record the patch names Sellsword, a Swordmaster by class. The Bargain
+# and Miracle Manuals are in no chapter.
 MANUALS = {
-    158: ('A house in Ch.6', 'Ch.6'),
+    158: ('A house in Ch.6, if Bowie escaped in Ch.4x', 'Ch.6'),
     162: ('A chest in Ch.8x', 'Ch.8x'),
     161: ('Carried by Colho in Ch.12', 'Ch.12'),
     159: ('A chest in Ch.12x', 'Ch.12x'),
     166: ('Ilios has it when he joins in 16A', 'Ch.16A'),
     165: ('Carried by Conomor in 16A', 'Ch.16A'),
-    167: ('Carried by a Sellsword in 16B', 'Ch.16B'),
+    167: ('Carried by a foe Swordmaster in 16B: capture it to take it', 'Ch.16B'),
     163: ('Carried by Gustav in Ch.18', 'Ch.18'),
 }
 
@@ -104,12 +106,13 @@ JOIN_FIXES = {
     0x28: ('Ch.12x', 'start', [], None, 'Capture him in Ch.12 and hold him to the end: he\'s set aside at once ($99:E2C7) and back at '
                                          'the start of 12x ($FD:9620), so only if you reach 12x (Ch.12 cleared before turn 20).'),
     0x27: ('Ch.17A', 'end', ['Karin'], None, 'Talk to her with Karin, then capture her: she joins at the end of 17A if Karin is alive '
-                                             'and not captured and Misha is still held ($FD:C3A4).'),
+                                             'and not captured and Misha is still held ($FD:C3A4). Mounted, she counts as Con 20 for '
+                                             'a capture until she\'s put to sleep ($83:A855, $83:9E39).'),
     0x26: ('Ch.14x', 'start', [], None, 'Or at the start of Ch.15 if 14x is skipped ($FD:AEE4).'),
     SARA: ('Ch.17A', 'visit', [], 'the church', 'On route B, Leif talks to her in 16B instead ($99:EE86).'),
     0x2F: ('Ch.14', 'visit', ['Nanna'], 'a house', 'Only Nanna\'s visit recruits him ($FD:98AA).'),
-    0x0A: ('Ch.16B', 'event', [], None, 'When Leif stops on a particular gate tile, she appears beside him and joins ($99:ED8B, '
-                                        '$99:EE24).'),
+    0x0A: ('Ch.16B', 'event', [], None, 'When Leif stops on the gate at (10, 11), which Reinkoch holds at the start, she appears '
+                                        'beside him and joins ($99:ED8B, $99:EE24).'),
     0x29: ('Ch.16A', 'visit', ['Leif'], 'a house', 'Only if Leif left Ch.15 by the church ($FD:A91F).'),
     0x12: ('Ch.6', 'visit', [], 'a house', 'Only if Murphy escaped in 4x ($99:A773).'),
 }

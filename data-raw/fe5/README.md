@@ -73,8 +73,12 @@ holy scrolls anywhere. Bits, where the code tests them:
   ($83:EFCA), 0x20 a holy scroll's crit guard, 0x40 brave (items), 0x80 can't die in battle ($83:D4BD).
 - Class skills: Thief Steal; Rogue (Thief Fighter) Steal and Vantage; Dancer Dance; Swordmaster and Sage Adept; every mounted class
   Canto. **Skill manuals** (items 158-167, $87:BDAF): each teaches its skill for good, refused if the unit has it. Eight are in the
-  chapters (Paragon Ch.6 house, Wrath 8x chest, Vantage Colho Ch.12, Accost 12x chest, Sol Ilios 16A, Nihil Conomor 16A, Luna a
-  Sellsword 16B, Adept Gustav Ch.18); Bargain and Miracle are in none. Mareeta learns Astra talking to Shannam in Ch.15 ($FD:AD54).
+  chapters (Paragon a Ch.6 house, if Bowie escaped in 4x, Wrath 8x chest, Vantage Colho Ch.12, Accost 12x chest, Sol Ilios 16A,
+  Nihil Conomor 16A, Luna a foe Swordmaster 16B, Adept Gustav Ch.18); Bargain and Miracle are in none. The Ch.6 house tests flag 141
+  ($99:A8AB), one of the flags `$8C:9B4B` keeps in the block at `$7E:496E` (0x81-0xA8), which lasts from chapter to chapter (only a
+  new game clears it, `$83:FC14`); 4x's escapes set it from the table at `$FD:8F82` (`$8C:A2F4`: the escaping unit's, or the one it
+  carries). The Luna Manual's carrier is named Sellsword by the patch, a Swordmaster by class. Mareeta learns Astra talking to Shannam
+  in Ch.15 ($FD:AD54).
   The manuals are the item table's last records: it holds 0xA8 (ids 0-0xA7, `ITEM_COUNT` in `fe5_rom.py`), ending where the name
   pointers start (`$B0:8FC3` = `$B0:80AB` + 23 x 0xA8), so a reader that stops at 0xA0 loses Bargain to Luna.
 
