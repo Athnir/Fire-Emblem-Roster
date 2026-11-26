@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { ClassSegments, type Segment, type SegmentRow } from '../components/ClassSegments'
 import { chip, selectClass, useArmy, useScreenshotUnit, useUnitPlan } from './hooks'
 import {
+  bondTop,
   capsOf,
   changesFrom,
   classSkill,
+  controlled,
   estimate,
   growthsIn,
   INTERNAL_CAP,
@@ -98,7 +100,7 @@ function Estimate({ data, unit, plan, defaultClass, defaultLevel }: { data: Fe17
 /** One unit's stats through their class changes, with an emblem synced and its bonds. Saved per unit. (No stat boosters: a unit's
  * own items are left out, user 2026-11-05.) */
 export function Fe17Planner({ data }: { data: Fe17Data }) {
-  const { units } = useArmy(data)
+  const { units, reached } = useArmy(data)
   const [unitId, setUnitId] = useState(units[0]?.id ?? '')
   const unit = units.find((u) => u.id === unitId) ?? units[0]
   useScreenshotUnit(unit)
@@ -169,7 +171,8 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
       blocked,
     }
   })
-  const emblems = data.emblems.filter((e) => e.levels.some((l) => l.sync.length || l.inherit.length))
+  // Under the spoiler block, only the Emblems that are yours by the chapter (rsb-tabs, the user's call, 2026-11-26).
+  const emblems = data.emblems.filter((e) => e.levels.some((l) => l.sync.length || l.inherit.length) && controlled(e, reached))
   return (
     <div className="space-y-4">
       <UnitSelect data={data} units={units} value={unit.id} onChange={setUnitId} />
@@ -235,7 +238,7 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
               <>
                 <span className="text-neutral-500">bond</span>
                 <select value={bond} onChange={(e) => update({ bonds: { ...(plan.bonds ?? {}), [emblem.id]: Number(e.target.value) } })} className={selectClass}>
-                  {levels(1, 20).map((lv) => (
+                  {levels(1, Math.min(20, bondTop(emblem, reached))).map((lv) => (
                     <option key={lv} value={lv}>
                       {lv}
                     </option>

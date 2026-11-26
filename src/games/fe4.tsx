@@ -40,7 +40,7 @@ const fe4: GameParts = {
   tabs: [
     { id: 'roster', label: 'Roster', component: () => <Fe4Roster data={useFe4Data()} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <Fe4Planner data={useFe4Data()} /> },
-    { id: 'pairings', label: 'Pairings', component: () => <Fe4Pairings data={useFe4Data()} /> },
+    { id: 'pairings', label: 'Pairings', component: () => <Fe4Pairings data={useFe4Data()} all={FE4_DATA} /> },
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe4BulkViewer data={useFe4Data()} /> },
   ],
   spoiler: "Every tab follows the chapter you're on: units show once they join (the children with their chapter), and the picks once their chapter is reached.",

@@ -3,7 +3,7 @@ import { AllLevelsToggle, Loadout, SkillRow, type PoolSkill } from '../component
 import { topLevels } from '../logic/skillChains'
 import { useAllLevels } from '../state/allLevelsStore'
 import { chip, useArmy, useScreenshotUnit, useUnitPlan } from './hooks'
-import { inheritable, labelOf, type Fe17Data } from './logic'
+import { bondTop, controlled, inheritable, labelOf, type Fe17Data } from './logic'
 import { EmblemFace, Fe17PlanSets, SkillIcon, UnitSelect } from './ui'
 
 /** The skill slots inheriting fills (Unit.EquipSkillMax). */
@@ -28,7 +28,7 @@ export function Fe17SkillPlanner({ data }: { data: Fe17Data }) {
   const skill = (name: string, tag?: string): PoolSkill => ({ name, tag, help: data.skills[name], icon: <SkillIcon data={data} skill={name} size={18} /> })
   const toggle = (name: string) => update({ inherited: chosen.includes(name) ? chosen.filter((x) => x !== name) : [...chosen, name] })
   const total = chosen.reduce((sum, n) => sum + (sp.get(n) ?? 0), 0)
-  const emblems = data.emblems.filter((e) => !reached || reached.has(e.joinChapter))
+  const emblems = data.emblems.filter((e) => controlled(e, reached))
 
   return (
     <div className="space-y-4">
@@ -82,7 +82,9 @@ export function Fe17SkillPlanner({ data }: { data: Fe17Data }) {
           ))}
         </div>
         {emblems.filter((e) => open.has(e.id)).map((e) => {
-          const items = e.levels.flatMap((lv) => lv.inherit.map((s) => skill(s.name, `Bond ${lv.level} · ${s.sp} SP`)))
+          const items = e.levels
+            .filter((lv) => lv.level <= bondTop(e, reached))
+            .flatMap((lv) => lv.inherit.map((s) => skill(s.name, `Bond ${lv.level} · ${s.sp} SP`)))
           return (
             <SkillRow
               key={e.id}

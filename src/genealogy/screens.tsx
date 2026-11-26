@@ -316,8 +316,8 @@ export function Fe4Planner({ data }: { data: Fe4Data }) {
 }
 
 /** Pick each mother's husband: her children (or, with none, the substitutes), what they inherit, and her love with each man. */
-export function Fe4Pairings({ data }: { data: Fe4Data }) {
-  const { mothers, fathers } = pairingChoices(data)
+export function Fe4Pairings({ data, all }: { data: Fe4Data; all?: Fe4Data }) {
+  const { mothers, fathers } = pairingChoices(data, all)
   const { profile, pairings } = useProfiles(data)
   const setFather = useFe4Store((s) => s.setFather)
   const byId = new Map(data.units.map((u) => [u.id, u]))

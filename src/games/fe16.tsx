@@ -68,7 +68,7 @@ const fe16: GameParts = {
     { id: 'skills', label: 'Skill Planner', component: () => <Fe16SkillPlanner data={useFe16Data()} /> },
     { id: 'spells', label: 'Spells', component: () => <Fe16Spells data={useFe16Data()} /> },
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe16BulkViewer data={useFe16Data()} /> },
-    { id: 'info', label: 'Info', component: () => <Fe16Info /> },
+    { id: 'info', label: 'Info', component: () => <Fe16Info data={useFe16Data()} /> },
   ],
   spoiler: "The Roster follows the chapter you're on: units show once they can be yours, the Black Eagles' route is asked at the split (Chapter 12), and when units leave stays blank.",
   spoilerBar: () => <Fe16SpoilerBar data={useFe16Data()} />,

@@ -1140,7 +1140,7 @@ function Fe13PlanManager() {
 
 /** Marriages, as the Fates Marriage Planner builds them: pick someone, then one of their S partners, see the children, and add the
  * marriage to the plan. The plan shows as a tree, with every child it gives below. */
-export function Fe13MarriagePlanner({ data: raw }: { data: Fe13Data }) {
+export function Fe13MarriagePlanner({ data: raw, all }: { data: Fe13Data; all?: Fe13Data }) {
   const data = useAvatarData(raw)
   const spouses = useFe13Store((s) => s.spouses)
   const plans = useFe13Store((s) => s.plans)
@@ -1155,7 +1155,9 @@ export function Fe13MarriagePlanner({ data: raw }: { data: Fe13Data }) {
   // As Fates' (user, 2026-11-07): the first box lists only the fixed parents (whose child comes from whoever they marry: the mothers,
   // Chrom and Robin), the second whom they can marry. Someone already married (either Robin, for Robin) is out of a new marriage.
   const assigned = (id: string) => Object.keys(spouses).some((k) => sameUnit(k, id))
-  const fixedParents = new Set(data.units.map((u) => u.parent).filter(Boolean))
+  // Every child's fixed parent, the children not yet joined too, so under the spoiler block a marriage can be planned as soon as both
+  // parents are yours (the user's call, 2026-11-26), not only once a child has come.
+  const fixedParents = new Set((all ?? raw).units.map((u) => u.parent).filter(Boolean))
   const free = data.units.filter((u) => spousesOf(data, u).length > 0 && !assigned(u.id))
   const options = primary ? spousesOf(data, primary).filter((p) => !assigned(p.id) && !isFamilyBlocked(data, primary.id, p.id, spouses)) : []
   const preview = primary && spouse ? { ...spouses, [primary.id]: spouse.id, [spouse.id]: primary.id } : null

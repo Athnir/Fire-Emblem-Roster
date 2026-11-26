@@ -7640,10 +7640,7 @@ export const FE16_UNITS: Fe16Unit[] = [
       "10"
     ],
     "routes": [
-      "cf",
-      "ss",
-      "am",
-      "vw"
+      "cf"
     ],
     "join": {
       "how": "recruit"
@@ -7666,6 +7663,9 @@ export const FE16_UNITS: Fe16Unit[] = [
     "notes": [
       "Expansion Pass (DLC). The paralogues The Secret Merchant and the next place him as your unit; the conditions aren't traced."
     ],
+    "joinsAt": {
+      "be": 13
+    },
     "minimumTwo": true,
     "recruitClasses": [
       "91",
@@ -7850,7 +7850,6 @@ export const FE16_UNITS: Fe16Unit[] = [
     ],
     "routes": [
       "cf",
-      "ss",
       "am",
       "vw"
     ],
@@ -7875,6 +7874,11 @@ export const FE16_UNITS: Fe16Unit[] = [
     "notes": [
       "Expansion Pass (DLC). Joins after the paralogue The Secret Merchant, which places her as your unit; the conditions aren't traced."
     ],
+    "joinsAt": {
+      "be": 13,
+      "bl": 9,
+      "gd": 9
+    },
     "minimumTwo": true,
     "timeskipLevels": 1,
     "recruitClasses": [

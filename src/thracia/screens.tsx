@@ -4,10 +4,14 @@ import { joinOf, joinText, onRoute, type Fe5Data } from './logic'
 import type { Fe5Unit } from './types'
 import { ChoicePicker, SkillList, UnitPortrait, UnitSelect } from './ui'
 
-function supportLines(data: Fe5Data, unitId: string) {
-  const byId = new Map(data.units.map((u) => [u.id, u]))
-  const gets = data.supports.filter((s) => s.gets === unitId).map((s) => ({ unit: byId.get(s.gives), note: s.giverNote, bonus: s.bonus }))
-  const gives = data.supports.filter((s) => s.gives === unitId).map((s) => ({ unit: byId.get(s.gets), note: undefined, bonus: s.bonus }))
+/** Who gives a unit support and whom they give it to: under the spoiler block, only the army the chapter has brought (`army`; the user's
+ * call, 2026-11-26: no Miranda or Olwen at Chapter 1). */
+function supportLines(data: Fe5Data, unitId: string, army?: Fe5Unit[]) {
+  const byId = new Map((army ?? data.units).map((u) => [u.id, u]))
+  const gets = data.supports
+    .filter((s) => s.gets === unitId && (byId.has(s.gives) || s.giverNote))
+    .map((s) => ({ unit: byId.get(s.gives), note: s.giverNote, bonus: s.bonus }))
+  const gives = data.supports.filter((s) => s.gives === unitId && byId.has(s.gets)).map((s) => ({ unit: byId.get(s.gets), note: undefined, bonus: s.bonus }))
   return { gets, gives }
 }
 
@@ -156,11 +160,11 @@ export function Fe5Roster({ data }: { data: Fe5Data }) {
 
 /** Who gives whom a bonus. The table goes one way per entry, so a unit's gets and gives are listed apart. */
 export function Fe5Supports({ data }: { data: Fe5Data }) {
-  const { units, chapterOf } = useArmy(data)
+  const { units, chapterOf, reached } = useArmy(data)
   const [unitId, setUnitId] = useState(units[0]?.id ?? '')
   const unit = units.find((u) => u.id === unitId) ?? units[0]
   useScreenshotUnit(unit)
-  const lines = unit ? supportLines(data, unit.id) : { gets: [], gives: [] }
+  const lines = unit ? supportLines(data, unit.id, reached ? units : undefined) : { gets: [], gives: [] }
   const list = (title: string, items: { unit?: Fe5Unit; note?: string; bonus: number }[]) => (
     <div className="space-y-1">
       <h4 className="text-sm font-semibold text-neutral-200">{title}</h4>

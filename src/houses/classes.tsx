@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useScreenshotContextStore } from '../state/screenshotContextStore'
-import { chip } from './hooks'
-import { CLASS_TIERS, labelOf, type Fe16Data } from './logic'
-import { FE16_SKILL_LABELS, type Fe16Class, type Fe16Skill } from './types'
+import { chip, useArmy } from './hooks'
+import { BYLETH_PART_TWO, CLASS_TIERS, labelOf, PART_TWO, routeOf, SPLIT_CHAPTER, type Fe16Data } from './logic'
+import { FE16_SKILL_LABELS, type Fe16Class, type Fe16Route, type Fe16Skill } from './types'
 import { ExamCalculator } from './exam'
 import { SkillChips, StatTable } from './ui'
 
@@ -87,11 +87,34 @@ function ClassDetail({ data, cls }: { data: Fe16Data; cls: Fe16Class }) {
   )
 }
 
+/**
+ * The story's own classes and, with the spoiler block on, the chapter each is given from, on its route (each class's `given` line):
+ * the house leaders' Part II classes and their last ones, Byleth's Enlightened One, the Death Knight Jeritza joins in, and the Dancer
+ * the White Heron Cup gives (the user's call, 2026-11-26: nothing shown before the chapter that reveals it).
+ */
+const STORY_CLASSES: Record<string, { from: number; routes?: Fe16Route[] }> = {
+  56: { from: PART_TWO, routes: ['cf'] }, // Armored Lord
+  40: { from: 16, routes: ['cf'] }, // Emperor
+  57: { from: PART_TWO, routes: ['am'] }, // High Lord
+  44: { from: 16, routes: ['am'] }, // Great Lord
+  58: { from: PART_TWO, routes: ['vw'] }, // Wyvern Master
+  17: { from: 17, routes: ['vw'] }, // Barbarossa
+  42: { from: BYLETH_PART_TWO }, // Enlightened One
+  91: { from: PART_TWO, routes: ['cf'] }, // Death Knight
+  43: { from: 9 }, // Dancer
+}
+
 /** Every class a unit can be in, by tier, and one's fixed things below. */
 export function Fe16Classes({ data }: { data: Fe16Data }) {
-  const classes = Object.values(data.classes)
+  const { picks, chapter } = useArmy(data)
+  const route = routeOf(picks)
+  const classes = Object.values(data.classes).filter((c) => {
+    const story = STORY_CLASSES[c.id]
+    if (chapter === undefined || !story) return true
+    return story.from <= chapter && (!story.routes || (route !== undefined && chapter >= SPLIT_CHAPTER && story.routes.includes(route)))
+  })
   const [id, setId] = useState(classes[0]?.id ?? '')
-  const cls = data.classes[id] ?? classes[0]
+  const cls = classes.find((c) => c.id === id) ?? classes[0]
   const detailRef = useRef<HTMLDivElement>(null)
   const setUnitLabel = useScreenshotContextStore((s) => s.setUnitLabel)
   // Screenshots are named after the class shown.

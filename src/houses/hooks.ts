@@ -42,8 +42,10 @@ export function useSpoiler(data: Fe16Data) {
 
 export function useArmy(data: Fe16Data) {
   const picks = useFe16Store((s) => s.picks)
-  const { block, chapter } = useSpoiler(data)
-  return { units: armyWith(data, picks, chapter), picks, block, chapter }
+  const spoiler = useSpoiler(data)
+  // A house picked with the block off starts the bar at Chapter 1 once the block is on, never at 0 (docs-3h-chapter0).
+  const chapter = spoiler.chapter !== undefined && picks.house ? Math.max(spoiler.chapter, 1) : spoiler.chapter
+  return { units: armyWith(data, picks, chapter), picks, block: spoiler.block, chapter }
 }
 
 /** Every unit's plan from a set of saved plans (the store's by default). */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useScreenshotContextStore } from '../state/screenshotContextStore'
-import { chip } from './hooks'
+import { chip, useArmy } from './hooks'
 import { labelOf, type Fe17Data } from './logic'
 import type { Fe17Class } from './types'
 import { SkillIcon, StatTable } from './ui'
@@ -36,7 +36,7 @@ function ClassTypes({ data, onPick }: { data: Fe17Data; onPick: (id: string) => 
             <p className="text-neutral-300">{t.help}</p>
             {t.more.length > 0 && <p className="text-xs text-neutral-500">{t.more.join(' ')}</p>}
             <div className="flex flex-wrap gap-1">
-              {t.classes.map((id) => (
+              {t.classes.filter((id) => data.classes[id]).map((id) => (
                 <button key={id} type="button" onClick={() => onPick(id)} className={chip(false)}>
                   {data.classes[id] ? classLabel(data, data.classes[id]) : id}
                 </button>
@@ -146,18 +146,30 @@ function ClassDetail({ data, cls }: { data: Fe17Data; cls: Fe17Class }) {
   )
 }
 
-/** Every class a unit can be in, by tier, and one's fixed things below. */
-export function Fe17Classes({ data }: { data: Fe17Data }) {
+/** Every class a unit can be in, by tier, and one's fixed things below. With the spoiler block on, a class only some units can be in
+ * shows once one of them can be yours, named by those who can (the user's call, 2026-11-26: no "Fell Child (Veyle)" before Veyle). */
+export function Fe17Classes({ data: all }: { data: Fe17Data }) {
+  const { units, reached } = useArmy(all)
+  const data: Fe17Data = reached
+    ? {
+        ...all,
+        units,
+        classes: Object.fromEntries(
+          Object.entries(all.classes).filter(([, c]) => !c.uniqueTo?.length || c.uniqueTo.some((id) => units.some((u) => u.id === id))),
+        ),
+      }
+    : all
   const classes = Object.values(data.classes)
   const [id, setId] = useState(classes[0]?.id ?? '')
   const cls = data.classes[id] ?? classes[0]
   const detailRef = useRef<HTMLDivElement>(null)
   const setUnitLabel = useScreenshotContextStore((s) => s.setUnitLabel)
   // Screenshots are named after the class shown.
+  const label = cls ? classLabel(data, cls) : ''
   useEffect(() => {
-    setUnitLabel(cls ? classLabel(data, cls) : '')
+    setUnitLabel(label)
     return () => setUnitLabel('')
-  }, [data, cls, setUnitLabel])
+  }, [label, setUnitLabel])
   if (!cls) return null
   const pick = (classId: string) => {
     setId(classId)

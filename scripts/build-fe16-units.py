@@ -78,6 +78,10 @@ ROUTES = {
     30: ['am'],                                           # Gilbert
     32: ['ss', 'am', 'vw'], 34: ['ss', 'am', 'vw'],       # Catherine, Cyril (monastery script: not on the Black Eagles' path before 12)
     24: ['ss', 'am', 'vw'],                               # Hilda (the same)
+    # Jeritza joins on Crimson Flower alone (the paralogues after The Secret Merchant place him), and Anna where The Secret Merchant
+    # opens: not on Silver Snow (the monastery's paralogue script, as the Armory reads it: FE16_OPENS). The user's call, 2026-11-26.
+    1045: ['cf'],
+    1046: ['cf', 'am', 'vw'],
 }
 # The chapter each unit can first be yours in, by the house taught (what the spoiler block opens; 1 when not listed): the monastery
 # script's recruitment windows, and Serenes Forest's chapters for those who join on their own.
@@ -92,6 +96,8 @@ JOINS_AT = {
     32: {'be': 12, 'bl': 4, 'gd': 4},        # Catherine
     33: {'be': 5, 'bl': 5, 'gd': 5},         # Shamir
     34: {'be': 12, 'bl': 5, 'gd': 5},        # Cyril
+    1045: {'be': 13},                        # Jeritza: Crimson Flower, Part II
+    1046: {'be': 13, 'bl': 9, 'gd': 9},      # Anna: The Secret Merchant's month (Crimson Flower's Chapter 13)
 }
 AUTO = {
     26: 'Joins on his own in Chapter 12 (Serenes Forest; not traced).',

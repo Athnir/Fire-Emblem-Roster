@@ -120,6 +120,14 @@ export const defaultPlan = (u: Fe17Unit): Fe17Plan => ({ steps: [], targetLevel:
 export const ALEAR_FEMALE = 'fe17-alear-female'
 export const isAlear = (u: Fe17Unit) => u.id === 'fe17-alear' || u.id === ALEAR_FEMALE
 
+/** Whether an Emblem is yours by the chapters reached (all with the spoiler block off): a ring given after a battle, from the next
+ * chapter (the user's call, 2026-11-26). */
+export const controlled = (e: Fe17Emblem, reached?: Set<string>) => !reached || reached.has(e.controlFrom ?? e.joinChapter)
+
+/** The highest bond level the spoiler block shows: past the ring's cap only once its paralogue can be played. */
+export const bondTop = (e: Fe17Emblem, reached?: Set<string>) =>
+  !reached || !e.bondUnlock || reached.has(e.bondUnlock) ? Infinity : e.bondCap - 1
+
 /** A unit's name where both Alears show: "Alear (M)", "Alear (F)", as every game's Avatar (the user's call, 2026-11-26). */
 export const labelOf = (u: Fe17Unit) => (isAlear(u) ? `${u.name} (${u.female ? 'F' : 'M'})` : u.name)
 

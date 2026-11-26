@@ -1130,8 +1130,10 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
 /** Each partner: affinity, starting points and gain per turn, the turns to each level, and what the pair gives per level. */
 export function GbaSupports({ data: game }: { data: GbaData }) {
   const { view: data, story, picker } = useStory(game)
-  // Partners from every story: Alm's and Celica's armies meet.
-  const everyone = { ...data, units: game.units }
+  // Partners from every story: Alm's and Celica's armies meet. Under the spoiler block, only the army the chapter has brought (the user's
+  // call, 2026-11-26).
+  const block = useSpoilerStore((s) => s.block)
+  const everyone = block ? data : { ...data, units: game.units }
   const [unitId, setUnitId] = useState(data.units[0]?.id ?? '')
   const unit = data.units.find((u) => u.id === unitId) ?? data.units[0]
   useScreenshotUnit(unit)

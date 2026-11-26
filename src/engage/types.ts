@@ -125,6 +125,11 @@ export interface Fe17Emblem {
   members?: string[]
   /** The chapter its ring first comes in (a switch half or Robin: their pair's); the spoiler block shows it from there. */
   joinChapter: string
+  /** The chapter it's yours from, where that's later: a ring given after the battle (the exploration after it, the Somniel once it's
+   * cleared) is yours from the next chapter; until then the spoiler block shows the Emblem without its abilities or Bond Rings. */
+  controlFrom?: string
+  /** The paralogue that lifts its bond cap: the spoiler block shows the levels past the cap once it can be played. */
+  bondUnlock?: string
   /** The ring's name (a switch half or a shared bond has none of its own). */
   ring?: string
   expansionPass?: true

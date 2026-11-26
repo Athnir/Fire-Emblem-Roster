@@ -47,7 +47,7 @@ const fe13: GameParts = {
     { id: 'roster', label: 'Roster', component: () => <Fe13Roster data={useFe13Data()} /> },
     { id: 'unit', label: 'Unit Planner', component: () => <Fe13Planner data={useFe13Data()} /> },
     { id: 'supports', label: 'Supports', component: () => <Fe13Supports data={useFe13Data()} /> },
-    { id: 'pairings', label: 'Marriage Planner', component: () => <Fe13MarriagePlanner data={useFe13Data()} /> },
+    { id: 'pairings', label: 'Marriage Planner', component: () => <Fe13MarriagePlanner data={useFe13Data()} all={FE13_DATA} /> },
     { id: 'skills', label: 'Skill Planner', component: () => <Fe13SkillPlanner data={useFe13Data()} /> },
     // As Fates: the Parent Checker sits in the Bulk Viewer, next to the Team Viewer.
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe13BulkViewer data={useFe13Data()} /> },

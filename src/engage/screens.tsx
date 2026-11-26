@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { chip, selectClass, useArmy, useEngageReached, useScreenshotUnit } from './hooks'
-import { chapterLabel, labelOf, supportsOf, type Fe17Data } from './logic'
+import { bondTop, chapterLabel, controlled, labelOf, supportsOf, type Fe17Data } from './logic'
 import { FE17_STAT_LABELS, type Fe17BondRingSet, type Fe17StatsMov, type Fe17Unit } from './types'
 import { EmblemFace, RingFace, SkillChips, SkillIcon, SkillList, UnitPortrait, UnitSelect } from './ui'
 
@@ -278,6 +278,10 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
   const [id, setId] = useState(emblems[0]?.id ?? '')
   const e = emblems.find((x) => x.id === id) ?? emblems[0]
   if (!e) return <p className="text-sm text-neutral-500">No Emblem Ring has come yet at this chapter.</p>
+  // Under the block: an Emblem given after the battle is shown, but its abilities wait for the chapter it's yours from, and the bond
+  // levels past its cap for its paralogue.
+  const yours = controlled(e, reached)
+  const top = bondTop(e, reached)
   return (
     <div className="space-y-4">
       <select value={e.id} onChange={(ev) => setId(ev.target.value)} className={`${selectClass} w-full max-w-xs`}>
@@ -294,8 +298,8 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
           <div className="text-sm text-neutral-300">
             <div className="font-medium text-neutral-100">{e.name}</div>
             {e.ring && <div>{e.ring}</div>}
-            <div className="text-neutral-500">From {chapterLabel(data, e.joinChapter)}</div>
-            {e.engageAttack && (
+            <div className="text-neutral-500">{yours ? 'From' : 'Yours from'} {chapterLabel(data, yours ? e.joinChapter : (e.controlFrom ?? e.joinChapter))}</div>
+            {yours && e.engageAttack && (
               <div>
                 <span className="text-neutral-500">Engage attack: </span>
                 {e.engageAttack}
@@ -303,11 +307,15 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
             )}
           </div>
         </div>
-        <p className="text-xs text-neutral-500">
-          Bond levels 1-20 (a base game ring stops at 10 until its paralogue). Syncing adds the stats and sync skills of the bond level
-          reached, on top of the caps; skills can be inherited from bond 5, for SP, two at a time; a level's proficiency is the unit's
-          for good once the bond reaches it.
-        </p>
+        {yours ? (
+          <p className="text-xs text-neutral-500">
+            Bond levels 1-20 (a base game ring stops at 10 until its paralogue). Syncing adds the stats and sync skills of the bond level
+            reached, on top of the caps; skills can be inherited from bond 5, for SP, two at a time; a level's proficiency is the unit's
+            for good once the bond reaches it.
+          </p>
+        ) : (
+          <p className="text-xs text-neutral-400">Its bond levels and its world's Bond Rings show once it's yours.</p>
+        )}
         {/* The Pact Ring is noted here alone (user, 2026-11-05), once its paralogue is reached under the spoiler block. */}
         {e.name === 'Alear' && (!reached || reached.has(PACT_RING_CHAPTER)) && (
           <p className="text-xs text-neutral-400">
@@ -317,8 +325,9 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
           </p>
         )}
         {/* A block for each bond level, stacked so nothing squeezes or scrolls sideways on a phone (user, 2026-11-05). */}
+        {yours && (
         <div className="divide-y divide-neutral-800">
-          {e.levels.map((lv, i) => {
+          {e.levels.filter((lv) => lv.level <= top).map((lv, i) => {
             const before = e.levels[i - 1]
             const fresh = [
               ...lv.sync.filter((s) => !before?.sync.includes(s)).map((name) => ({ name })),
@@ -358,6 +367,8 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
             )
           })}
         </div>
+        )}
+        {yours && top < Infinity && <p className="text-xs text-neutral-500">The bond levels past {top} show once its paralogue can be played.</p>}
       </div>
     </div>
   )

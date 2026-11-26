@@ -1024,7 +1024,9 @@ def build_chapters():
                          'opens_after': r['GmapSpotOpenCondition'] or None, 'next': r['NextChapter'] or None,
                          'recommended_level': int(r['RecommendedLevel'] or 0),
                          # App.ChapterData.Flags: Kizuna 8 (the exploration after the battle), Hub 16 (the Somniel after it).
-                         'hub': bool(int(r['Flag'] or 0) & 16)}
+                         'hub': bool(int(r['Flag'] or 0) & 16),
+                         # The chapter's note, which names a paralogue's Emblem ("シグルド外伝").
+                         'help': r['Help'] or None}
     return out
 
 

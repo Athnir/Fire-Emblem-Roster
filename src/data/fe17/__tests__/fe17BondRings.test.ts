@@ -63,9 +63,23 @@ describe('Engage bond rings', () => {
     expect([chapterOf('Ephraim'), chapterOf('Dimitri'), chapterOf('Claude'), chapterOf('Robin')]).toEqual([
       chapterOf('Eirika'), chapterOf('Edelgard'), chapterOf('Edelgard'), chapterOf('Chrom'),
     ])
-    for (const set of FE17_BOND_RINGS) {
-      // The Expansion Pass's three are given in the Somniel, which first follows Chapter 3.
-      expect(set.joinChapter, set.game).toBe(set.emblem ? chapterOf(set.emblem) : 'CID_M003')
+    // A set is yours with its Emblem: a ring given after the battle from the next chapter (the user's call, 2026-11-26). The Expansion
+    // Pass's three are given in the Somniel, which first follows Chapter 3, so from Chapter 4.
+    const controlOf = (name: string) => {
+      const e = FE17_EMBLEMS.find((x) => x.name === name)
+      return e?.controlFrom ?? e?.joinChapter
     }
+    for (const set of FE17_BOND_RINGS) {
+      expect(set.joinChapter, set.game).toBe(set.emblem ? controlOf(set.emblem) : 'CID_M004')
+    }
+  })
+
+  it("counts a ring given after a chapter's battle from the next chapter, and each base game ring's bonds past 10 from its paralogue", () => {
+    const of = (name: string) => FE17_EMBLEMS.find((e) => e.name === name)!
+    // Sigurd after Chapter 3, Leif after 8, Byleth after 14 (the exploration after the battle): each yours from the next.
+    expect([of('Sigurd').controlFrom, of('Leif').controlFrom, of('Byleth').controlFrom]).toEqual(['CID_M004', 'CID_M009', 'CID_M015'])
+    // Every base game Emblem's cap is lifted by a paralogue of its own (Eirika's covers Ephraim).
+    for (const e of FE17_EMBLEMS.filter((x) => !x.expansionPass)) expect(e.bondUnlock, e.name).toMatch(/^CID_S\d{3}$/)
+    expect(of('Ephraim').bondUnlock).toBe(of('Eirika').bondUnlock)
   })
 })

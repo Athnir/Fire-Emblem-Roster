@@ -49,9 +49,13 @@ export function useScreenshotUnit(unit: Fe4Unit | undefined) {
 
 /** The mothers whose husband the player picks, and the fathers to pick from: the first generation's men, less those the love table
  * ties to one woman (Sigurd and Quan). */
-export function pairingChoices(data: Fe4Data): { mothers: Fe4Unit[]; fathers: Fe4Unit[] } {
+/** The mothers whose husband is picked and the men they can marry. The mothers come from every child (`all`: under the spoiler block,
+ * the children not yet joined too), so a pairing can be planned as soon as she has joined (the user's call, 2026-11-26). */
+export function pairingChoices(data: Fe4Data, all: Fe4Data = data): { mothers: Fe4Unit[]; fathers: Fe4Unit[] } {
   const byId = new Map(data.units.map((u) => [u.id, u]))
-  const mothers = [...new Set(data.units.filter((u) => u.role === 'child' && u.mother && !u.father).map((u) => u.mother!))].map((id) => byId.get(id)!)
+  const mothers = [...new Set(all.units.filter((u) => u.role === 'child' && u.mother && !u.father).map((u) => u.mother!))]
+    .map((id) => byId.get(id))
+    .filter((u) => u !== undefined)
   const fixed = new Set(data.units.flatMap((u) => (u.father ? [u.father] : [])))
   const fathers = data.units.filter((u) => u.generation === 1 && u.role === 'fixed' && !u.female && !fixed.has(u.id))
   return { mothers, fathers }

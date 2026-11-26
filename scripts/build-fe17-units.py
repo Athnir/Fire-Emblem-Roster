@@ -133,11 +133,33 @@ def build():
     order = chapter_order(d['chapters'])
     chapters = [{'id': cid, 'label': chapter_label(d['chapters'][cid])} for cid in order]
     place = {cid: i for i, cid in enumerate(order)}
-    # Each emblem's ring from the first chapter that gives it (fe17_units.build_emblem_joins: every site; the earliest counts).
-    emblem_join = {gid: min(sites, key=lambda s: place[s['cid']])['cid'] for gid, sites in d['emblem_joins'].items()}
+
+    def after(cid):
+        """The first chapter of the story after `cid`: what comes after a chapter's battle (the exploration after it, the Somniel once
+        it's cleared, its post-battle scene) is yours from there, as a paralogue counts from the chapter after the one that opens it
+        (the user's call, 2026-11-26: Sigurd after Chapter 3 is yours from Chapter 4)."""
+        later = [c for c in order[place[cid] + 1:] if c.startswith('CID_M')]
+        return later[0] if later else cid
+
+    # Each emblem's ring from the first chapter that gives it (fe17_units.build_emblem_joins: every site; the earliest counts), and
+    # the chapter it's yours from: the next, for a ring given after the battle (a chapter's _kizuna exploration, the Somniel).
+    after_battle = re.compile(r'(?:\b\w+_kizuna: |the Somniel, once that chapter is cleared)')
+    emblem_join, emblem_from = {}, {}
+    for gid, sites in d['emblem_joins'].items():
+        first = min(sites, key=lambda s: place[s['cid']])
+        emblem_join[gid] = first['cid']
+        emblem_from[gid] = after(first['cid']) if after_battle.search(first['how']) else first['cid']
     # The Somniel first follows the first chapter flagged Hub; the Expansion Pass's rings from Heroes come there
-    # (HubSequence.ContentsEvent -> ContentsRewardSequence.RewordAll, data-raw/fe17/README.md 2.12).
+    # (HubSequence.ContentsEvent -> ContentsRewardSequence.RewordAll, data-raw/fe17/README.md 2.12), so from the chapter after.
     first_hub = next(cid for cid in order if d['chapters'][cid]['hub'])
+    # Each base game Emblem's paralogue, which lifts its bond cap (its chapter's Help names it: "シグルド外伝"; Eirika's covers
+    # Ephraim, who shares her bond): the levels past the cap show from there under the spoiler block.
+    PARALOGUE_NAME = {'エフラム': 'エイリーク'}
+    paralogue_of = {}
+    for cid, c in d['chapters'].items():
+        m = re.match(r'(.+?)外伝$', c.get('help') or '')
+        if cid.startswith('CID_S') and m:
+            paralogue_of[m.group(1)] = cid
 
     units = []
     for u in d['units']:
@@ -167,7 +189,7 @@ def build():
             'personal': [s['name'] for s in u['personal_skills'] if s.get('name')],
             'sp': u['starting_sp'],
             'supportType': u['support_category']['name'],
-            'joinChapter': u['join']['cid'],
+            'joinChapter': after(u['join']['cid']) if u['join']['how'] == 'after' else u['join']['cid'],
             'join': {'how': u['join']['how'], 'note': u['join']['note']},
         }
         if u['expansion_pass']:
@@ -199,6 +221,8 @@ def build():
             'id': 'fe17-' + slug(e['name']),
             'name': e['name'],
             'joinChapter': emblem_join[e['gid']],
+            **({'controlFrom': emblem_from[e['gid']]} if emblem_from[e['gid']] != emblem_join[e['gid']] else {}),
+            **({'bondUnlock': paralogue_of[PARALOGUE_NAME.get(e['gid'][4:], e['gid'][4:])]} if PARALOGUE_NAME.get(e['gid'][4:], e['gid'][4:]) in paralogue_of else {}),
             **({'ring': e['ring_name']} if e['ring_name'] else {}),
             **({'expansionPass': True} if e['expansion_pass'] else {}),
             **({'engageAttack': e['engage_attack']['name']} if (e['engage_attack'] or {}).get('name') else {}),
@@ -260,7 +284,7 @@ def build():
         bond_rings.append({
             'game': game,
             **({'emblem': first['emblem'], 'world': first['world']} if first['emblem'] else {}),
-            'joinChapter': emblem_join[first['gid']] if first['gid'] else first_hub,
+            'joinChapter': emblem_from[first['gid']] if first['gid'] else after(first_hub),
             **({'expansionPass': True} if series.startswith('DLC') else {}),
             'rings': [{
                 'name': r['name'],

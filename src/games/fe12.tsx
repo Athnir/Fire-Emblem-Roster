@@ -21,7 +21,8 @@ import {
   FE12_SUPPORTS,
   FE12_UNITS,
 } from '../data/fe12/fe12Units'
-import { GbaPlanner, GbaRoster, GbaSupports, useGbaPlan, type GbaData } from '../gba/screens'
+import { GbaPlanner, GbaRoster, GbaSupports, useGbaPlan, useStory, type GbaData } from '../gba/screens'
+import { useSpoilerStore } from '../state/spoilerStore'
 import type { GbaAvatar, GbaJoinChoice, GbaStat, GbaStats, GbaUnit } from '../gba/types'
 import type { GameArt, MatchResult, MatchedFile } from '../logic/bulkAssetImport'
 import { telliusArt } from '../tellius/art'
@@ -278,8 +279,13 @@ function KrisLooks({ unit }: { unit: GbaUnit }) {
 
 /** Each chapter's limits on the class lines (MapTable +0x1c-0x27, checked at overlay 10 0x223cb18), for planning reclasses. */
 function Fe12Info() {
-  const open = FE12_CHAPTERS.filter((c) => FE12_CLASS_LIMITS.byChapter[c.id]?.some(Boolean))
-  const [at, setAt] = useState(open[0]?.id ?? '')
+  // Under the spoiler block, only the chapters reached, the one you're on first (the user's call, 2026-11-26).
+  const { view } = useStory(useFe12Data())
+  const block = useSpoilerStore((s) => s.block)
+  const reached = new Set(view.chapters.map((c) => c.id))
+  const open = FE12_CHAPTERS.filter((c) => FE12_CLASS_LIMITS.byChapter[c.id]?.some(Boolean) && (!block || reached.has(c.id)))
+  const [pick, setAt] = useState('')
+  const at = open.some((c) => c.id === pick) ? pick : ((block ? open[open.length - 1] : open[0])?.id ?? '')
   const limits = FE12_CLASS_LIMITS.byChapter[at] ?? []
   return (
     <div className="space-y-4">
