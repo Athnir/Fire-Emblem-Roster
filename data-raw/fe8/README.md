@@ -27,9 +27,9 @@ The Blazing Blade's layouts (`data-raw/fe7/README.md`): characters at `0x803D30`
 - **Trainees** (Ross, Amelia, Ewan): their first classes have ability 0x80000 and promote, into one of two classes, on reaching Lv
   10 (Serenes Forest; not traced in the code).
 - **Levels** (0x08017C18): a group record with the auto-level bit, for a unit of yours, calls 0x08018160: the unit is set to the
-  character's own level (+0x0B) and levels up for real (random, by growths) once for each level the record is above it. So Cormag's
-  Lv 1 record gives Lv 9, and Duessel (Eirika's route), Knoll (Eirika's), Innes and Saleh (Ephraim's) join with 1-2 random level-ups,
-  shown as the average. Serenes Forest gives one row per character, without them.
+  character's own level (+0x0B) and levels up for real (random, by growths) once for each level the record is above it. So Cormag
+  (Eirika's route, his Chapter 13 turn-5 record, Lv 11), Duessel (Eirika's), Knoll (Eirika's), Innes and Saleh (Ephraim's) join with
+  1-2 random level-ups, shown as the average. Serenes Forest gives one row per character, without them.
 
 ## Supports
 
@@ -45,7 +45,9 @@ Each route's chapters played in order, on Normal, as in The Blazing Blade's find
   Its units don't join (Ewan in Eirika's Chapter 11, Cormag in Ephraim's 10, Myrrh on the ship in Ephraim's 11: the Fire Emblem Wiki
   and Serenes Forest list none of them there). A variant-0 load does, before the preparations screen or after it (Natasha, Gerik,
   Myrrh in Chapter 16). Unconfirmed: nothing in the loader marks a scene's unit, so the variant is the sign, read from which loads the
-  joins line up with. A unit's level and class come from a variant-0 record where there is one (Joshua's scene record is Lv 1).
+  joins line up with. A unit's level and class come from a variant-0 record where there is one (Joshua's scene record is Lv 1), and
+  only from a load on the chapter's own map: Eirika's Chapter 13's opening loads a Lv 1 Cormag on its scene's map (0x3F) and deletes
+  him, and his turn-5 record is the one that joins.
 - **The preparations screen** (0x3E) takes your units off the map and deploys your army on the deploy group's tiles; its characters
   after the lord's are placeholders and place no one new.
 - **A variant-0 load on a cutscene's map** in a chapter's ending makes the unit yours (Knoll, at the end of Ephraim's Chapter 14);

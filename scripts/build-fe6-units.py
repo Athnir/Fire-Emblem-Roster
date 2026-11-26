@@ -25,13 +25,14 @@ SUPPORT_LEVELS = [61, 121, 201]
 CATH = 53
 CATH_NOTE = 'Talk to her with Roy in three chapters (she appears in 6, 8, 12, 16, 20 and 22); she joins on the third talk.'
 # Hugh asks for gold; the less he's paid, the lower his stats (Serenes Forest).
-NOTES = {39: 'He asks to be paid: 10,000 gold if you hold that much, otherwise 8,000, 6,000 or 5,000, by what you hold (the chapter's script, as the Armory reads it).'}
+# Clarine starts her own talk: her AI (script 0x085C9488) walks her to Roy on the other army's phase and talks to him (the pair at
+# 0x0810DB18, (02, 01)); the player's Talk is checked actor first (0x0806AF4C), so Roy can't start it.
+NOTES = {2: "She starts the talk herself: her AI walks her to Roy on the other army's phase (0x085C9488).",
+         39: "He asks to be paid: 10,000 gold if you hold that much, otherwise 8,000, 6,000 or 5,000, by what you hold (the chapter's script, as the Armory reads it)."}
 # Classes no promotion item works on, promoted by the story instead. A promotion item needs Lv 10 and the unit's class in its list
 # (0x8023770: the Hero Crest's to the Guiding Ring's, 0x086615E2-0x086615F8); the Lord is in none. Ch.21's and Ch.21x's endings give
 # Roy the Binding Blade and promote him with it (0x0806D0E4, the promotion routine 0x08027DB4), whatever his level.
 STORY_PROMOTIONS = {1: "Only by the story: at the end of Ch.21 (or Ch.21x), whatever level he's reached, when he takes up the Binding Blade. No promotion item works on a Lord."}
-# Levels the scripts' runs don't give (Dayan arrives as a green unit the plain run skips): Serenes Forest's.
-LEVELS = {6: 12}
 # The trial maps' bonus units (Hector, Eliwood...) are added by the game's code once it has been cleared; no group or script
 # places them, so they're not read yet.
 
@@ -74,32 +75,46 @@ def rank(points):
 
 def main():
     names, cnames = character_names(), class_names()
-    joined = {c: list(v) + [None] for c, v in joins().items()}
+    # Each join's (story index, how, partners, turn, level, class), its note, and the other joins (fe6_joins.joins: the other way
+    # through a split, a later chance).
+    joined = {c: list(v[:6]) + [None, v[6]] for c, v in joins().items()}
     if CATH in joined:
         joined[CATH] = [next(i for i, s in enumerate(STORY) if s[1] == 'fe6-12'), 'talk', [1], None, joined[CATH][4], joined[CATH][5],
-                        CATH_NOTE]
+                        CATH_NOTE, []]
 
     used = set()
     units = []
-    for c, (i, how, with_, turn, level, cls, note) in sorted(joined.items(), key=lambda x: (x[1][0], x[0])):
+    for c, (i, how, with_, turn, level, cls, note, also) in sorted(joined.items(), key=lambda x: (x[1][0], x[0])):
         p = personal(c)
         k = cls or p['class']
         kd = klass(k)
         used.add(k)
         if kd['promotes']:
             used.add(kd['promotes'])
-        level = level or LEVELS.get(c) or p['level'] or 1
+        level = level or p['level'] or 1
         if how == 'visit' and 1 in with_:
             with_ = []  # anyone can visit
         bases = {s: kd['bases'][s] + p['bases'][s] for s in ('hp', 'str', 'skl', 'spd', 'def', 'res', 'con')}
         bases['lck'] = p['bases']['lck']
         bases['mov'] = kd['bases']['mov']
         notes = [x for x in (note, NOTES.get(c)) if x]
+        # Their join on the other way through a split (Gonzalez on 10A, or on 10B) and a later chance (Perceval in Chapter 15): the
+        # Roster shows them, and the spoiler block takes the one on the route walked where the first isn't on it.
+        others = []
+        for j, how2, with2, turn2, level2, cls2, note2 in also:
+            assert cls2 in (None, k), (names[c], cls2, k)
+            if how2 == 'visit' and 1 in with2:
+                with2 = []
+            others.append({'chapter': STORY[j][1],
+                           'join': {'how': how2, **({'with': [names[w] for w in with2]} if with2 else {}),
+                                    **({'turn': turn2} if turn2 else {}), **({'note': note2} if note2 else {})},
+                           **({'level': level2} if level2 and level2 != level else {})})
         units.append({
             'id': f'fe6-{c}', 'name': names[c], 'classId': str(k), 'level': level,
             'joinChapter': STORY[i][1],
             'join': {'how': how, **({'with': [names[w] for w in with_]} if with_ else {}), **({'turn': turn} if turn else {}),
                      **({'note': ' '.join(notes)} if notes else {})},
+            **({'alsoJoins': others} if others else {}),
             'affinity': AFFINITIES.get(p['affinity'], ''),
             'bases': bases, 'growths': p['growths'],
             'ranks': {w: rank(v) for w, v in zip(WEAPONS, p['ranks']) if rank(v)},

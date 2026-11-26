@@ -104,6 +104,15 @@ describe('Blazing Blade units', () => {
     // Serenes Forest: Hector and Oswin arrive "during turn 3". The event's turn is 4, and the turn check (0x080782FC) runs it when
     // the turn counter equals it, on your phase.
     expect(byName('eliwood').get('Hector')!.join.turn).toBe(4)
+    // Pale Flower of Darkness's turn-10 check: against Kenneth, the three promoted foes' deaths (0x0807D4ED); against Jerme, the
+    // nine doors (0x0807D529). Karel comes when two or more foes fall, or four or more doors open.
+    expect(byName('hector').get('Karel')!.join.note).toMatch(/two or more of the three promoted foes \(against Kenneth\) or open four or more of the nine doors \(against Jerme\)/)
+    expect(byName('hector').get('Harken')!.join.note).toMatch(/at most one of the three promoted foes \(against Kenneth\) or open at most three of the nine doors \(against Jerme\)/)
+  })
+
+  it("names Hector's 19x pt 2 as the game does, its id kept", () => {
+    expect(FE7_CHAPTERS.find((c) => c.id === 'fe7-h-19xx')!.label).toBe('Ch.19x pt 2')
+    expect(FE7_CHAPTERS.some((c) => c.label === 'Ch.19xx')).toBe(false)
   })
 
   it('pairs every support both ways once, between units of the main story', () => {

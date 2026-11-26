@@ -27,20 +27,22 @@ def heading(entry, mode):
     text = r.text(r.u16(r.chapter(entry) + (0x72 if mode == 'Hector' else 0x70)))
     m = re.match(r'(Ch\. ([0-9]+x*)( pt 2)?|Prologue|Final Chapter): ', text)
     if m.group(2):
-        # The game's own "Ch. 19x pt 2" is called 19xx by Serenes Forest and the wikis.
-        return 'Ch.' + m.group(2) + ('x' if m.group(3) else '')
+        # The game's own name, "Ch. 19x pt 2" (text 0x5BD), as the Armory has it (the user's call, 2026-11-26: one naming in both,
+        # the game's; Serenes Forest and the wikis call it 19xx).
+        return 'Ch.' + m.group(2) + (' pt 2' if m.group(3) else '')
     return 'Final' if m.group(1) == 'Final Chapter' else m.group(1)
 
 
 def story(mode):
-    """(entry, chapter id, label) in story order, one per chapter (the two versions of a chapter as one)."""
+    """(entry, chapter id, label) in story order, one per chapter (the two versions of a chapter as one). The id of 19x pt 2 stays
+    fe7-h-19xx, as it was before the label took the game's name."""
     out = []
     slug = {'Lyn': 'lyn', 'Eliwood': 'e', 'Hector': 'h'}[mode]
     for entry in STORIES[mode]:
         if entry in SAME:
             continue
         label = heading(entry, mode)
-        out.append((entry, f'fe7-{slug}-{label.replace("Ch.", "").lower()}', label))
+        out.append((entry, f'fe7-{slug}-{label.replace("Ch.", "").replace(" pt 2", "x").lower()}', label))
     return out
 
 

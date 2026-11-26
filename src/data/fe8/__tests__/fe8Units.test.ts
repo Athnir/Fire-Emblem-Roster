@@ -28,7 +28,9 @@ const plain = (name: string) => name.replace(/ \(.*\)$/, '').replace('Kn.', 'Kni
 //    to his Lv 9 bases); Innes and Saleh on Ephraim's: Lv 3 and Lv 4 (2 each).
 //  - Knoll on Ephraim's route: his record (in Chapter 14's ending) says Lv 10 without the auto-level bit, so he's Lv 10 with his Lv 9
 //    bases.
-const EXCEPTIONS: Record<string, number> = { 'Duessel/eirika': 10, 'Knoll/eirika': 10, 'Innes/ephraim': 3, 'Saleh/ephraim': 4, 'Knoll/ephraim': 10 }
+//  - Cormag on Eirika's route: Lv 11 (2), his Chapter 13 turn-5 record (0x088BAEC0, the auto-level bit); the opening's Lv 1 record
+//    is a scene's, loaded on map 0x3F and deleted (fe8_joins counts only loads on the chapter's own map).
+const EXCEPTIONS: Record<string, number> = { 'Duessel/eirika': 10, 'Knoll/eirika': 10, 'Innes/ephraim': 3, 'Saleh/ephraim': 4, 'Knoll/ephraim': 10, 'Cormag/eirika': 11 }
 
 describe('Sacred Stones units', () => {
   it('joins higher where a record auto-levels, as the game does', () => {
@@ -37,8 +39,8 @@ describe('Sacred Stones units', () => {
       const u = FE8_UNITS.find((v) => v.name === name && v.story === story)!
       const sf = SF_BASES[name]
       expect([key, u.level]).toEqual([key, level])
-      // The characters' own levels (+0x0B): Duessel 8, Knoll 9, Innes 1, Saleh 2.
-      const extra = key === 'Knoll/ephraim' ? 0 : level - ({ Duessel: 8, Knoll: 9, Innes: 1, Saleh: 2 } as Record<string, number>)[name]
+      // The characters' own levels (+0x0B): Duessel 8, Knoll 9, Innes 1, Saleh 2, Cormag 9.
+      const extra = key === 'Knoll/ephraim' ? 0 : level - ({ Duessel: 8, Knoll: 9, Innes: 1, Saleh: 2, Cormag: 9 } as Record<string, number>)[name]
       // Bases (Serenes Forest's, less Knoll's added level) plus the average of the extra level-ups.
       const lower = name === 'Knoll' ? { hp: 1, str: 1 } : {}
       for (const s of GBA_GROWING) {
@@ -121,6 +123,15 @@ describe('Sacred Stones units', () => {
     expect(unitIn('eirika', 'Rennac').join.note).toMatch(/9,980 gold/)
     expect(join('ephraim', 'Syrene')).toBe('Ch.17 talk')
     expect(join(undefined, 'Lyon')).toBe('Postgame unlock')
+  })
+
+  it('says when the lords and Orson are away, from the scripts', () => {
+    // The route-split script sends the other lord away (UNITSET.0): Ephraim on Eirika's branch, back on her Chapter 15's turn 2;
+    // Eirika on Ephraim's, back at the start of his Chapter 15.
+    expect(unitIn(undefined, 'Ephraim').join.note).toMatch(/On Eirika's route he leaves at the split after Chapter 8 and comes back with Duessel and Knoll on turn 2 of Chapter 15/)
+    expect(unitIn(undefined, 'Eirika').join.note).toMatch(/^On Ephraim's route she leaves at the split after Chapter 8 and comes back at the start of Chapter 15/)
+    // The postgame's Orson is another record than Chapter 5x's (0x42), whom Chapter 8's opening turns and takes off the map.
+    expect(unitIn(undefined, 'Orson').join.note).toMatch(/In Chapter 5x he fights in Ephraim's party, a Paladin of Lv 3/)
   })
 
   it('pairs every support both ways once, with C, B and A at over 80, 160 and 240 points', () => {

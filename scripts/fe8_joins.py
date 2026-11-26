@@ -107,7 +107,9 @@ class Run(fe.Run):
     def load(self, ptr, army=False, keep_dead=False, variant=0, here=True):
         if not r.is_ptr(ptr):
             return
-        if not army:
+        # A record counts only from a load on the chapter's own map: Eirika's Chapter 13's opening loads a Lv 1 Cormag on its scene's
+        # map (0x3F) and deletes him; the turn-5 group's record (Lv 11, auto-levelled) is the one that joins.
+        if not army and here:
             self.note(ptr, variant)
         if not here:
             # A load on a cutscene's map (0x25): no one stands on the chapter's, but the unit is made all the same (the units

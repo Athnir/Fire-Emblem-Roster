@@ -25,10 +25,85 @@ def is_opening(e):
     return e['type'] == 2 and e['b'][0] == 1 and e['b'][2] == 0
 
 
+# The story's two splits (the Armory's FE6_FORK), by chapter entry: 10A and 11A, or 10B and 11B, after Chapter 9; Ilia's chapters
+# (17A to 20Ax) or Sacae's (17B to 20Bx) after 16x.
+SPLITS = [([10, 11], [26, 27]), ([17, 18, 19, 20, 36], [28, 29, 30, 31, 37])]
+# A character's ability (+0x28) that has the loader make its unit the character before it (0x08017764: the record of id - 1), so
+# Gonzalez's second record (0x39, 10B's) is Gonzalez (0x38), the one the talks name.
+REPOINT = 0x00800000
+
+
+def as_loaded(c):
+    """The character a unit loaded from character c's record is."""
+    return c - 1 if 1 < c < 0x100 and rom.u32(rom.CHARACTERS + 48 * (c - 1) + 0x28) & REPOINT else c
+
+
+def ways():
+    """Every way through the story, as the entries it leaves out: one way of each split played, the other's chapters skipped."""
+    out = [set()]
+    for a, b in SPLITS:
+        out = [p | set(b) for p in out] + [p | set(a) for p in out]
+    return out
+
+
 def joins():
-    """{character id: (story index, how, [talk partner ids], turn, level, class)} for the first chapter each character is yours in.
-    'start': your army at the chapter's start (the opening's units on your side, or the army group when no script places it);
-    'event': a later event brings them in on your side; 'talk': a talk makes them yours; 'end': the ending scene does."""
+    """{character id: (story index, how, [talk partner ids], turn, level, class, also)} for the first chapter each character is yours
+    in, in story order (both ways of each split in turn). `also`: their other joins, as [(story index, how, partners, turn, level,
+    class, note)]: the first on each way through the story where it's another (Gonzalez on 10A, or on 10B for the other way; Elffin
+    on 11B, or on Chapter 12), and a later chapter's second chance (second_chances: Perceval in Chapter 15)."""
+    first = first_joins()
+    also = {}
+    for skip in ways():
+        for c, v in first_joins(skip).items():
+            if c in first and v[0] != first[c][0] and all(a[0] != v[0] for a in also.get(c, [])):
+                also.setdefault(c, []).append(tuple(v) + (None,))
+    for c, v in second_chances(first).items():
+        also.setdefault(c, []).append(v)
+    return {c: tuple(v) + (sorted(also.get(c, [])),) for c, v in first.items()}
+
+
+def second_chances(found):
+    """{character: (story index, 'talk', partners, None, level, class, note)}: a later chapter that places a character an earlier
+    talk can recruit only while the flag that talk sets is clear (its opening's 0x22 past the load), and whose own talk recruits it:
+    Chapter 15's opening places Perceval only while 0x71, which Chapter 13's recruiting talks set, is clear."""
+    out = {}
+    for c, (i0, how, *_rest) in found.items():
+        if how != 'talk':
+            continue
+        sets = set()
+        for e in fe.event_list(fe.events_of(STORY[i0][0])['talk']):
+            if e['type'] == 4 and 0x08000000 <= e['ptr'] < 0x08800000:
+                cmds = fe.script(e['ptr'])
+                if [c, 0] in [a for _, op, a in cmds if op == 0x2B]:
+                    sets |= {a[0] for _, op, a in cmds if op == 0x34}
+        for j in range(i0 + 1, len(STORY)):
+            ev = fe.events_of(STORY[j][0])
+            guarded = None
+            for e in fe.event_list(ev['turn']):
+                if not (is_opening(e) and 0x08000000 <= e['ptr'] < 0x08800000):
+                    continue
+                cmds = fe.script(e['ptr'])
+                labels = {a[0]: k for k, (_, op, a) in enumerate(cmds) if op == 0x1B}
+                for k, (_, op, a) in enumerate(cmds):
+                    if op == 0x22 and a[1] in sets and labels.get(a[0], -1) > k:
+                        for _, op2, a2 in cmds[k:labels[a[0]]]:
+                            g = next((u for u in fe.unit_group(a2[0]) if u['char'] == c), None) if op2 == 0x12 else None
+                            guarded = guarded or g
+            if not guarded:
+                continue
+            partners = [e['b'][0] for e in fe.event_list(ev['talk']) if e['type'] == 4 and e['b'][1] == c
+                        and 0x08000000 <= e['ptr'] < 0x08800000 and [c, 0] in [a for _, op, a in fe.script(e['ptr']) if op == 0x2B]]
+            if partners:
+                out[c] = (j, 'talk', partners, None, guarded['level'], guarded['class'],
+                          f"Only if not recruited in Chapter {STORY[i0][2][len('Ch.'):]}.")
+    return out
+
+
+def first_joins(skip=()):
+    """{character id: [story index, how, [talk partner ids], turn, level, class]} for the first chapter each character is yours in,
+    the chapters in `skip` left out (the other way of a split). 'start': your army at the chapter's start (the opening's units on your
+    side, or the army group when no script places it); 'event': a later event brings them in on your side; 'talk': a talk makes them
+    yours; 'end': the ending scene does."""
     names = character_names()
     found = {}
     visited_by = {}
@@ -44,6 +119,8 @@ def joins():
             found[c][2] += [w for w in with_ if w not in found[c][2]]
 
     for i, (entry, _, _) in enumerate(STORY):
+        if entry in skip:
+            continue
         ev = fe.events_of(entry)
         turns = fe.event_list(ev['turn'])
         run = fe.Run(fe.World())
@@ -53,11 +130,14 @@ def joins():
             if is_opening(e):
                 run.run(e['ptr'])
         if not any(u['side'] == 'player' for u in run.units):
+            # The Final Chapter's code places your army on its group's tiles: the group's characters are placeholders too.
             for u in fe.unit_group(ev['army']):
-                run.units.append({**u, 'tile': u['end'], 'group': 'army'})
-        seen = {u['char']: u for u in run.units}
+                run.units.append({**u, 'tile': u['end'], 'group': 'army', 'army': True})
+        seen = {as_loaded(u['char']): u for u in run.units}
         for u in run.units:
-            if u['side'] == 'player':
+            # Your army's group (0x13) only deploys the units already yours onto its tiles (0x0800F324 goes through your living
+            # units), so its characters are placeholders, not joins (Chapter 12's lists Larum, whom only one way brings).
+            if u['side'] == 'player' and not u.get('army'):
                 add(u, i, 'start')
         lists = [('turn', e) for e in turns if not is_opening(e)]
         lists += [('talk', e) for e in fe.event_list(ev['talk'])]
@@ -97,7 +177,9 @@ def joins():
                 continue
             for _, _, grp in er.loads:
                 for g in grp:
-                    seen.setdefault(g['char'], g)
+                    # A unit the same script takes off again is a scene's (Thea's on 10B's turn 8), not the one that stays.
+                    if g['char'] not in er.removed:
+                        seen.setdefault(as_loaded(g['char']), g)
             turn = e['b'][0] if kind == 'turn' else None
             for c in er.recruits:
                 if pair and c in pair:
@@ -115,7 +197,7 @@ def joins():
         end = fe.Run(fe.World(), units=[dict(u) for u in run.units]).run(ev['end'])
         for _, _, grp in end.loads:
             for g in grp:
-                seen.setdefault(g['char'], g)
+                seen.setdefault(as_loaded(g['char']), g)
                 if g['side'] == 'player':
                     add(g, i, 'end')
         for c in end.recruits:
@@ -124,6 +206,8 @@ def joins():
     for c, v in found.items():
         if v[4] is None:
             for entry, _, _ in STORY:
+                if entry in skip:
+                    continue
                 ev = fe.events_of(entry)
                 for e in fe.event_list(ev['turn']) + fe.event_list(ev['talk']):
                     if not 0x08000000 <= e['ptr'] < 0x08800000:
@@ -134,7 +218,7 @@ def joins():
                         continue
                     for _, _, grp in er.loads:
                         for g in grp:
-                            if g['char'] == c and v[4] is None:
+                            if as_loaded(g['char']) == c and v[4] is None:
                                 v[4], v[5] = g['level'], g['class']
     for recruits, who in visited_by.items():
         for c in recruits:
@@ -148,5 +232,7 @@ if __name__ == '__main__':
     import sys
     sys.stdout.reconfigure(encoding='utf-8')
     names = character_names()
-    for c, (i, how, with_, turn, level, cls) in sorted(joins().items(), key=lambda x: (x[1][0], x[0])):
+    for c, (i, how, with_, turn, level, cls, also) in sorted(joins().items(), key=lambda x: (x[1][0], x[0])):
         print(c, names.get(c), STORY[i][2], how, [names.get(w) for w in with_], turn or '', 'Lv', level, 'class', cls)
+        for j, how2, with2, turn2, level2, cls2, note in also:
+            print('    also', STORY[j][2], how2, [names.get(w) for w in with2], turn2 or '', 'Lv', level2, 'class', cls2, note or '')

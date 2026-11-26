@@ -36,7 +36,14 @@ Each chapter's scripts played in story order: the opening (the starting enemies,
 group when no script places your units) gives who starts; each later turn, talk, location and misc event gives who it recruits or
 brings in on your side (a talk: the other speaker; a village: every visitor the script lets recruit); the end scene gives who joins
 at the end. Matches Serenes Forest's recruitment page. By hand: Cath (joins on her third talk with Roy, Chapter 12 at the
-earliest) and Dayan's level (12, Serenes').
+earliest).
+
+Your army's group (0x13) isn't a join: it deploys the units already yours onto its tiles (0x0800F324 walks your living units), so its
+characters are placeholders (Chapter 12's lists Larum). A unit loaded from a record whose character has ability 0x00800000 is the
+character before it (0x08017764: 10B's Gonzalez, record 0x39, is Gonzalez, 0x38). Each way through the two splits is also played on
+its own; a character's first join on a way, where it's another chapter, is kept as `alsoJoins` (Gonzalez, Klein and Thea on 10B,
+Geese on 11B, Niime on 20B), and so is a later chapter whose opening places a character only while the flag an earlier recruiting
+talk sets is clear (0x22 past the load: Perceval in Chapter 15, while 0x71 from Chapter 13's talks is clear).
 
 ## Not read yet
 

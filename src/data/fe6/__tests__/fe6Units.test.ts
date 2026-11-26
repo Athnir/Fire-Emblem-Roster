@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { reachedJoin } from '../../../gba/screens'
 import { GBA_GROWING, GBA_STATS } from '../../../gba/types'
 import { FE6_CHAPTERS, FE6_CLASSES, FE6_SUPPORTS, FE6_UNITS } from '../fe6Units'
 
@@ -41,6 +42,28 @@ describe('Binding Blade units', () => {
     expect(unitByName.get('Karel')!.join.with).toEqual(['Fir', 'Bartre'])
     expect(unitByName.get('Zelot')!.join.with).toEqual(['Roy', 'Noah', 'Trec'])
     expect(join('Fae')).toBe('Ch.15 end')
+  })
+
+  it("keeps each route's first join (fe6_joins: the other way through a split) and Perceval's second chance in Chapter 15", () => {
+    const label = (id: string) => FE6_CHAPTERS.find((c) => c.id === id)!.label
+    const also = (name: string) =>
+      (unitByName.get(name)!.alsoJoins ?? []).map((a) => `${label(a.chapter)} ${a.join.how}${a.level ? ` Lv ${a.level}` : ''}`)
+    // 10B's Gonzalez is his second record (0x39), which the loader makes Gonzalez (ability 0x00800000): Lv 11 there.
+    expect(also('Gonzalez')).toEqual(['Ch.10B talk Lv 11'])
+    expect(also('Klein')).toEqual(['Ch.10B talk'])
+    expect(also('Thea')).toEqual(['Ch.10B talk'])
+    expect(also('Geese')).toEqual(['Ch.11B talk'])
+    expect(also('Niime')).toEqual(['Ch.20B start'])
+    // Chapter 15's opening places Perceval only while 0x71, which Chapter 13's recruiting talks set, is clear.
+    expect(also('Perceval')).toEqual(['Ch.15 talk'])
+    expect(unitByName.get('Perceval')!.alsoJoins![0].join.note).toBe('Only if not recruited in Chapter 13.')
+    // One way's own: an army group's characters (0x13) are only the tiles your units deploy on, never a join.
+    for (const name of ['Larum', 'Echidna', 'Elffin', 'Bartre']) expect(also(name), name).toEqual([])
+    for (const u of FE6_UNITS) for (const a of u.alsoJoins ?? []) expect(FE6_CHAPTERS.some((c) => c.id === a.chapter), `${u.name} ${a.chapter}`).toBe(true)
+    // Under the spoiler block on route B, Gonzalez joins on 10B at that join's level; with neither reached, not yet.
+    const gonzalez = unitByName.get('Gonzalez')!
+    expect(reachedJoin(gonzalez, new Set(['fe6-9', 'fe6-10b'])).map((u) => [u.joinChapter, u.level])).toEqual([['fe6-10b', 11]])
+    expect(reachedJoin(gonzalez, new Set(['fe6-9']))).toEqual([])
   })
 
   it('pairs every support both ways once', () => {

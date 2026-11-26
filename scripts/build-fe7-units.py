@@ -36,10 +36,12 @@ NOTES = {
     27: 'If no one visits and her village survives, she joins with Erk in the next chapter (Serenes Forest).',
     51: 'If you played the side quest before, he must have survived it (Serenes Forest).',
     31: 'She asks for 20,000 gold (Serenes Forest).',
-    7: 'He or Harken appears on turn 10, not both: Karel if you defeat two or more of the promoted foes (against Jerme) or open four '
-       'or more doors (against Kenneth); Harken otherwise (Serenes Forest).',
-    56: 'He or Karel appears on turn 10, not both: Harken if you defeat fewer than two of the promoted foes (against Jerme) or open '
-        'fewer than four doors (against Kenneth) (Serenes Forest).',
+    # The turn-10 script's check, read in its code: against Kenneth, how many of flags 9-11 the three promoted foes' deaths set
+    # (0x0807D4ED, at most one: Harken); against Jerme, how many of the nine doors' flags 9-0x11 are set (0x0807D529, at most 3).
+    7: 'He or Harken appears on turn 10, not both: Karel if you defeat two or more of the three promoted foes (against Kenneth) or '
+       'open four or more of the nine doors (against Jerme); Harken otherwise (the turn-10 script, 0x0807D4ED and 0x0807D529).',
+    56: 'He or Karel appears on turn 10, not both: Harken if you defeat at most one of the three promoted foes (against Kenneth) or '
+        'open at most three of the nine doors (against Jerme) (the turn-10 script, 0x0807D4ED and 0x0807D529).',
     33: 'Only if she survived the earlier chapter she fought in; she appears once you cross into the north-west (Serenes Forest).',
     38: "He can't be deployed in the next chapter and its side quest (Serenes Forest).",
     55: 'Bartre must be deployed, as a Warrior of Lv 5 or more; she appears above the arena. Talk to her with Bartre; both must '
@@ -107,7 +109,7 @@ def main():
         # A side quest you can skip: where its joiners come in instead.
         skipped = {}
         for i, (entry, _, label) in enumerate(chs):
-            if label.endswith('x') and any(v[0] == i for v in found.values()):
+            if (label.endswith('x') or label.endswith('x pt 2')) and any(v[0] == i for v in found.values()):
                 alt = joins(mode, skip={entry})
                 for c, v in found.items():
                     if v[0] == i and c in alt and alt[c][0] != i:

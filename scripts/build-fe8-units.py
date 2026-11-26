@@ -40,9 +40,21 @@ POSTGAME = {
     44: 'Lagdou Ruins: defeat 200 or more enemies in one run', 39: 'Lagdou Ruins: clear the 7th floor',
     42: 'Lagdou Ruins: clear the 10th floor', 35: 'Lagdou Ruins: clear the 10th floor three times',
 }
-# What the scripts leave to the player or a check routine, in Serenes Forest's words (its recruitment page).
+# A postgame unit's earlier stint, another record of the same character (as the story's own time-away notes).
+POSTGAME_NOTES = {
+    36: "In Chapter 5x he fights in Ephraim's party, a Paladin of Lv 3 (his story record, 0x42: the opening's load at 0x089F25C0); "
+        "Chapter 8's opening turns him against you (0x089F2FB0) and takes him off the map (0x089F3004).",
+}
+# What the scripts leave to the player or a check routine, in Serenes Forest's words (its recruitment page), or the game's where read.
 NOTES = {
-    15: 'He, Forde and Kyle leave after Chapter 5x and come back on turn 2 of Chapter 8 (Serenes Forest).',
+    # Time away the route-split script (0x089F359C) sets: Eirika's branch goes on to Chapter 9 and sends Ephraim away (UNITSET.0 at
+    # 0x089F35F4, state 0x04010001); Eirika's Chapter 15 loads him back on turn 2 (0x089F640C) and clears it (UNITSET.1, 0x089F641C).
+    # Ephraim's branch sends Eirika away (0x089F362C); his Chapter 15 places her after the preparations (0x089FC890).
+    1: "On Ephraim's route she leaves at the split after Chapter 8 and comes back at the start of Chapter 15, after the preparations "
+       '(the split script, 0x089F362C; Chapter 15, 0x089FC890).',
+    15: "He, Forde and Kyle leave after Chapter 5x and come back on turn 2 of Chapter 8 (Serenes Forest). On Eirika's route he leaves "
+        'at the split after Chapter 8 and comes back with Duessel and Knoll on turn 2 of Chapter 15, enemy phase (the split script, '
+        '0x089F35F4; Chapter 15, 0x089F640C).',
     16: 'He leaves after Chapter 5x and comes back on turn 2 of Chapter 8 (Serenes Forest).',
     17: 'He leaves after Chapter 5x and comes back on turn 2 of Chapter 8 (Serenes Forest).',
     ('Eirika', 18): 'If not recruited, she leaves before turn 12 and comes back in Chapter 13 (Serenes Forest).',
@@ -146,7 +158,8 @@ def main():
             units.append(unit(c, level, cls, chs[i][1], join, None if shared else STORY_IDS[route], auto))
     for c, how in sorted(POSTGAME.items(), key=lambda x: list(POSTGAME).index(x[0])):
         p = personal(c)
-        units.append(unit(c, p['level'], p['class'], 'fe8-postgame', {'how': 'unlock', 'note': f'{how} (Serenes Forest).'}, None))
+        note = ' '.join(x for x in (f'{how} (Serenes Forest).', POSTGAME_NOTES.get(c)) if x)
+        units.append(unit(c, p['level'], p['class'], 'fe8-postgame', {'how': 'unlock', 'note': note}, None))
 
     # Every class a unit can reach, with its options.
     todo = list(used)
