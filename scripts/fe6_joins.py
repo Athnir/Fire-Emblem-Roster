@@ -31,6 +31,10 @@ SPLITS = [([10, 11], [26, 27]), ([17, 18, 19, 20, 36], [28, 29, 30, 31, 37])]
 # A character's ability (+0x28) that has the loader make its unit the character before it (0x08017764: the record of id - 1), so
 # Gonzalez's second record (0x39, 10B's) is Gonzalez (0x38), the one the talks name.
 REPOINT = 0x00800000
+# (character, story index) -> (the record the join's unit was loaded from, its group, its side): Dayan joins from his second record
+# (id 7), whose ranks the loader copies before it repoints him (0x08017764); 10B's Gonzalez from 0x39. A unit an event loads on the
+# enemy side gains Hard's levels (build-fe6-units.py, HARD), one the chapter starts with only what the Hard list gives it.
+RECORDS = {}
 
 
 def as_loaded(c):
@@ -95,7 +99,7 @@ def second_chances(found):
                         and 0x08000000 <= e['ptr'] < 0x08800000 and [c, 0] in [a for _, op, a in fe.script(e['ptr']) if op == 0x2B]]
             if partners:
                 out[c] = (j, 'talk', partners, None, guarded['level'], guarded['class'],
-                          f"Only if not recruited in Chapter {STORY[i0][2][len('Ch.'):]}.")
+                          f"Only if not recruited or defeated in Chapter {STORY[i0][2][len('Ch.'):]}.")
     return out
 
 
@@ -113,6 +117,8 @@ def first_joins(skip=()):
         if c not in names:
             return
         u = u_or_c if isinstance(u_or_c, dict) else (seen or {}).get(c)
+        if u:
+            RECORDS.setdefault((c, i), (u['char'], u.get('group'), u['side']))
         if c not in found:
             found[c] = [i, how, list(with_), turn, u['level'] if u else None, u['class'] if u else None]
         elif found[c][0] == i and found[c][1] == how == 'talk':
@@ -220,6 +226,7 @@ def first_joins(skip=()):
                         for g in grp:
                             if as_loaded(g['char']) == c and v[4] is None:
                                 v[4], v[5] = g['level'], g['class']
+                                RECORDS.setdefault((c, v[0]), (g['char'], None, g['side']))
     for recruits, who in visited_by.items():
         for c in recruits:
             if c in found and found[c][1] == 'event':

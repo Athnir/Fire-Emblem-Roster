@@ -73,7 +73,7 @@ export interface GbaUnit {
   /** Where else they join (The Binding Blade): the first join on the other way through a split (Gonzalez on 10A, or on 10B), or a
    * later chance (Perceval in Chapter 15). Shown in the Roster; under the spoiler block a unit whose `joinChapter` isn't on the route
    * walked joins at the first of these that is. */
-  alsoJoins?: { chapter: string; join: GbaJoin; level?: number }[]
+  alsoJoins?: { chapter: string; join: GbaJoin; level?: number; ranks?: Partial<Record<string, string>> }[]
   /** None in Mystery of the Emblem. */
   affinity?: string
   /** Their stats when they join: the class's bases plus their own (Luck is their own). */
@@ -93,6 +93,12 @@ export interface GbaUnit {
   altName?: string
   /** What only they can do (Gaiden's special attacks), shown in the Roster as a personal skill is. */
   traits?: string[]
+  /** Their average stats on Hard where a join gives them more (The Binding Blade: a foe an event loads gains the chapter's Hard
+   * levels of its class's growths), one row for each join that does, by its chapter; picked in the Unit Planner. */
+  hard?: { chapter: string; levels: number; bases: GbaStats }[]
+  /** The weapon ranks after a promotion into each class, from those they join with (The Binding Blade's promotion swaps the old
+   * class's ranks for the new class's). */
+  promotedRanks?: Record<string, Partial<Record<string, string>>>
 }
 
 /** One answer to a creation question for the Avatar (New Mystery's Kris): what it adds to the bases and the growths. */

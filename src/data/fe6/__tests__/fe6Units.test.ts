@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { reachedJoin } from '../../../gba/screens'
+import { reachedJoin, turnsFor } from '../../../gba/screens'
 import { GBA_GROWING, GBA_STATS } from '../../../gba/types'
-import { FE6_CHAPTERS, FE6_CLASSES, FE6_SUPPORTS, FE6_UNITS } from '../fe6Units'
+import { FE6_DATA } from '../../../games/fe6'
+import { FE6_CHAPTERS, FE6_CLASSES, FE6_SUPPORT_LEVELS, FE6_SUPPORTS, FE6_UNITS } from '../fe6Units'
 
 // Serenes Forest's Binding Blade tables, copied here to check the data built from the ROM against them.
 // Its trial-map units aren't read yet (the game's code adds them once it has been cleared), so they're left out here.
@@ -56,7 +57,7 @@ describe('Binding Blade units', () => {
     expect(also('Niime')).toEqual(['Ch.20B start'])
     // Chapter 15's opening places Perceval only while 0x71, which Chapter 13's recruiting talks set, is clear.
     expect(also('Perceval')).toEqual(['Ch.15 talk'])
-    expect(unitByName.get('Perceval')!.alsoJoins![0].join.note).toBe('Only if not recruited in Chapter 13.')
+    expect(unitByName.get('Perceval')!.alsoJoins![0].join.note).toBe('Only if not recruited or defeated in Chapter 13.')
     // One way's own: an army group's characters (0x13) are only the tiles your units deploy on, never a join.
     for (const name of ['Larum', 'Echidna', 'Elffin', 'Bartre']) expect(also(name), name).toEqual([])
     for (const u of FE6_UNITS) for (const a of u.alsoJoins ?? []) expect(FE6_CHAPTERS.some((c) => c.id === a.chapter), `${u.name} ${a.chapter}`).toBe(true)
@@ -84,5 +85,58 @@ describe('Binding Blade units', () => {
     expect(lord.name).toBe('Lord')
     expect(lord.storyPromotion).toMatch(/Ch\.21/)
     expect(FE6_CLASSES[lord.promotesTo!].name).toBe('Great Lord')
+  })
+})
+
+describe("Binding Blade units, the audit's marks (2026-11-29)", () => {
+  const u = (name: string) => FE6_UNITS.find((x) => x.name === name)!
+
+  it("joins with the class's ranks where the character has none, from the record the join loads (0x080176E4)", () => {
+    expect(u('Roy').ranks).toEqual({ sword: 'D' })
+    expect(u('Marcus').ranks).toEqual({ sword: 'D', lance: 'A', axe: 'E' })
+    expect(u('Cecilia').ranks).toEqual({ staff: 'C', anima: 'A' })
+    // Dayan's second record (id 7) has bow A; 10B's Gonzalez (record 0x39) the Brigand's Axe D.
+    expect(u('Dayan').ranks.bow).toBe('A')
+    expect(u('Gonzalez').alsoJoins?.find((a) => a.chapter === 'fe6-10b')?.ranks).toEqual({ axe: 'D' })
+    // Promotion swaps the old class's ranks for the new class's (0x0802529C): Roy's Sword three letters up, a Cavalier's gains Axe E.
+    expect(Object.values(u('Roy').promotedRanks!)[0]).toEqual({ sword: 'A' })
+    expect(Object.values(u('Noah').promotedRanks!)[0]).toEqual({ sword: 'B', lance: 'C', axe: 'E' })
+  })
+
+  it("gives the recruits an event loads as foes their Hard levels: the class growths x the chapter's levels / 100", () => {
+    const rutger = u('Rutger').hard![0]
+    expect(rutger).toMatchObject({ chapter: 'fe6-4', levels: 5 })
+    expect(rutger.bases.hp! - u('Rutger').bases.hp!).toBeCloseTo(3.5, 1)
+    expect(u('Cath').hard!.map((h) => [h.chapter, h.levels])).toEqual([['fe6-12', 9], ['fe6-16', 11], ['fe6-20a', 13], ['fe6-20b', 13], ['fe6-22', 14]])
+    // Perceval in Ch.13 starts on the map (the Hard list: none), in Ch.15 an event brings him.
+    expect(u('Perceval').hard!.map((h) => h.chapter)).toEqual(['fe6-15'])
+    expect(u('Raigh').hard).toBeUndefined()
+  })
+
+  it("adds the trial maps' eight bonus units, each by the clears it needs (0x08086A24)", () => {
+    const trial = FE6_UNITS.filter((x) => x.joinChapter === 'fe6-trials')
+    expect(trial.map((x) => x.name)).toEqual(['Narcian', 'Galle', 'Hector', 'Brunnya', 'Eliwood', 'Murdock', 'Zephiel', 'Guinivere'])
+    expect(trial.map((x) => x.join.note?.match(/cleared (once|\d+ times)/)?.[1])).toEqual(['once', '2 times', '3 times', '4 times', '5 times', '6 times', '7 times', '9 times'])
+    expect(u('Zephiel').bases).toMatchObject({ hp: 60, str: 24, skl: 20, spd: 14, lck: 15, def: 22, res: 24 })
+    expect(FE6_CHAPTERS.at(-1)).toEqual({ id: 'fe6-trials', label: 'Trial maps' })
+    expect(FE6_SUPPORTS.some((s) => trial.some((x) => x.id === s.a || x.id === s.b))).toBe(false)
+  })
+
+  it('counts support turns to each stop (60, 120, 200), the talk adding the last point', () => {
+    const turns = (a: string, b: string) => {
+      const s = FE6_SUPPORTS.find((x) => [x.a, x.b].sort().join() === [u(a).id, u(b).id].sort().join())!
+      return turnsFor(FE6_SUPPORT_LEVELS, s, FE6_DATA.supportStops)
+    }
+    expect(turns('Roy', 'Lilina')).toEqual([1, 16, 36])
+    expect(turns('Roy', 'Marcus')).toEqual([15, 45, 85])
+    expect(FE6_DATA.supportGain).toMatch(/side by side/)
+  })
+
+  it('says what blocks a join and what a talk asks', () => {
+    expect(u('Hugh').join.note).toMatch(/-1, 6,000: -2, 5,000: -3/)
+    expect(u('Thea').join.note).toMatch(/Klein's talk recruits her/)
+    expect(u('Douglas').join.note).toMatch(/isn't defeated in Ch\.16/)
+    expect(u('Cath').join.note).toMatch(/Once she's defeated she appears no more/)
+    expect(FE6_DATA.averagesText).toMatch(/lucky unit from an unlucky one/)
   })
 })

@@ -96,7 +96,12 @@ new rule, add it here.
   past what most playthroughs use, and can be raised.
 - **Planners estimate; they don't promise exact numbers** (user, 2026-11-02, Path of Radiance and Radiant Dawn): Fixed mode counts a
   level as one 100-EXP award, without the weapon's and the foe's growth changes, and Radiant Dawn's +1 on a level where every roll
-  fails is left out. The screens say the numbers can run a little low or a point off.
+  fails is left out. The screens say the numbers can run a little low or a point off: The Binding Blade's level-up rolled again when
+  nothing rises (up to twice, 0x08025104) too, the averages a rough guide to what to expect, mostly a way to tell a lucky unit from an
+  unlucky one (the user's words, 2026-12-05).
+- **A difficulty that makes a recruit stronger is a pick in the Unit Planner** (the audit, 2026-11-29): The Binding Blade's Hard gives
+  a foe a chapter's event loads that chapter's Hard levels of its class's growths before you recruit it (`hard` on a unit, one row per
+  join that gives it, averaged), shown on the Roster's card and picked as the planner's Difficulty.
 - **Blossom** (user, 2026-11-02): in Path of Radiance it's in Sothe's skills from the start and can be removed; in Radiant Dawn it's
   a tickbox, assumed kept on for the whole plan, as Aptitude is in Fates. Either way it's a carried skill and takes capacity.
 - **Items carried for their growths are picked for the whole plan** (user, 2026-11-29: Mystery of the Emblem's Starsphere and star

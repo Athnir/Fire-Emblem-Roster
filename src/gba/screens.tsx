@@ -111,6 +111,15 @@ export interface GbaData {
   rosterExtra?: (unit: GbaUnit) => ReactNode
   /** What the Roster calls a unit's `altName` ("In the translation"). */
   altNameLabel?: string
+  /** Where the points stop at each level until the pair's support talk, which adds the last one (The Binding Blade: 60, 120, 200),
+   * so the turns count to each stop, the talk, then on from there. */
+  supportStops?: number[]
+  /** More about how support points come, after the tab's first lines (The Binding Blade's limit per chapter). */
+  supportNote?: string
+  /** More about the averages, after the Unit Planner's first lines (The Binding Blade's level-ups rolled again). */
+  averagesText?: string
+  /** What Hard gives a unit with a `hard` row, said where it's shown. */
+  hardText?: string
   /** Each unit's average gain per level of each stat, where the game's roll makes it differ from the growth (Gaiden: one random byte
    * for all six rolls, and 1 HP when every roll fails), and what to say about it. Used for the averages in place of the growth. */
   expectedGrowths?: Record<string, Partial<GbaStats>>
@@ -154,6 +163,8 @@ export interface GbaPlan {
   more?: { at: number | null; to?: string }[]
   /** The growth items carried for the whole plan (`GbaData.heldGrowths`), by id. */
   held?: string[]
+  /** The join whose Hard stats the plan starts from (`GbaUnit.hard`), by its chapter; Normal's when unset. */
+  hard?: string
 }
 
 /** A planner keeps every class change the game allows, up to 30 (CLAUDE.md). */
@@ -498,6 +509,12 @@ export function useScreenshotUnit(unit: GbaUnit | undefined) {
   }, [unit, setUnitLabel])
 }
 
+function ranksText(ranks: Partial<Record<string, string>>): string {
+  return Object.entries(ranks)
+    .map(([w, r]) => `${w[0].toUpperCase()}${w.slice(1)} ${r}`)
+    .join(', ')
+}
+
 function chapterLabel(data: GbaData, id: string): string {
   return data.chapters.find((c) => c.id === id)?.label ?? id
 }
@@ -565,9 +582,19 @@ function rankedOf(data: GbaData, unitId: string) {
     .filter((x) => x.partner)
 }
 
-/** Turns of building up for each level: points needed less the start, over the gain per turn, rounded up. */
-function turnsFor(levels: number[], s: GbaSupport): (number | null)[] {
-  return levels.map((need) => (s.perTurn ? Math.max(0, Math.ceil((need - s.start) / s.perTurn)) : null))
+/** Turns of building up for each level: points needed less the start, over the gain per turn, rounded up. Where the points stop at
+ * each level until the support talk, which adds the last one (`stops`), each level's turns go to its stop, and the next starts from
+ * the point past it. */
+export function turnsFor(levels: number[], s: GbaSupport, stops?: number[]): (number | null)[] {
+  if (!s.perTurn) return levels.map(() => null)
+  if (!stops) return levels.map((need) => Math.max(0, Math.ceil((need - s.start) / s.perTurn)))
+  let at = s.start
+  let turns = 0
+  return stops.map((stop) => {
+    turns += Math.max(0, Math.ceil((stop - at) / s.perTurn))
+    at = Math.max(at, stop) + 1
+    return turns
+  })
 }
 
 /** Who the unit is, as Fates' Roster (user, 2026-11-05): their stats, growths, maximums and weapon ranks are in the Unit Planner, their
@@ -629,6 +656,20 @@ function UnitDetail({ data, unit: joined }: { data: GbaData; unit: GbaUnit }) {
               {t}
             </div>
           ))}
+          {/* What Hard adds, for each join that gives it more, once that chapter is on the walk shown. */}
+          {unit.hard
+            ?.filter((h) => data.chapters.some((c) => c.id === h.chapter))
+            .map((h) => (
+              <div key={h.chapter}>
+                <span className="text-neutral-500">On Hard{(unit.hard?.length ?? 0) > 1 || unit.alsoJoins?.length ? `, joining in ${chapterLabel(data, h.chapter)}` : ''}: </span>
+                about{' '}
+                {growingOf(data)
+                  .filter((s) => h.bases[s] !== undefined && h.bases[s] !== unit.bases[s])
+                  .map((s) => `+${Math.round((h.bases[s]! - unit.bases[s]!) * 10) / 10} ${labelOf(data, s)}`)
+                  .join(', ')}{' '}
+                <span className="text-neutral-500">({h.levels} levels of the class's growths)</span>
+              </div>
+            ))}
           {data.avatar?.classes[unit.id] && <div className="text-neutral-500">The class and the creation's answers are picked in the Unit Planner.</div>}
           {/* When they leave and come back: blank under the spoiler block (CLAUDE.md). */}
           {!block &&
@@ -1007,7 +1048,11 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
   if (!joined) return null
   // The Avatar as created (New Mystery's Kris), and every class of the unit's gender once the setting opens them all.
   const made = avatarUnit(data, joined, saved)
-  const unit = allClasses && made.reclassAll ? { ...made, reclass: made.reclassAll } : made
+  const opened = allClasses && made.reclassAll ? { ...made, reclass: made.reclassAll } : made
+  // On Hard, the join picked starts from its Hard averages (The Binding Blade's recruits a chapter's event loads as foes).
+  const hardRows = (opened.hard ?? []).filter((h) => data.chapters.some((c) => c.id === h.chapter))
+  const hardRow = hardRows.find((h) => h.chapter === saved?.hard)
+  const unit = hardRow ? { ...opened, bases: hardRow.bases } : opened
   const avatarOptions = data.avatar?.classes[unit.id]
   const start = data.classes[unit.classId]
   const first = changesOf(data, unit, start)
@@ -1190,8 +1235,23 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
               </p>
             ),
         )}
+        {hardRows.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-sm text-neutral-300">
+            <span className="text-xs text-neutral-500">Difficulty</span>
+            <select value={hardRow?.chapter ?? ''} onChange={(e) => update({ hard: e.target.value || undefined })} className={selectClass}>
+              <option value="">Normal</option>
+              {hardRows.map((h) => (
+                <option key={h.chapter} value={h.chapter}>
+                  Hard{hardRows.length > 1 || (opened.alsoJoins?.length ?? 0) > 0 ? `, joining in ${chapterLabel(data, h.chapter)}` : ''} (+{h.levels} levels)
+                </option>
+              ))}
+            </select>
+            {data.hardText && <span className="w-full text-xs text-neutral-500">{data.hardText}</span>}
+          </label>
+        )}
         <p className="text-xs text-neutral-500">
           {data.catchUp ? 'Average stats, from the level-up rule below.' : 'Average stats: each level adds the growth rate.'}{' '}
+          {data.averagesText ? `${data.averagesText} ` : ''}
           {data.growthScale ? `${data.growthScale.text} ` : ''}Stats stop at the{' '}
           {unit.caps ? "unit's own maximums" : "class's caps"} (green).{' '}
           {data.promotionText ?? 'A promotion item works from Lv 10 and starts again at Lv 1 (Serenes Forest).'}{' '}
@@ -1234,11 +1294,29 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
         {Object.keys(unit.ranks).length > 0 && (
           <p className="text-sm text-neutral-300">
             <span className="text-neutral-500">Weapon ranks as they join: </span>
-            {Object.entries(unit.ranks)
-              .map(([w, r]) => `${w[0].toUpperCase()}${w.slice(1)} ${r}`)
-              .join(', ')}
+            {ranksText(unit.ranks)}
+            {/* A join from another record (10B's Gonzalez) brings its own. */}
+            {unit.alsoJoins
+              ?.filter((a) => a.ranks && data.chapters.some((c) => c.id === a.chapter))
+              .map((a) => (
+                <span key={a.chapter} className="text-neutral-500">
+                  {' '}
+                  ({chapterLabel(data, a.chapter)}: {ranksText(a.ranks!)})
+                </span>
+              ))}
           </p>
         )}
+        {/* The ranks after each promotion the plan makes, from those they join with. */}
+        {unit.promotedRanks &&
+          Object.entries(unit.promotedRanks)
+            .filter(([id]) => classIds.includes(id))
+            .map(([id, ranks]) => (
+              <p key={id} className="text-sm text-neutral-300">
+                <span className="text-neutral-500">Weapon ranks on promoting to {data.classes[id]?.name ?? id}, from those they join with: </span>
+                {ranksText(ranks)}
+                <span className="text-neutral-500"> (the new class's ranks take the old class's place; weapon use adds more)</span>
+              </p>
+            ))}
         {data.expectedGrowthText && data.expectedGrowths?.[unit.id] && <p className="text-xs text-neutral-500">{data.expectedGrowthText}</p>}
         <SpellsLine data={data} unit={unit} plan={plan} steps={steps} />
         <StatTable
@@ -1304,6 +1382,7 @@ export function GbaSupports({ data: game }: { data: GbaData }) {
               <p className="text-xs text-neutral-500">
                 A pair starts with some points and gains more {data.supportGain ?? 'each turn it ends within reach'}; C, B and A need {data.supportLevels.join(', ')}{' '}
                 points. Turns are counted from the start. A unit can hold five support levels at most.
+                {data.supportNote ? ` ${data.supportNote}` : ''}
 
               </p>
               {/* C, B and A in view on a phone, no sideways scroll (user, 2026-11-05): the affinity, the points and the bonus go under
@@ -1329,7 +1408,7 @@ export function GbaSupports({ data: game }: { data: GbaData }) {
                           {partner.affinity} · {support.start} + {support.perTurn} a turn
                         </div>
                       </td>
-                      {turnsFor(data.supportLevels, support).map((t, i) => (
+                      {turnsFor(data.supportLevels, support, data.supportStops).map((t, i) => (
                         <td key={i} className="w-9 py-1 text-right tabular-nums text-neutral-200">
                           {t ?? '–'}
                         </td>
