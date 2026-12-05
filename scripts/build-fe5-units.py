@@ -114,14 +114,27 @@ JOIN_FIXES = {
     0x0A: ('Ch.16B', 'event', [], None, 'When Leif stops on the gate at (10, 11), which Reinkoch holds at the start, she appears '
                                         'beside him and joins ($99:ED8B, $99:EE24).'),
     0x29: ('Ch.16A', 'visit', ['Leif'], 'a house', 'Only if Leif left Ch.15 by the church ($FD:A91F).'),
-    0x12: ('Ch.6', 'visit', [], 'a house', 'Only if Murphy escaped in 4x ($99:A773).'),
+    0x12: ('Ch.6', 'visit', [], 'a house', 'Only if Murphy escaped in 4x, which opens only if all six civilians of Ch.4 escape '
+                                            '($99:920E, $99:A773).'),
 }
+# What opens the gaiden chapters these units join in, from the end scripts: Ch.4's tests the six civilians' escape flags, 149 to 154
+# ($99:920E); Ch.11's skips 11x on turn 30 or later, or without flag 144, Fred's escape, or the end's own while he's on the other
+# army, alive and not captured ($99:D48E, $99:D4FD); Ch.12's skips 12x once turn 20's event has set flag 5 ($99:E37C).
+OPENS_4X = 'Only if you reach 4x: all six civilians of Ch.4 must escape ($99:920E).'
+OPENS_11X = ('Only if you reach 11x: Ch.11 cleared in fewer than 30 turns, with Fred escaped, or alive and not captured at its end '
+             '($99:D48E, $99:D4FD).')
+OPENS_12X = 'Only if you reach 12x: Ch.12 cleared in fewer than 20 turns ($99:E37C).'
 # Conditions the join notes add, from the scripts.
 JOIN_NOTES = {
+    0x10: OPENS_4X,
+    0x1D: OPENS_11X,
+    0x1E: OPENS_11X,
+    0x18: OPENS_12X,
+    0x2B: OPENS_12X,
     0x15: 'Only if Jubel was carried to his house in Ch.3 ($8C:E867).',
     0x17: 'Only Safy can talk to him, so you need 2x, and only if he didn\'t die in 2x ($99:BBE5).',
     0x2A: 'Only if she didn\'t die as an enemy in Ch.5 ($99:DC3A).',
-    0x24: 'Or capture her and hold her to the end of 12x while Perne is yours ($FD:9700).',
+    0x24: 'Or capture her and hold her to the end of 12x while Perne is yours ($FD:9700). Either way, o' + OPENS_12X[1:],
     0xD4: 'Only if Olwen is dead or never joined ($8C:B6C6).',
     0x23: 'Not if he died in Ch.15 or 16B.',
     0xED: 'All eight knights must be turned by their families first; then Leif talks to him, or he walks to Leif ($7E:4976).',

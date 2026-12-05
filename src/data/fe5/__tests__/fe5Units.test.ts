@@ -58,6 +58,14 @@ describe('Thracia 776 units', () => {
     expect(unitByName.get('Misha')!.level).toBe(4)
   })
 
+  it('says what opens the gaiden chapter a unit joins in (the end scripts: $99:920E, $99:D4FD, $99:E37C)', () => {
+    const note = (name: string) => unitByName.get(name)!.join.note ?? ''
+    expect(note('Asbel')).toContain('all six civilians of Ch.4 must escape')
+    expect(note('Hicks')).toContain('all six civilians of Ch.4 escape')
+    for (const name of ['Fred', 'Olwen']) expect(note(name), name).toContain('Ch.11 cleared in fewer than 30 turns')
+    for (const name of ['Perne', 'Trude', 'Tina']) expect(note(name), name).toContain('Ch.12 cleared in fewer than 20 turns')
+  })
+
   it("promotes as the Master Seal's table and the story say (the Fire Emblem Wiki agrees)", () => {
     const promo = (name: string) => {
       const p = unitByName.get(name)!.promotion
