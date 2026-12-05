@@ -49,6 +49,8 @@ export interface Fe4Unit {
   protection?: 'removed' | 'retreats'
   /** What the data leaves unsettled about this unit. */
   unconfirmed?: string
+  /** When they leave the army and come back, shown in the Roster; blank under the spoiler block. */
+  away?: string[]
 }
 
 export interface Fe4Class {

@@ -79,7 +79,18 @@ starts in the home castle. Notes where the trigger isn't one the reader names (t
 
 Turn blocks: a chapter's turn count starts at 0 ($80:AF24); a new turn adds one and starts with your phase, phase 0
 ($81:A911). As a phase begins the game sends the turn and phase to the event table ($81:A9A6), and a block runs when they match
-($86:9C1D). So Dew and Edain (turn 2) arrive as your second turn begins, and the five Ch.6 units of turn 3 as your third.
+($86:9C1D). So Dew and Edain (turn 2) arrive as your second turn begins, and the five Ch.6 units of turn 3 as your third. A block
+on any turn under a castle's flag runs at the start of its phase once the flag is set: Lewyn, Silvia, Tailtiu, Claud, Hermina and
+Amid (and their pairs) at the start of your next phase after the castle is seized, Brigid at army 3's; a seize trigger's scene at
+once (Julia, Midir, Coirpre and Charlot).
+
+What the scenes check before a join, read from them: Ayra's talk opens only once Genoa is seized (Ch.1's opening closes flag 4,
+scene 0x23 opens it); Coirpre or Charlot only if Lutetia is seized before Cappadocia and Hannibal is alive (scene 0x152 tests Ch.9's
+flags 0 and 0x24 and skips the placement, $B1:D851), so Hannibal's talk too; Ares only if he and Javarro are both alive at your
+phase after Mergen is seized (scene 0xFF, flags 0x2B and 0x2D, $B2:8EAA). Time away (event command 66 takes a unit off, 49 and 53
+put one back): Deirdre when Madino is seized in Ch.3 (scene 0x73), for good; Quan, Ethlyn and Finn by Ch.4's opening, Finn back in
+Ch.7 (scene 0xF6); Julia by Ch.10's opening, back in the Final Chapter by Seliph's talk (scene 0x198, opened once Manfroy is
+defeated) or Julius's defeat (scene 0x1A0). Shown in the Roster, blank under the spoiler block.
 
 Iuchar and Iucharba: Ch.6's two talks with Larcei (or Creidne) set the same event flag (29), so only the first works; they share
 second-generation slot 6. The Roster lets the user pick which one joined (`FE4_CHOICES`).
@@ -101,7 +112,9 @@ When Ch.6 loads the game makes each mother's children from her and her lover:
 - Skills: both parents' bits through the child's mask at `$87:A975` (3 bytes per child id from 0x19): Astra, Luna and Sol pass
   only to Scáthach, Larcei, Patty and Lene; the protection bits never pass.
 - Items ($87:AA39): the child's own, then every item the +0x0B parent has (storage included) that the child's class can use;
-  rings always; of the holy weapons only Yewfelle, Forseti and the Valkyrie Staff (the rest go back); past seven, to storage.
+  rings always; of the holy weapons only Yewfelle, Forseti and the Valkyrie Staff, and those whatever the child's class ($87:AB51
+  returns them with carry clear and $87:AB7B hands them over, skipping the class check at $87:AB36; the rest go back); past seven, to
+  storage.
 - Gold: (father's + mother's) / 10 + 2000.
 - A mother without a lover, or dead (but Deirdre and Ethlyn), has her substitutes instead ($84:BAA1, $84:BAB3); a dead father
   still counts, with his stats when he died.

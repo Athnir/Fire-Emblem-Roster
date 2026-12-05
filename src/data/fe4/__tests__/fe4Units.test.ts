@@ -167,4 +167,17 @@ describe('Genealogy of the Holy War love, choices and rings', () => {
     expect(ringBonus(FE4_DATA, [leg.id, power.id])).toEqual({ stats: { str: 5 }, mov: 3 })
     expect(FE4_CLASSES[named('Sigurd').classId].skills).toContain('Canto')
   })
+
+  it("says what the scripts' joins wait on, and when units leave and come back (the audit's marks, 2026-11-29)", () => {
+    expect(named('Ayra').join?.note).toBe("Sigurd's talk with her opens only once Genoa is seized.")
+    // Scene 0x152 tests Cappadocia's flag and Hannibal's death; scene 0xFF Ares's and Javarro's.
+    for (const n of ['Coirpre', 'Charlot']) expect(named(n).join?.note, n).toMatch(/Only if Lutetia is seized before Cappadocia and Hannibal is alive/)
+    expect(named('Ares').join?.note).toMatch(/only if he and Javarro are both still alive then/)
+    // A block on any turn under a castle's flag runs at the start of its phase ($81:A9A6); a seize trigger at once.
+    expect(named('Lewyn').join?.note).toBe('Joins at the start of your next phase after Hochrhein is seized.')
+    expect(named('Brigid').join?.note).toBe("Joins at the start of army 3's next phase after Sylvale is seized.")
+    expect(named('Midir').join?.note).toBe('Joins once Yngvi is seized.')
+    expect(named('Finn').away).toEqual(["Taken off the map by Ch.4's opening; back in Ch.7 (scene 0xF6)."])
+    for (const n of ['Deirdre', 'Quan', 'Ethlyn', 'Julia']) expect(named(n).away, n).toHaveLength(1)
+  })
 })

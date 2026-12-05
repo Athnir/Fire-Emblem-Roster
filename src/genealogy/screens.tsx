@@ -71,6 +71,17 @@ function UnitDetail({ data, unit }: { data: Fe4Data; unit: Fe4Unit }) {
           {unit.protection && <div className="text-neutral-400">{PROTECTION[unit.protection]}</div>}
         </div>
       </div>
+      {/* When the unit leaves and comes back: spoilers, so blank under the spoiler block (whose view carries allChapters). */}
+      {unit.away && !data.allChapters && (
+        <div className="space-y-1 text-sm">
+          <h4 className="text-sm font-semibold text-neutral-200">Time away</h4>
+          <ul className="list-disc space-y-0.5 pl-5 text-neutral-400">
+            {unit.away.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {p && p.blood.length > 0 && (
         <div className="space-y-1">
           <h4 className="text-sm font-semibold text-neutral-200">Holy blood</h4>
@@ -334,8 +345,8 @@ export function Fe4Pairings({ data, all }: { data: Fe4Data; all?: Fe4Data }) {
         Each mother's children take after their parents as they stand when Ch.6 starts: their plans in the Unit Planner (by default
         promoted at Lv 20 and taken to 30). With no husband, or if she has died, her children's substitutes join instead ($84:BAA1); a
         father who died still counts, with his stats then. A father can only be picked once. Children also get the items of the parent
-        their holy blood comes from, if their class can use them (rings always; Yewfelle, Forseti and the Valkyrie Staff are the only
-        holy weapons that pass), and gold: a tenth of both parents', + 2000. Seliph starts with 2 leadership stars and Altena with 3
+        their holy blood comes from, if their class can use them (rings always), and Yewfelle, Forseti and the Valkyrie Staff, the only
+        holy weapons that pass, whatever their class ($87:AB51); and gold: a tenth of both parents', + 2000. Seliph starts with 2 leadership stars and Altena with 3
         ($87:AA39, $84:835E).
       </p>
       {mothers.map((mother) => {

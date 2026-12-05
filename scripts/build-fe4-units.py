@@ -25,8 +25,18 @@ NOTES = {
     # of seven; beating him sets the flag whose castle triggers put him in your army ($84:B5C3 raises the win, trigger 1E).
     'Chulainn': "Beat him in the arena: he's the seventh and last match for a unit fighting with anything but a bow.",
     'Beowolf': 'Anyone can talk to him; he asks to be paid 10,000 gold (Serenes Forest).',
-    # Seizing Mergen sets Chapter 7's flag 1; army 2's next phase runs scene 0xFD, and your next phase scene 0xFF (53 2500 00).
-    'Ares': 'At the start of your phase after Mergen is seized (once the enemy phase after it passes).',
+    # Seizing Mergen sets Chapter 7's flag 1; army 2's next phase runs scene 0xFD, and your next phase scene 0xFF (53 2500 00), which
+    # tests flag 0x2B (Ares's death) and 0x2D (Javarro's, the Lv 20 Ranger who arrives the enemy phase before) and skips putting him
+    # in your army if either is set ($B2:8EAA).
+    'Ares': ('At the start of your phase after Mergen is seized (once the enemy phase after it passes), only if he and Javarro are '
+             'both still alive then: if either has fallen, the scene leaves him out of your army.'),
+    # Ch.1's talk table offers Sigurd's talk under flag 4, which the opening closes and scene 0x23 opens again once Genoa is seized.
+    'Ayra': "Sigurd's talk with her opens only once Genoa is seized.",
+    # Scene 0x152 (seizing Lutetia) tests Ch.9's flag 0 (Cappadocia seized) and 0x24 (Hannibal's death): either set skips the
+    # placement ($B1:D851).
+    **{n: 'Only if Lutetia is seized before Cappadocia and Hannibal is alive: otherwise the scene places neither.' for n in
+       ('Coirpre', 'Charlot')},
+    'Hannibal': 'Coirpre or Charlot, who talks to him, joins only if Lutetia is seized before Cappadocia with him alive.',
     # Ch.6's four talks with the brothers share event flag 29 (0x1D): either talk sets it, and the talk table offers both only while
     # it's clear ($86:8294), so once one has joined the other can't be talked to; the brothers share slot 6.
     'Iuchar': "Only one of Iuchar and Iucharba joins: talking to either closes the other's talk (both talks share one event flag).",
@@ -44,6 +54,20 @@ NOTES = {
     **{n: 'Arrives as your turn 3 begins.' for n in ('Oifey', 'Tristan', 'Deimne', 'Diarmuid', 'Lester')},
 }
 UNCONFIRMED = {}
+# When units leave and come back (the Roster's rule: shown, and blank under the spoiler block): the scenes' and openings' event
+# command 66 takes a unit off the map, 49 and 53 put one back.
+AWAY = {
+    # Scene 0x73, run by seizing Madino (66 1000): never playable again.
+    'Deirdre': ['Taken off the map when Madino is seized in Ch.3, and never back.'],
+    # Ch.4's opening (66 0600, 66 1100, 66 0500).
+    'Quan': ["Taken off the map by Ch.4's opening, and never back."],
+    'Ethlyn': ["Taken off the map by Ch.4's opening, and never back."],
+    'Finn': ["Taken off the map by Ch.4's opening; back in Ch.7 (scene 0xF6)."],
+    # Ch.10's opening (66 2B00); in the Final Chapter Seliph's talk (scene 0x198, opened once Manfroy is defeated) or Julius's defeat
+    # (scene 0x1A0) brings her back (53 2B00 00).
+    'Julia': ["Taken off the map by Ch.10's opening; back in the Final Chapter when Seliph talks to her (once Manfroy is defeated) "
+              'or once Julius is defeated.'],
+}
 # The story's choices of who joins, which the Roster lets you pick.
 CHOICES = [
     {'id': 'fe4-iuchar', 'chapter': 'fe4-6', 'question': 'Which brother did Larcei (or Creidne) talk to first?',
@@ -95,8 +119,11 @@ def joins(persons):
                 if i not in persons:
                     continue
                 turn = b['turn'][1][0] if b['turn'] and b['turn'][0] == 0x21 and b['turn'][1][0] > 0 else None
+                # A block on any turn under a flag runs at the start of its phase once the flag is set ($81:A9A6 sends the turn and
+                # phase as a phase begins): your next phase (0), or another army's.
+                phase = b['turn'][1][1] if b['turn'] and b['turn'][0] == 0x21 and turn is None else None
                 flag = b['flags'][0][1][0] if b['flags'] else None
-                found.setdefault(i, (ch, 'event', [], turn, ('flag', flag, triggers) if flag is not None else None))
+                found.setdefault(i, (ch, 'event', [], turn, ('flag', flag, triggers, phase) if flag is not None else None))
     for i, p in persons.items():
         if i not in found and i < GEN2_FIRST_ID:
             found[i] = (0, 'start', [], None, None)
@@ -108,11 +135,15 @@ def condition_text(ch, cond, unit_name):
     if not cond:
         return None
     if cond[0] == 'flag':
-        _, flag, triggers = cond
+        _, flag, triggers, phase = cond
         setter = next((t for t in triggers if t['flag'] == flag), None)
         if not setter:
             return None
-        cond = ('trigger', setter['op'], bytes(setter['args']))
+        base = condition_text(ch, ('trigger', setter['op'], bytes(setter['args'])), unit_name)
+        if base and base.startswith('once ') and phase is not None:
+            whose = 'your next phase' if phase == 0 else f"army {phase}'s next phase"
+            return f'at the start of {whose} after {base[5:]}'
+        return base
     _, op, a = cond
     places = {lid: place(ev.place_names()[name]) for lid, kind, name, _, _ in ev.locations(ch) if kind == 0}
     if op == 0x02 and a[2] in places:
@@ -227,6 +258,8 @@ def main():
             u['join']['note'] = ' '.join(filter(None, [u['join'].get('note'), NOTES[u['name']]]))
         if u['name'] in UNCONFIRMED:
             u['unconfirmed'] = UNCONFIRMED[u['name']]
+        if u['name'] in AWAY:
+            u['away'] = AWAY[u['name']]
     choices = [{**c, 'options': [{**o, 'units': [by_name[n]['id'] for n in o['units']]} for o in c['options']]} for c in CHOICES]
 
     # Love ($83:850F, $83:8738): each mother's start and gain per player phase with each man, and the talks that add to it (event
