@@ -235,6 +235,7 @@ RECORD_FIELDS = {7: 'str', 8: 'skl', 9: 'wlv', 10: 'spd', 11: 'lck', 12: 'def', 
 CHAPTERS = 25
 LORD = 21
 CAP, HP_CAP, MAX_LEVEL, PROMOTE_LEVEL = 20, 52, 20, 10   # 15:$D0FE (and 15:$D099), 6:$9812
+XANE = 0x29
 
 
 class FE1:
@@ -404,8 +405,8 @@ def build(game):
             cls, level, stats, items = record_unit(rec)
             tile = game.map_tile(ch, row, col)
             # Only Marth can visit or seize (3:$9AEA: character 1; a Thief only opens chests).
-            if tile == 0xAE:  # a throne: seizing it, which ends the chapter, frees them
-                join = {'how': 'end', 'with': [eng[1]], 'note': f'Seizing the throne frees {eng[rec[0]]} (3:$9B46).'}
+            if tile == 0xAE:  # a throne: seizing it, which ends the chapter, frees them; no talk
+                join = {'how': 'end', 'note': f'Seizing the throne, which only {eng[1]} can do (3:$9AEA), frees {eng[rec[0]]} (3:$9B46).'}
             else:
                 join = {'how': 'visit', 'with': [eng[1]], 'note': f'Only {eng[1]} can visit (3:$9AEA).'}
                 if a in (0x81, 0x82):
@@ -444,6 +445,16 @@ def build(game):
                 join['note'] = ' '.join(notes)
                 add(becomes, ch, cls, level, stats, items, join,
                     {'lckRange': [0, 7], 'lckAverage': 3.5, 'exp': exp, 'foe': f[0], 'foeName': game.foe_name(f[0])[0]})
+
+    # Xane (0x29), the one Freelancer (class 16): its command (built into the menu at 11:$833F; the Switch text "Xane transformed:
+    # <class>") copies the record of an ally beside it, bytes 1-15 (class, level, HP and stats; the items, +19 on, stay), and sets
+    # the turn it ends to the turn + 4 + a random 0-3 (6:$B322, 15:$C068), when the saved record comes back (6:$A253); the level-up
+    # passes it over in any class but Freelancer (15:$D085).
+    for u in units:
+        if u['character'] == XANE:
+            u['traits'] = [f"Transform: next to an ally, {u['name']} takes on its class, level and stats, not its items, for 4 to 7 "
+                           f"turns (6:$B322: 4 and a random 0-3), then is as before (6:$A253). No levels are gained while "
+                           f"transformed: the level-up passes over {u['name']} in any class but Freelancer (15:$D085)."]
 
     classes = {}
     promos = game.promotions()

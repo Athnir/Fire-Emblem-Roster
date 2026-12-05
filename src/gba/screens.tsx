@@ -78,8 +78,13 @@ export interface GbaData {
   /** How a class change works, in the planner's note (the GBA games' promotion item when unset). */
   promotionText?: string
   /** The real chance per level of a listed growth, when the game's roll makes it differ (FE1: a random byte / 25 against the growth in
-   * tenths, so 25G/256 of G tenths: 0.977 of the listed rate), and what to say about it. */
-  growthScale?: { factor: number; text: string }
+   * tenths, so 25G/256 of G tenths: 0.977 of the listed rate), and what to say about it. A growth of `full` or more skips the roll and
+   * always grows (FE1's 10 tenths, 15:$D0EC). */
+  growthScale?: { factor: number; text: string; full?: number }
+  /** A tick box for the whole game (the user's call, 2026-11-29: Shadow Dragon and the Blade of Light's Mercurius): while ticked, the
+   * `units`' growths count `factor` times in the Unit Planner and the Bulk Viewer, for every level-up of the plan. Shown from the
+   * chapter `from` under the spoiler block, and kept as a game setting under `key`. */
+  growthTick?: { key: string; label: string; units: string[]; factor: number; from: string; text: string }
   /** The Avatar's creation (New Mystery's Kris), picked in the Unit Planner: the class from its list and the answers, which add to the
    * unit's own bases and growths. */
   avatar?: GbaAvatar
@@ -690,7 +695,7 @@ export function GbaRoster({ data: game }: { data: GbaData }) {
   )
 }
 
-interface Stage {
+export interface Stage {
   classId: string
   level: number
   stats: GbaStats
@@ -810,10 +815,20 @@ function projectCatchUp(data: GbaData, unit: GbaUnit, plan: GbaPlan): Stage[] {
   return stages
 }
 
+/** Whether the game's tick box (`growthTick`) is offered for a unit: theirs, and its chapter reached under the spoiler block. */
+const tickOffered = (data: GbaData, unit: GbaUnit | undefined) =>
+  !!data.growthTick && !!unit && data.growthTick.units.includes(unit.id) && data.chapters.some((c) => c.id === data.growthTick!.from)
+/** Whether the game's tick box is ticked (a game setting). */
+const useTickOn = (data: GbaData) => useGbaStore((s) => !!data.growthTick && !!s.settings?.[data.gameId]?.[data.growthTick.key])
+
 /** Average stats: each level adds the growth rate, held at the class's caps. Promoting adds the new class's gains where the game keeps
- * them (Con and Mov from the class), otherwise the difference between the classes' bases, and starts again at level 1. */
-function project(data: GbaData, unit: GbaUnit, plan: GbaPlan): Stage[] {
+ * them (Con and Mov from the class), otherwise the difference between the classes' bases, and starts again at level 1. `ticked`: the
+ * game's tick box counts for the unit (`growthTick`). */
+export function project(data: GbaData, unit: GbaUnit, plan: GbaPlan, ticked = false): Stage[] {
   if (data.catchUp || data.ownStats) return projectCatchUp(data, unit, plan)
+  const scale = data.growthScale
+  const real = (g: number) => (scale && !(scale.full !== undefined && g >= scale.full) ? g * scale.factor : g)
+  const tick = ticked && data.growthTick ? data.growthTick.factor : 1
   const capped = (stats: GbaStats, cls: GbaClass) => {
     const out = { ...stats }
     const caps = capsFor(unit, cls)
@@ -824,7 +839,7 @@ function project(data: GbaData, unit: GbaUnit, plan: GbaPlan): Stage[] {
     const out = { ...stats }
     const expected = data.expectedGrowths?.[unit.id]
     for (const s of growingOf(data))
-      out[s] = (out[s] ?? 0) + ((expected?.[s] ?? growthIn(unit, cls, s) * (data.growthScale?.factor ?? 1)) / 100) * Math.max(0, levels)
+      out[s] = (out[s] ?? 0) + (((expected?.[s] ?? real(growthIn(unit, cls, s))) * tick) / 100) * Math.max(0, levels)
     return capped(out, cls)
   }
   let cls = data.classes[unit.classId]
@@ -935,6 +950,7 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
   const allClasses = useGbaStore((s) => !!s.settings?.[data.gameId]?.[ALL_CLASSES])
   const setSetting = useGbaStore((s) => s.setSetting)
   const [capsPick, setCapsPick] = useState('')
+  const tickOn = useTickOn(data)
   if (!joined) return null
   // The Avatar as created (New Mystery's Kris), and every class of the unit's gender once the setting opens them all.
   const made = avatarUnit(data, joined, saved)
@@ -956,7 +972,10 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
   const patchTo = (i: number, v: string): Partial<GbaPlan> => (i === 0 ? { to: v } : i === 1 ? { to2: v } : i === 2 ? { to3: v } : withMore(i - 3, { to: v }))
   const update = (patch: Partial<GbaPlan>) => setPlan(data.gameId, unit.id, { ...plan, ...patch })
   const steps = stepsOf(data, unit, plan)
-  const stages = project(data, unit, plan)
+  // The game's tick box (the Mercurius), where it's this unit's to tick.
+  const offered = tickOffered(data, unit)
+  const ticked = offered && tickOn
+  const stages = project(data, unit, plan, ticked)
   const levels = (from: number, to = MAX_LEVEL) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)
   const finalClass = data.classes[stages[stages.length - 1].classId]
   const classIds = [...new Set(stages.map((st) => st.classId))]
@@ -1029,6 +1048,15 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
             <input type="checkbox" checked={allClasses} onChange={(e) => setSetting(data.gameId, ALL_CLASSES, e.target.checked)} />
             {data.reclassAllLabel}
           </label>
+        )}
+        {data.growthTick && offered && (
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm text-neutral-300">
+              <input type="checkbox" checked={ticked} onChange={(e) => setSetting(data.gameId, data.growthTick!.key, e.target.checked)} />
+              {data.growthTick.label}
+            </label>
+            <p className="text-xs text-neutral-500">{data.growthTick.text}</p>
+          </div>
         )}
         <div className="flex flex-wrap items-end gap-4 text-sm text-neutral-300">
           {offers.map(({ index, from, options, fromLevel }) => {
@@ -1540,12 +1568,13 @@ export function GbaBulkViewer({ data: game }: { data: GbaData }) {
   const [name, setName] = useState('')
   const set = sets.find((s) => s.id === source)
   const plans = set?.plans ?? current
+  const tickOn = useTickOn(data)
   // Only the units with a plan, as Fates' Team Viewer shows only the units in its sets (user, 2026-11-05).
   const rows = data.units.flatMap((joined) => {
     const unit = avatarUnit(data, joined, plans[joined.id])
     if (!isPlanned(plans[joined.id], defaultPlanOf(data, unit))) return []
     const plan = plans[joined.id] ?? defaultPlanOf(data, unit)
-    const stages = project(data, unit, plan)
+    const stages = project(data, unit, plan, tickOn && tickOffered(data, unit))
     const final = stages[stages.length - 1]
     const cls = data.classes[final.classId]
     return [{ unit, cls, level: final.level, stats: final.stats, growths: withClassGrowths(data, unit, cls), caps: capsFor(unit, cls) }]

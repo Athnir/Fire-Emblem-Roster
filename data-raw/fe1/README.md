@@ -24,8 +24,11 @@ Addresses below are bank:$addr.
   +18 0xFF once gone, +19..+22 items (item + 1), +23..+26 their uses.
 - **Growths** (15:$E1E0, u16 pointers by character − 1): 7 bytes, Str, Skl, weapon level, Spd, Lck, Def, HP, in tenths (Gotoh
   shares Elice's). The level-up (15:$D085, at 100 EXP, none at Lv 20) rolls a random byte / 25 (0-10) for each: a stat grows when
-  that's below its growth in tenths, always at 10. So a growth of G tenths is a chance of 25G/256 (a listed 90% is 87.9%). Res and Mov
-  never grow. With the Mercurius equipped (Marth's), a stat that grows gets +2 one time in four (15:$D116).
+  that's below its growth in tenths, always at 10 (15:$D0EC skips the roll: Cord's HP is the one growth at 10). So a growth of G
+  tenths below 10 is a chance of 25G/256 (a listed 90% is 87.9%), and 10 is 100%. Res and Mov never grow. With the Mercurius
+  equipped (Marth's), a stat that grows gets +2 one time in four (15:$D116), so each growth counts 1.25 times: the Unit Planner's tick
+  box for the whole game (the user's call, 2026-11-29), offered from Chapter 18, where Est brings one. (Chapter 6's chest at (17, 20)
+  holds a Killing Edge, visit value 7, item 6; not a Mercurius, item 7.)
 - **Caps** (15:$D0FE): 20 for every stat but HP, 52 for HP, in every class; Lv 20. Boots hold Mov at 12; the Talisman's Res is 7.
 
 ## Classes and promotion
@@ -45,7 +48,11 @@ Addresses below are bank:$addr.
   starting army.
 - **Village recruits** (3:$9466): whole records, given by a place to visit (3:$A0F1) whose first byte is 0x80; 0x81 / 0x82 give
   the chapter's first and second records (3:$9D58), Arran at (7, 19) and Samson at (10, 19) in Chapter 16, each only while the other
-  isn't in your army (3:$9B51-$9BA9). Only Marth can visit (3:$9AEA). Seizing Chapter 23's throne frees Elice.
+  isn't in your army (3:$9B51-$9BA9): picked in the Roster (or asked by the chapter bar at Chapter 16), the other leaving every
+  tab. Only Marth can visit (3:$9AEA). Seizing Chapter 23's throne, which only Marth does, frees Elice: no talk.
+- **Xane's Transform** (the Freelancer's command, built into the menu at 11:$833F): copies an adjacent ally's record bytes 1-15
+  (class, level, HP and stats; the items stay) and sets the turn it ends to the turn + 4 + a random 0-3 (6:$B322, 15:$C068); the
+  saved record comes back then (6:$A253). The level-up passes over character 0x29 in any class but Freelancer (15:$D085).
 - **Talks** (15:$EDB5 talker, $EDC4 foe, $EDE0 the character it becomes).
 - **Recruits that come to Marth** (3:$A3C1 -> 3:$A3DA: foe, character, conversation, a character that must be in your army): the foe
   joins on ending an enemy-phase move next to Marth (3:$8CE0, run in the foe loop after each foe's action, 3:$8317). Minerva needs

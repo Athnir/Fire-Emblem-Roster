@@ -32,6 +32,7 @@ def main():
             'id': f"fe1-{u['character']}", 'name': u['name'], 'classId': str(u['class']), 'level': u['level'],
             'joinChapter': f"fe1-{u['joinChapter']}", 'join': u['join'], 'bases': bases,
             'growths': {s: u['growths'][s] for s in GROWING}, 'ranks': {},
+            **({'traits': u['traits']} if u.get('traits') else {}),
         })
         used.add(u['class'])
     used |= {by_id[c]['promotesTo'] for c in used if by_id[c].get('promotesTo')}

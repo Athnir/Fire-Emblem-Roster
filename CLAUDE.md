@@ -99,9 +99,13 @@ new rule, add it here.
   fails is left out. The screens say the numbers can run a little low or a point off.
 - **Blossom** (user, 2026-11-02): in Path of Radiance it's in Sothe's skills from the start and can be removed; in Radiant Dawn it's
   a tickbox, assumed kept on for the whole plan, as Aptitude is in Fates. Either way it's a carried skill and takes capacity.
+- **A weapon that changes a unit's level-ups is a tick box for the whole game** (user, 2026-11-29: Shadow Dragon and the Blade of
+  Light's Mercurius, Marth's growths 1.25 times while it's equipped): in the Unit Planner, for the units it's theirs, offered under the
+  spoiler block from the chapter it can be had, counted in the Bulk Viewer too (`growthTick`, a game setting).
 - **The story's choices of who joins are picked in the Roster** (user, 2026-11-02: Path of Radiance's Nasir or Ena, and the
   Endgame royal; Genealogy's Iuchar or Iucharba; Thracia's route by Ch.15's exit, Olwen or Ilios, and Ced or Saias; Gaiden's and
-  Shadows of Valentia's desert, Deen or Sonya: the leader of the desert Celica's army takes falls there, the other joins, 2026-11-26);
+  Shadows of Valentia's desert, Deen or Sonya: the leader of the desert Celica's army takes falls there, the other joins, 2026-11-26;
+  Shadow Dragon and the Blade of Light's Chapter 16 villages, Arran or Samson, the audit's mark, 2026-11-29);
   the other options' units drop out of every tab. Genealogy's children and their
   substitutes follow the pairings the same way (a mother not picked yet keeps both).
 - **Genealogy's children join as the game makes them** (user, 2026-11-02): the code's formulas ($87:A869, $87:A6E6), from the

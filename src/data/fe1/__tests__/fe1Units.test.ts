@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { FE1_DATA } from '../../../games/fe1'
+import { project } from '../../../gba/screens'
 import { FE1_CHAPTERS, FE1_CLASSES, FE1_UNITS } from '../fe1Units'
 
 // Serenes Forest's FE1 tables (fetched 2026-11-03), to check the data built from the user's own dump against.
@@ -50,11 +52,41 @@ describe('Shadow Dragon and the Blade of Light units', () => {
     expect(join('Wendell')).toBe('Ch.5 talk Merric')
     expect(join('Darros')).toBe('Ch.2 talk Marth')
     expect(join('Tiki')).toBe('Ch.19 talk Bantu')
-    expect(join('Elice')).toBe('Ch.23 end Marth')
+    // Seizing Chapter 23's throne, which only Marth can do, frees Elice: no talk.
+    expect(join('Elice')).toBe('Ch.23 end')
+    expect(unitByName.get('Elice')!.join.note).toBe('Seizing the throne, which only Marth can do (3:$9AEA), frees Elice (3:$9B46).')
     expect(join('Gotoh')).toBe('Ch.25 start')
     expect(unitByName.get('Minerva')!.join.note).toContain('only with Maria')
     expect(unitByName.get('Wendell')!.join.note).toContain('Also joins on the enemy phase on ending a move next to Marth')
     expect(unitByName.get('Arran')!.join.note).toContain('Arran or Samson, not both')
+  })
+
+  it("picks Arran or Samson in the Roster, the other leaving every tab (Chapter 16's villages, 3:$9B51-$9BA9)", () => {
+    const [choice] = FE1_DATA.choices!
+    expect(choice.after).toBe('fe1-15')
+    expect(choice.options.map((o) => [o.id, o.leaves?.map((id) => FE1_UNITS.find((u) => u.id === id)!.name)])).toEqual([
+      ['arran', ['Samson']],
+      ['samson', ['Arran']],
+    ])
+  })
+
+  it("says what Xane's Transform does: the ally's class, level and stats for 4 to 7 turns, and no levels meanwhile", () => {
+    expect(unitByName.get('Xane')!.traits).toEqual([
+      'Transform: next to an ally, Xane takes on its class, level and stats, not its items, for 4 to 7 turns (6:$B322: 4 and a random 0-3), then is as before (6:$A253). No levels are gained while transformed: the level-up passes over Xane in any class but Freelancer (15:$D085).',
+    ])
+  })
+
+  it('averages a level-up as the game rolls it: 250/256 of a growth, a 100% growth always, and the Mercurius 1.25 times', () => {
+    const final = (name: string, targetLevel: number, ticked = false) => {
+      const stages = project(FE1_DATA, unitByName.get(name)!, { promoteAt: null, targetLevel }, ticked)
+      return stages[stages.length - 1].stats
+    }
+    // Cord's HP growth is the game's one 100% (10 tenths, 15:$D0EC skips the roll): 17 levels add 17.
+    expect(final('Cord', 20).hp).toBeCloseTo(20 + 17, 6)
+    // Marth's 90% HP over 19 levels: 90% x 250/256, and with the Mercurius 1.25 times that.
+    expect(final('Marth', 20).hp).toBeCloseTo(18 + 19 * 0.9 * (250 / 256), 6)
+    expect(final('Marth', 20, true).hp).toBeCloseTo(18 + 19 * 0.9 * (250 / 256) * 1.25, 6)
+    expect(FE1_DATA.growthTick).toMatchObject({ units: ['fe1-1'], factor: 1.25, from: 'fe1-18' })
   })
 
   it('promotes with the items, holds stats at 20 and HP at 52', () => {
