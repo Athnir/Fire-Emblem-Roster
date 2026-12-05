@@ -209,6 +209,8 @@ class Run:
                     if old:
                         self.units.remove(old)
                     u = self.place({**new, 'row': tile[0], 'col': tile[1]}, PLAYER)
+                    # The foe unit it replaces: the swap keeps that unit's HP and max HP ($87:87F0, $87:881D).
+                    u['replaces'] = old
                     self.recruits.append(u)
             elif c == 0x11:
                 self.world.flags.add(ops[0] | ops[1] << 8)

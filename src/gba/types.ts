@@ -212,6 +212,17 @@ export interface GbaAffinity {
   dodge: number
 }
 
+/** An item that changes its carrier's growths at each level-up (Mystery of the Emblem's Starsphere and star shards, $83:BD75): what it
+ * adds, and from which chapter of each story it can be had. `works: false`: the game's code skips it (Capricorn, $83:BD88), so it adds
+ * nothing, though its row is shown. */
+export interface GbaHeldGrowth {
+  id: string
+  name: string
+  growths: Partial<GbaStats>
+  from: Record<string, string>
+  works?: false
+}
+
 /** A fixed support (Mystery of the Emblem): with the giver in reach, the receiver gets the bonus. */
 export interface GbaSupportBonus {
   giver: string

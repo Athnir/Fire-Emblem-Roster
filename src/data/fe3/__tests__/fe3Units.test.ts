@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { FE3_CHAPTERS, FE3_CLASSES, FE3_STORIES, FE3_SUPPORT_BONUSES, FE3_UNITS } from '../fe3Units'
+import { FE3_DATA } from '../../../games/fe3'
+import { project } from '../../../gba/screens'
+import { FE3_CHAPTERS, FE3_CLASSES, FE3_HELD_GROWTHS, FE3_STORIES, FE3_SUPPORT_BONUSES, FE3_UNITS } from '../fe3Units'
 
 // Serenes Forest's Mystery of the Emblem tables, copied here to check the data built from the ROM against them, under the
 // translation patch's names (Serenes Forest's own are the older fan names: Sheeda is Caeda, Saji is Bord, Maji is Cord...).
@@ -26,10 +28,9 @@ describe('Mystery of the Emblem units', () => {
       const units = inBook(book)
       expect([book, units.map((u) => u.name).sort()]).toEqual([book, Object.keys(SF_BASES[book - 1]).sort()])
       for (const u of units) {
+        // Navarre included: a talk's swap keeps the foe unit's HP and max HP ($87:87F0, $87:881D), 19 for his foe record, Serenes
+        // Forest's figure (his own record has 20).
         const sf = [...SF_BASES[book - 1][u.name]]
-        // Navarre: his own record has 20 HP; a talk recruit joins with the HP its enemy unit had ($87:87A9), 19 for his foe record,
-        // which is Serenes Forest's figure.
-        if (book === 1 && u.name === 'Navarre') sf[1] = 20
         expect([book, u.name, u.level, ...STATS.map((s) => u.bases[s])]).toEqual([book, u.name, ...sf])
       }
     }
@@ -87,6 +88,47 @@ describe('Mystery of the Emblem units', () => {
     expect(unitIn(2, 'Rickard').join.note).toBe(
       "If Julian doesn't recruit him in Ch.5 and he isn't defeated there, he's back in Ch.6 as a foe, and a talk with Julian recruits him.",
     )
+  })
+
+  it("says the rest the scripts check: Book 2's Jeorge, Astram and Roshea, Samuel's disguise; Catria's and Palla's from the files", () => {
+    expect(unitIn(1, 'Navarre').join.note).toBe('Joins with the HP and max HP of the foe unit the talk replaces, 19, not the 20 of his own record (the swap keeps both).')
+    expect(unitIn(2, 'Jeorge').join.note).toBe("Only if he wasn't defeated in Ch.5, where he's a foe (Ch.8's opening loads him only then).")
+    expect(unitIn(2, 'Astram').join.note).toMatch(/^Only if he wasn't defeated in Ch\.7, 8 or 9/)
+    expect(unitIn(2, 'Roshea').join.note).toMatch(/^Only if he wasn't defeated in Ch\.18/)
+    expect(unitIn(2, 'Samuel').join.note).toBe("Shown as Navarre, with Navarre's portrait, until the talk.")
+    for (const name of ['Catria', 'Palla']) expect(unitIn(1, name).join.note, name).not.toMatch(/Serenes/)
+    expect(unitIn(2, 'Sheena').join.note).not.toMatch(/Serenes/)
+  })
+
+  it("promotes Merric into a Bishop of his own ($83:D3B8): its bases on his Mage's off, HP and the weapon level not lifted", () => {
+    for (const book of [1, 2] as const) {
+      const mage = FE3_CLASSES[unitIn(book, 'Merric').classId]
+      expect(mage.name).toBe('Mage')
+      expect(mage.promotesTo).toBe('27')
+    }
+    expect(FE3_CLASSES['27'].gains).toEqual({ str: 3, skl: 3, spd: 2, def: 1, res: 4, hp: 0, wlv: 0 })
+    // Every other Mage still promotes to the Bishop everyone gets.
+    expect(FE3_CLASSES['25'].promotesTo).toBe('26')
+  })
+
+  it("gives Xane his Transform as a trait, and Arran or Samson as a pick in the Roster", () => {
+    for (const book of [1, 2] as const) expect(unitIn(book, 'Xane').traits?.[0]).toMatch(/^Transform: /)
+    const [choice] = FE3_DATA.choices!
+    expect(choice.after).toBe('fe3-1-12')
+    expect(choice.options.map((o) => o.leaves?.map((id) => FE3_UNITS.find((u) => u.id === id)!.name))).toEqual([['Samson'], ['Arran']])
+  })
+
+  it("adds the Starsphere's and the star shards' rows to the growths ($83:BDCC), Capricorn's shown but skipped ($83:BD88)", () => {
+    const row = (id: string) => FE3_HELD_GROWTHS.find((h) => h.id === id)!
+    expect(row('starsphere').from).toEqual({ book1: 'fe3-1-15', book2: 'fe3-2-34' })
+    expect(row('leo').growths).toEqual({ str: 50, def: -10 })
+    expect(row('capricorn')).toMatchObject({ growths: { hp: 20, wlv: 30, def: 10, skl: -10, spd: -10 }, works: false })
+    const marth = unitIn(2, 'Marth')
+    const plan = { promoteAt: null, targetLevel: marth.level + 10 }
+    const str = (held: string[]) => project(FE3_DATA, marth, { ...plan, held }).at(-1)!.stats.str!
+    // Leo's +50 on Marth's Str growth of 50: 100%, a point a level; Capricorn adds nothing.
+    expect(str(['leo']) - str([])).toBeCloseTo(10 * 0.5, 6)
+    expect(str(['capricorn'])).toBeCloseTo(str([]), 6)
   })
 
   it('gives each support bonus between units of one book', () => {

@@ -33,12 +33,10 @@ NOTES = {
     (1, 37): 'Visiting this village shuts the other: Arran or Samson, not both (its script walls off the other village).',
     (1, 38): 'Visiting this village shuts the other: Arran or Samson, not both (its script walls off the other village).',
     (1, 30): 'Her talk with Marth needs Maria in your army (its script checks).',
-    (1, 28): 'Only if Minerva is in your army (Serenes Forest).',
-    (1, 47): 'Only if Minerva is in your army (Serenes Forest).',
+    # Ch.11's opening loads them only with Minerva in your army ($8C:AFEE).
+    (1, 28): "Only if Minerva is in your army (Ch.11's opening loads her only then).",
+    (1, 47): "Only if Minerva is in your army (Ch.11's opening loads her only then).",
     (1, 42): 'Her village needs Minerva in your army (its script checks).',
-    # A talk recruit takes the HP its enemy unit had ($87:87A9 copies it into the new unit, $7F:4403); only Navarre's two records
-    # differ (19 as a foe, 20 as yours).
-    (1, 18): 'He joins with the HP he had as a foe (19 when unhurt; the talk keeps it), out of a max HP of 20.',
     # Ch.6's opening ($8C:BBAE) places him as a foe only while flag 6 is clear: Julian's talk in Ch.5 sets it ($8B:8C3B), and so does
     # his fall there (the program's death flags, $83:BFD0). Ch.6's talk with Julian ($8B:8BF4) recruits him.
     (2, 7): "If Julian doesn't recruit him in Ch.5 and he isn't defeated there, he's back in Ch.6 as a foe, and a talk with Julian "
@@ -48,8 +46,57 @@ NOTES = {
     # not an altar.
     (2, 48): 'Joins when Marth reaches her room in Ch.14, once he has made the Starsphere there (all twelve star shards in your army; '
              'its script checks).',
-    (2, 128): 'Only if Samson and all the Gra soldiers survived (Serenes Forest).',
+    # Ch.17's death events for Samson and the ten soldiers set flag 18, which ends her talk.
+    (2, 128): "Only if Samson and all the Gra soldiers survive (any one's fall ends her talk: Ch.17's death events).",
+    # Ch.8's opening loads the foe Jeorge only while flag 16 is clear ($8C:BA65); his death as a foe Sniper in Ch.5 sets it ($8B:8843).
+    (2, 32): "Only if he wasn't defeated in Ch.5, where he's a foe (Ch.8's opening loads him only then).",
+    # Ch.16's opening loads Astram only while flag 17, the program's for his fall in Book 2, is clear ($8C:BA76, $83:BFD0); he's a foe in
+    # Ch.7, 8 and 9.
+    (2, 43): "Only if he wasn't defeated in Ch.7, 8 or 9, where he's a foe (Ch.16's opening loads him only then), and with Jeorge, "
+             'who talks to him, in your army.',
+    # Ch.19's opening closes his village at (26, 22) with SET_TILE when flag 24, his fall's, is set ($8C:BBC4); he's a foe in Ch.18.
+    (2, 22): "Only if he wasn't defeated in Ch.18, where he's a foe (Ch.19's opening closes his village then).",
+    # Ch.6's foe ($89:A38D) carries Navarre's name and portrait until the talk swaps in Samuel ($88:8B28).
+    (2, 112): "Shown as Navarre, with Navarre's portrait, until the talk.",
 }
+# Xane, name id 0x28: the menu offers him alone the Transform command ($83:E5EE and the other menu checks), the EXP routine gives him
+# none while he's in any class but his own Commando (class 0x14, $83:AD13), and no promotion item works on him ($83:EFB9). How long a
+# Transform lasts and what it copies weren't traced: Fire Emblem Wiki's, credited.
+XANE = 0x28
+XANE_TRAIT = ("Transform: next to an ally, Xane takes on its class and stats for a while (Fire Emblem Wiki: 7 to 10 turns, keeping his "
+              "own HP); the menu offers the command to him alone. While in any class but his own Commando he gains no EXP, and no "
+              "promotion item works on him (both the game's code).")
+# Merric, name id 0x11: the promotion items' handler ($83:D3B8) checks his name first, takes his Mage bases off ($93:D9FF), makes him
+# class 0x1B, a Bishop of his own ($83:D3D5), puts its bases on ($93:D951) and sets Lv 1, skipping the HP and weapon-level lift
+# ($83:FD2B). His Mage is a class of its own here, promoting to it.
+MERRIC, MAGE, MERRIC_BISHOP = 0x11, 0x19, 0x1B
+MERRIC_MAGE = 'merric-25'
+# What a unit carries changes its growths at each level-up ($83:BD75, each of the eight rolls): the Starsphere (0x7E) +30 to every
+# growth; each star shard (0x6E-0x78) its row of $83:BDCC (Str, Def, Skl, Spd, Lck, Res, HP, Wlv, signed); Capricorn (0x79) has a row
+# but the check before the table ($83:BD88: CMP #$0079 / BCS) skips it. Where each turns up (the Armory's maps, from the ROM): the
+# Starsphere in Book 1's Ch.15 chest, made in Book 2's Ch.14 from the twelve shards ($8B:849E), the shards over Book 2.
+STARSPHERE, SHARDS, SHARD_TABLE = 0x7E, range(0x6E, 0x7A), 0x83BDCC
+SHARD_COLUMNS = ['str', 'def', 'skl', 'spd', 'lck', 'res', 'hp', 'wlv']
+HELD_FROM = {0x7E: {'book1': 15, 'book2': 34}, 0x6E: 26, 0x6F: 32, 0x70: 30, 0x71: 23, 0x72: 25, 0x73: 26, 0x74: 28, 0x75: 29,
+             0x76: 26, 0x77: 27, 0x78: 28, 0x79: 29}
+
+
+def held_growths():
+    """The Starsphere and the star shards: what each adds to a carrier's growths, whether the game uses it, and from which chapter of
+    each book it can be had."""
+    names = fn.item_names()
+    o = r.lo(SHARD_TABLE)
+    assert R[r.lo(0x83BD88):r.lo(0x83BD88) + 4] == bytes([0xC9, 0x79, 0x00, 0xB0]), 'Capricorn skipped'
+    out = [{'id': 'starsphere', 'name': names[STARSPHERE], 'growths': {s: 30 for s in SHARD_COLUMNS},
+            'from': {b: f'fe3-{b[-1]}-{n}' for b, n in HELD_FROM[STARSPHERE].items()}}]
+    for i in SHARDS:
+        row = [v - 256 if v >= 128 else v for v in R[o + 8 * (i - 0x6E):o + 8 * (i - 0x6E) + 8]]
+        e = {'id': names[i].lower(), 'name': names[i], 'growths': {s: v for s, v in zip(SHARD_COLUMNS, row) if v},
+             'from': {'book2': f'fe3-2-{HELD_FROM[i]}'}}
+        if i >= 0x79:
+            e['works'] = False
+        out.append(e)
+    return out
 
 
 def personal(char):
@@ -96,6 +143,16 @@ def main():
             bases.update({'lck': p['lck'], 'hp': c['hp'] if p['hp'] == 0xFF else p['hp'], 'wlv': c['wlv'] if p['wlv'] == 0xFF else p['wlv'],
                           'mov': c['mov']})
             notes = []
+            foe = u.get('replaces') if how == 'talk' else None
+            if foe:
+                # A talk's swap keeps the foe unit's HP and max HP ($87:87F0 reads both, $87:881D writes them): only Navarre's two
+                # records differ (19 as a foe, 20 his own).
+                pf = personal(foe['char'])
+                foe_hp = klass(foe['class'])['hp'] if pf['hp'] == 0xFF else pf['hp']
+                if foe_hp != bases['hp']:
+                    notes.append(f"Joins with the HP and max HP of the foe unit the talk replaces, {foe_hp}, not the {bases['hp']} of "
+                                 'his own record (the swap keeps both).')
+                    bases['hp'] = foe_hp
             if starts:
                 notes.append(f'{names[k]} starts the talk.')
             if dismounted:
@@ -104,13 +161,18 @@ def main():
                 notes.append(NOTES[(book, k)])
             join = {'how': how, **({'with': [names[w] for w in with_]} if with_ else {}), **({'turn': turn} if turn else {}),
                     **({'note': ' '.join(notes)} if notes else {})}
-            units.append({'id': f'fe3-{book}-{k}', 'story': sid, 'name': names[k], 'classId': str(cls), 'level': level,
+            units.append({'id': f'fe3-{book}-{k}', 'story': sid, 'name': names[k],
+                          'classId': MERRIC_MAGE if k == MERRIC and cls == MAGE else str(cls), 'level': level,
                           'joinChapter': f'fe3-{book}-{n}', 'join': join, 'bases': {s: bases[s] for s in STATS},
-                          'growths': p['growths'], 'ranks': {}})
+                          'growths': p['growths'], 'ranks': {}, **({'traits': [XANE_TRAIT]} if k == XANE else {})})
 
     for k in list(used):
         if k in promo:
             used.add(promo[k])
+    # Merric's own promotion ($83:D3B8): the handler's check of his name, then class 0x1B.
+    d3 = R[r.lo(0x83D3B8):r.lo(0x83D3B8) + 0x30]
+    assert bytes([0xC9, MERRIC]) in d3 and bytes([0xA9, MERRIC_BISHOP]) in d3, d3.hex()
+    used.add(MERRIC_BISHOP)
     # The weapons each class can use: those whose item lists name it ($83:EE68; scripts/class_weapons.py), and what a mounted class
     # gets off as indoors ($93:D9BD).
     weapons = fe3_class_weapons()
@@ -130,6 +192,14 @@ def main():
                                                                                                            'def', 'res', 'mov')},
                            'caps': {**{s: CAP for s in ('str', 'skl', 'spd', 'lck', 'wlv', 'def', 'res')}, 'hp': HP_CAP},
                            **({'promotesTo': str(promo[k])} if k in promo else {}), 'weapons': weapons[k], **foot_note(k)}
+    # Merric's Mage, promoting to his own Bishop: its bases on his Mage's off (Str, Skl, Spd, Def, Res; Mov the class's), and HP and
+    # the weapon level kept as they were.
+    mage, mine = klass(MAGE), klass(MERRIC_BISHOP)
+    classes[MERRIC_MAGE] = {**classes[str(MAGE)], 'id': MERRIC_MAGE, 'promotesTo': str(MERRIC_BISHOP),
+                            'changeNote': "His promotion item makes him a Bishop of a class of his own (the game's code checks his name): "
+                                          "its bases replace his Mage's, and HP and the weapon level aren't lifted."}
+    classes[str(MERRIC_BISHOP)]['gains'] = {**{s: mine[s] - mage[s] for s in ('str', 'skl', 'spd', 'def', 'res')}, 'hp': 0, 'wlv': 0}
+    classes[str(MERRIC_BISHOP)].pop('promotesTo', None)
 
     # The supports ($88:CD31): [giver name id][receiver name id][bonus], for the books' units who are both there.
     bonuses = []
@@ -145,7 +215,7 @@ def main():
     lines = [
         "// Generated by scripts/build-fe3-units.py from the user's own Mystery of the Emblem ROM, with names from the translation",
         "// patch. Don't edit by hand.",
-        "import type { GbaChapter, GbaClass, GbaStory, GbaSupportBonus, GbaUnit } from '../../gba/types'",
+        "import type { GbaChapter, GbaClass, GbaHeldGrowth, GbaStory, GbaSupportBonus, GbaUnit } from '../../gba/types'",
         '',
         '// Each book is its own army.',
         "export const FE3_STORIES: GbaStory[] = [{\"id\": \"book1\", \"label\": \"Book 1\"}, {\"id\": \"book2\", \"label\": \"Book 2\"}]",
@@ -163,6 +233,11 @@ def main():
         '// With the giver within 3 steps, the receiver gets the bonus to hit, avoid, crit and crit avoid.',
         'export const FE3_SUPPORT_BONUSES: GbaSupportBonus[] = [',
         *[f'  {js(b)},' for b in bonuses],
+        ']',
+        '',
+        "// What a carried Starsphere or star shard adds to the growths at each level-up ($83:BD75, the rows at $83:BDCC).",
+        'export const FE3_HELD_GROWTHS: GbaHeldGrowth[] = [',
+        *[f'  {js(h)},' for h in held_growths()],
         ']',
         '',
     ]

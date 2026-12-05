@@ -18,6 +18,7 @@ import {
   type GbaAvatarAnswer,
   type GbaBaseTalk,
   type GbaBranch,
+  type GbaHeldGrowth,
   type GbaJoinChoice,
   type GbaSlotSupport,
   type GbaSpellInfo,
@@ -85,6 +86,10 @@ export interface GbaData {
    * `units`' growths count `factor` times in the Unit Planner and the Bulk Viewer, for every level-up of the plan. Shown from the
    * chapter `from` under the spoiler block, and kept as a game setting under `key`. */
   growthTick?: { key: string; label: string; units: string[]; factor: number; from: string; text: string }
+  /** Items whose carrier's growths change at each level-up (Mystery of the Emblem's Starsphere and star shards): picked in the Unit
+   * Planner, up to `max` carried for the whole plan, each from its chapter under the spoiler block. A growth so raised is held between
+   * 0 and 200 (past 100: 1 point and a roll for the rest, $83:BE2C; below 0 none, $83:BB0B). */
+  heldGrowths?: { items: GbaHeldGrowth[]; max: number; text: string }
   /** The Avatar's creation (New Mystery's Kris), picked in the Unit Planner: the class from its list and the answers, which add to the
    * unit's own bases and growths. */
   avatar?: GbaAvatar
@@ -147,6 +152,8 @@ export interface GbaPlan {
   answers?: number[]
   /** Class changes after the third, up to MAX_CHANGES (Gaiden's Dread Fighter goes back to a Villager and round again). */
   more?: { at: number | null; to?: string }[]
+  /** The growth items carried for the whole plan (`GbaData.heldGrowths`), by id. */
+  held?: string[]
 }
 
 /** A planner keeps every class change the game allows, up to 30 (CLAUDE.md). */
@@ -815,6 +822,48 @@ function projectCatchUp(data: GbaData, unit: GbaUnit, plan: GbaPlan): Stage[] {
   return stages
 }
 
+/** The growth items a unit can carry for its plan (the Starsphere, the star shards), each from its chapter of the unit's story under
+ * the spoiler block, up to the game's limit; Capricorn's row shown though the game skips it. */
+function HeldPicker({ data, unit, held, onChange }: { data: GbaData; unit: GbaUnit; held: string[]; onChange: (held: string[]) => void }) {
+  const cfg = data.heldGrowths!
+  const reached = new Set(data.chapters.map((c) => c.id))
+  const items = cfg.items.filter((h) => {
+    const from = h.from[unit.story ?? '']
+    return from !== undefined && reached.has(from)
+  })
+  if (!items.length) return null
+  // In the planner's own stat order.
+  const rowText = (h: GbaHeldGrowth) =>
+    statsOf(data)
+      .flatMap((s) => (h.growths[s] ? [`${labelOf(data, s)} ${h.growths[s]! < 0 ? '−' : '+'}${Math.abs(h.growths[s]!)}`] : []))
+      .join(', ')
+  const full = held.length >= cfg.max
+  return (
+    <div className="space-y-1 text-sm text-neutral-300">
+      <p>Carried for every level-up (up to {cfg.max}):</p>
+      <div className="flex flex-wrap gap-1">
+        {items.map((h) => {
+          const on = held.includes(h.id)
+          return (
+            <button
+              key={h.id}
+              type="button"
+              disabled={!on && full}
+              onClick={() => onChange(on ? held.filter((x) => x !== h.id) : [...held, h.id])}
+              className={`rounded border px-2 py-0.5 text-xs ${on ? 'border-violet-400 bg-violet-900/50 text-violet-100' : 'border-neutral-700 text-neutral-300'} disabled:opacity-40`}
+              title={rowText(h)}
+            >
+              {h.name}: {rowText(h)}
+              {h.works === false ? ' (0 in the game)' : ''}
+            </button>
+          )
+        })}
+      </div>
+      <p className="text-xs text-neutral-500">{cfg.text}</p>
+    </div>
+  )
+}
+
 /** Whether the game's tick box (`growthTick`) is offered for a unit: theirs, and its chapter reached under the spoiler block. */
 const tickOffered = (data: GbaData, unit: GbaUnit | undefined) =>
   !!data.growthTick && !!unit && data.growthTick.units.includes(unit.id) && data.chapters.some((c) => c.id === data.growthTick!.from)
@@ -829,6 +878,10 @@ export function project(data: GbaData, unit: GbaUnit, plan: GbaPlan, ticked = fa
   const scale = data.growthScale
   const real = (g: number) => (scale && !(scale.full !== undefined && g >= scale.full) ? g * scale.factor : g)
   const tick = ticked && data.growthTick ? data.growthTick.factor : 1
+  // The growth items carried (the Starsphere, the star shards): their rows added, the total held between 0 and 200.
+  const held = (data.heldGrowths?.items ?? []).filter((h) => h.works !== false && (plan.held ?? []).includes(h.id))
+  const withHeld = (s: GbaStat, g: number) =>
+    held.length ? Math.min(200, Math.max(0, g + held.reduce((n, h) => n + (h.growths[s] ?? 0), 0))) : g
   const capped = (stats: GbaStats, cls: GbaClass) => {
     const out = { ...stats }
     const caps = capsFor(unit, cls)
@@ -839,7 +892,7 @@ export function project(data: GbaData, unit: GbaUnit, plan: GbaPlan, ticked = fa
     const out = { ...stats }
     const expected = data.expectedGrowths?.[unit.id]
     for (const s of growingOf(data))
-      out[s] = (out[s] ?? 0) + (((expected?.[s] ?? real(growthIn(unit, cls, s))) * tick) / 100) * Math.max(0, levels)
+      out[s] = (out[s] ?? 0) + ((withHeld(s, expected?.[s] ?? real(growthIn(unit, cls, s))) * tick) / 100) * Math.max(0, levels)
     return capped(out, cls)
   }
   let cls = data.classes[unit.classId]
@@ -1048,6 +1101,9 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
             <input type="checkbox" checked={allClasses} onChange={(e) => setSetting(data.gameId, ALL_CLASSES, e.target.checked)} />
             {data.reclassAllLabel}
           </label>
+        )}
+        {data.heldGrowths && (
+          <HeldPicker data={data} unit={unit} held={plan.held ?? []} onChange={(held) => update({ held })} />
         )}
         {data.growthTick && offered && (
           <div className="space-y-1">

@@ -1,9 +1,22 @@
-import { FE3_CHAPTERS, FE3_CLASSES, FE3_STORIES, FE3_SUPPORT_BONUSES, FE3_UNITS } from '../data/fe3/fe3Units'
+import { FE3_CHAPTERS, FE3_CLASSES, FE3_HELD_GROWTHS, FE3_STORIES, FE3_SUPPORT_BONUSES, FE3_UNITS } from '../data/fe3/fe3Units'
 import { GbaBulkViewer, GbaPlanner, GbaRoster, GbaSupports, type GbaData } from '../gba/screens'
+import type { GbaJoinChoice } from '../gba/types'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
 import type { GameParts } from './index'
+
+// Book 1's Chapter 13: each village's script walls off the other ($8C:84B0, $8C:84C8), so only one of Arran and Samson joins. Picked in
+// the Roster, as the story's other choices of who joins are; the other leaves every tab.
+const ARRAN_OR_SAMSON: GbaJoinChoice = {
+  id: 'b1-ch13-villages',
+  after: 'fe3-1-12',
+  question: "Which of Book 1's Chapter 13 villages does Marth visit?",
+  options: [
+    { id: 'arran', label: "Arran's village", joins: {}, leaves: ['fe3-1-38'] },
+    { id: 'samson', label: "Samson's village", joins: {}, leaves: ['fe3-1-37'] },
+  ],
+}
 
 export const FE3_DATA: GbaData = {
   gameId: 'fe3',
@@ -21,6 +34,14 @@ export const FE3_DATA: GbaData = {
   supportLevels: [],
   affinities: [],
   supportBonuses: FE3_SUPPORT_BONUSES,
+  choices: [ARRAN_OR_SAMSON],
+  // The Starsphere and the star shards, picked for the whole plan (the user's call, 2026-11-29: every row, Capricorn's too).
+  heldGrowths: {
+    items: FE3_HELD_GROWTHS,
+    max: 4,
+    text:
+      "Anything in a unit's four item slots counts at each level-up (the game's code): the Starsphere adds 30 to every growth, each star shard its own row, and they add up. A growth so raised past 100 gives 1 point and rolls the rest, and one below 0 counts as 0. Capricorn's row is shown, but it adds nothing in the game: a bug in the code skips it.",
+  },
   supportBonusText:
     "Fixed supports, no points to build: with the giver within 3 steps, the receiver gets the bonus to hit, avoid, crit and crit avoid (the support code, $83:B9E1). A unit carrying the Geosphere gives everyone of its side in reach +10.",
 }
