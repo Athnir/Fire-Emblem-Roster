@@ -127,7 +127,8 @@ new rule, add it here.
   Unit Planner toggles a mounted unit on foot (its dismounted class) and adds up every holy scroll carried (a growth below 0 counts
   as 0).
 - **No per-unit stat-up items in the Unit Planners** (user, 2026-11-05): Engage's stat boosters and Thracia's rings are left out,
-  and Three Houses' Saint Statues too (user, 2026-11-07).
+  and Three Houses' Saint Statues too (user, 2026-11-07). The Armory's Items tab lists them, with what each does (user, 2026-12-06:
+  FE1-FE6 first, the rest as the audit reaches each game), so a planner can point there rather than repeat them.
 - **A Unit Planner shows one class's caps at a time** (user, 2026-11-07): a single caps (or maximums) block with the class picked in a
   dropdown from those the unit can be in, the plan's last by default, not a block for every class.
 - **Class changes are planned as Fates' segments** (user, 2026-11-07, Three Houses and Engage): each class with the levels spent in
