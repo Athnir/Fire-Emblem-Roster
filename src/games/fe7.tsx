@@ -21,6 +21,28 @@ export const FE7_DATA: GbaData = {
   // The support code (0x08026900) adds a pair's points when the two are side by side, or one carries the other.
   supportGain: 'each turn the two are side by side (or one carries the other)',
   affinities: FE7_AFFINITIES,
+  // Points stop at 80, 160 and 240 until the pair's conversation, which is offered at the stop and adds the last point (the caps
+  // table 0x08B94184, the gain routine 0x080266E4, 0x08026744); one conversation a pair a chapter (0x08026BF0).
+  supportStops: [80, 160, 240],
+  supportNote:
+    "The points stop at 80, 160 and 240 until the pair's conversation, which adds the last point; the turns count to each stop. A pair can hold one conversation a chapter. Louise and Pent start at 241, an A support from the start.",
+  hardLabel: 'Hector Hard',
+  hardText:
+    "On Hector Hard, a recruit the chapter loads as a foe gains 5 levels of its class's growths (HP to Res, never Lck) before you recruit it (0x0800A6BC); its shown level stays the same. These are the averages; the game rolls them.",
+  heldGrowths: {
+    items: [
+      {
+        id: 'afas-drops',
+        name: "Afa's Drops",
+        growths: { hp: 5, str: 5, skl: 5, spd: 5, def: 5, res: 5, lck: 5 },
+        from: { eliwood: 'fe7-e-22x', hector: 'fe7-h-23x' },
+      },
+    ],
+    max: 1,
+    label: "Used (one copy in the game):",
+    text:
+      "Afa's Drops adds 5 to every growth, HP to Lck, for each level-up after it's used (0x0802CD40, 0x080296A4); the planner counts it for the whole plan. The game has one, given at the end of Eliwood's Chapter 22 / Hector's 23 with your tactician in the game (Fire Emblem Wiki), so only one unit can have it.",
+  },
 }
 
 // The bulk upload matches portraits by unit name (each name once: a unit can be in all three stories); the GBA games have no

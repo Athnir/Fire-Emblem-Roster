@@ -50,6 +50,33 @@ NOTES = {
 }
 VERSIONS = {31: 'Lloyd', 32: 'Linus', 35: 'Kenneth', 36: 'Jerme'}
 
+# --- The audit's marks (2026-12-05) ---
+# On Hector Hard (the chapter state's +0x1B = 3, Hard bit 0x40 of +0x14), the event unit loader (0x0800A6BC) gives a unit loaded from
+# an enemy record the chapter record's +0x14 levels (5 in every main-story chapter) of its class's growths (0x08017B4C -> 0x08017AC0,
+# rolled around the average: HP, Str, Skl, Spd, Def and Res, never Lck). These seven are the recruits loaded so in the chapter they
+# join (a talk only changes their side), so they keep it.
+HECTOR_HARD = ('Guy', 'Raven', 'Legault', 'Heath', 'Geitz', 'Harken', 'Vaida')
+HARD_STATS = ('hp', 'str', 'skl', 'spd', 'def', 'res')
+# The story's own lord promotes by the story at the end of Cog of Destiny, whatever its level (Fire Emblem Wiki: Athos's third seal);
+# the Heaven seal's class list never names that lord (0x0802752C: Lyn's and Hector's Lords in Eliwood's story, Eliwood's and Lyn's in
+# Hector's).
+STORY_LORDS = {'eliwood': ('Eliwood', 'Ch.27'), 'hector': ('Hector', 'Ch.29')}
+HEAVEN_SEAL = ("Promotes with a Heaven seal from Lv 10, which never works on the story's own lord (0x0802752C); the seals come at the "
+               "start of Ch.24 (Eliwood's story) / Ch.26 (Hector's) if Hawkeye is alive, and at the end of Battle before Dawn "
+               "(Fire Emblem Wiki).")
+LORD_CLASSES = (1, 2, 3)
+# Merlinus's tent (0x44) becomes the wagon (0x59: the same stats and caps, Mov 5, mounted) at Lv 20: 0x0808F070 finds him (character
+# 0x28) at level 20 in the tent and sets flag 0x90, the cue for the change (each class's +5 points at the other).
+TENT, WAGON, MERLINUS = 0x44, 0x59, 0x28
+# Nils (main story) takes over Ninian at the end of Cog of Destiny: its end script (0x08CBC030) loads him and calls 0x0807AA05, which
+# swaps their units field by field (0x08026C38): level, EXP, HP, every stat, the Con and Mov bonuses and all five items; then Ninian
+# is taken off for good.
+NILS_NOTE = ("He takes over Ninian's level, stats (a Body ring's Con too) and items at the end of Cog of Destiny (0x0807AA05), not his "
+             "own Lv 3: plan him from hers.")
+NINIAN_NOTE = "She leaves your army at the end of Cog of Destiny, when Nils takes over her level, stats and items (0x0807AA05)."
+# Lyn's story (played on Normal) has you use Wallace's Knight crest as he joins (Serenes Forest; the user remembers it forced).
+LYN_WALLACE_NOTE = "In Lyn's story the tutorial has you use his Knight crest as he joins, at Lv 12 (Serenes Forest)."
+
 
 def record(c):
     return r.character_record(c)
@@ -78,7 +105,8 @@ def klass(k):
     promotes = target if not promoted and target and r.u32(r.cfg['classes'] + 84 * target + 0x28) & PROMOTED else 0
     # The weapons the class can use: those its ranks (+0x2C-0x33) start above 0.
     weapons = [WEAPON_LABELS[w] for w, v in zip(WEAPONS, R[e + 0x2C:e + 0x34]) if v]
-    return {'bases': bases, 'caps': caps, 'gains': gains, 'promotes': promotes, 'promoted': promoted, 'weapons': weapons}
+    return {'bases': bases, 'caps': caps, 'gains': gains, 'promotes': promotes, 'promoted': promoted, 'weapons': weapons,
+            'ranks': list(R[e + 0x2C:e + 0x34]), 'growths': dict(zip(HARD_STATS, R[e + 0x1B:e + 0x21]))}
 
 
 def rank(points):
@@ -145,8 +173,38 @@ def main():
                          **({'note': ' '.join(notes)} if notes else {})},
                 'affinity': AFFINITIES.get(p['affinity'], ''),
                 'bases': bases, 'growths': p['growths'],
-                'ranks': {w: rank(v) for w, v in zip(WEAPONS, p['ranks']) if rank(v)},
+                # Each rank the character's where above 0, else the join class's base rank (the loader; class +0x2C): Wallace's Axe E.
+                'ranks': {w: rank(v or kv) for w, v, kv in zip(WEAPONS, p['ranks'], kd['ranks']) if rank(v or kv)},
             })
+            if mode == 'Hector' and names[c] in HECTOR_HARD:
+                n = R[r.chapter(entry) + 0x14]
+                assert n == 5, (names[c], n)
+                caps = kd['caps']
+                hard = dict(bases)
+                for s in HARD_STATS:
+                    hard[s] = round(min(caps[s], bases[s] + kd['growths'][s] * n / 100), 1)
+                units[-1]['hard'] = [{'chapter': chs[i][1], 'levels': n, 'bases': hard}]
+
+    # The audit's marks: Nils and Ninian in the main story, the story's own lord, Lyn's-story Wallace, Merlinus's wagon.
+    extra_classes = {}
+    for u in units:
+        if u['story'] != 'lyn' and u['name'] in ('Nils', 'Ninian'):
+            u['join']['note'] = ' '.join(filter(None, [u['join'].get('note'), NILS_NOTE if u['name'] == 'Nils' else NINIAN_NOTE]))
+        lord = STORY_LORDS.get(u['story'])
+        if lord and u['name'] == lord[0]:
+            k = int(u['classId'])
+            u['classId'] = f'{k}-story'
+            extra_classes[u['classId']] = (k, {'storyPromotion': f"At the end of {lord[1]}, Cog of Destiny, whatever level he's "
+                                                                  "reached (Fire Emblem Wiki); the Heaven seal never works on him.",
+                                               'promoteLevel': 1})
+        if u['story'] == 'lyn' and u['name'] == 'Wallace':
+            k = int(u['classId'])
+            u['classId'] = f'{k}-lyn'
+            u['join']['note'] = ' '.join(filter(None, [u['join'].get('note'), LYN_WALLACE_NOTE]))
+            extra_classes[u['classId']] = (k, {'maxLevel': u['level'], 'autoPromote': True,
+                                               'changeNote': 'The tutorial has you use his Knight crest as he joins (Serenes Forest).'})
+    if any(int(u['classId'].split('-')[0]) == TENT for u in units):
+        used.add(WAGON)
 
     out_classes = {}
     for k in sorted(used):
@@ -154,6 +212,16 @@ def main():
         out_classes[str(k)] = {'id': str(k), 'name': cnames.get(k, f'Class {k}'), 'bases': {**kd['bases'], 'lck': 0},
                                'caps': {**kd['caps'], 'lck': 30}, **({'promotesTo': str(kd['promotes'])} if kd['promotes'] else {}),
                                **({'gains': kd['gains']} if kd['promoted'] else {}), 'weapons': kd['weapons']}
+        if k in LORD_CLASSES:
+            out_classes[str(k)]['changeNote'] = HEAVEN_SEAL
+        if k == TENT:
+            out_classes[str(k)].update({'promotesTo': str(WAGON), 'autoPromote': True, 'keepsLevel': True,
+                                        'changeNote': "At Lv 20 the game makes him the other Transporter, the wagon: Mov 5 and "
+                                                      "mounted, his stats and level kept (0x0808F070)."})
+    for cid, (k, extra) in extra_classes.items():
+        out_classes[cid] = {**out_classes[str(k)], 'id': cid, **extra}
+        if 'storyPromotion' in extra:
+            out_classes[cid].pop('changeNote', None)
 
     # Supports: Eliwood's and Hector's stories only (the support code skips Lyn's, 0x080266E4). The character's support data
     # (24 bytes): 7 partner ids, 7 starting points, 7 points gained per turn, then the partner count.

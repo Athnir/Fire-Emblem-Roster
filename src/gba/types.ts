@@ -198,6 +198,8 @@ export interface GbaClass {
   changeNote?: string
   /** Becoming this class changes nothing but the level (Gaiden's Princess: Celica's scene at Fort Geeth). */
   keepsStats?: boolean
+  /** The change out of this class keeps the level (The Blazing Blade's Merlinus: the tent becomes the wagon at Lv 20). */
+  keepsLevel?: boolean
 }
 
 export interface GbaSupport {

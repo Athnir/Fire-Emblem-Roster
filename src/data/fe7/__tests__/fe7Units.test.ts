@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { GBA_GROWING, GBA_STATS } from '../../../gba/types'
-import { FE7_CHAPTERS, FE7_CLASSES, FE7_STORIES, FE7_SUPPORTS, FE7_UNITS } from '../fe7Units'
+import { FE7_CHAPTERS, FE7_CLASSES, FE7_STORIES, FE7_SUPPORT_LEVELS, FE7_SUPPORTS, FE7_UNITS } from '../fe7Units'
+import { turnsFor } from '../../../gba/screens'
+import { FE7_DATA } from '../../../games/fe7'
 
 // Serenes Forest's Blazing Blade tables, copied here to check the data built from the ROM against them.
 // Base stats: Lv, HP, S/M, Skl, Spd, Lck, Def, Res, Con, Mov (characters/base-stats, Normal mode): Lyn's story, then Eliwood's and
@@ -74,7 +76,8 @@ describe('Blazing Blade units', () => {
 
   it("adds Serenes Forest's promotion gains: the class data's, with Con and Mov from the class", () => {
     for (const from of Object.values(FE7_CLASSES)) {
-      if (!from.promotesTo) continue
+      // Merlinus's tent becomes the wagon by the game's own change (keepsLevel), not a promotion.
+      if (!from.promotesTo || from.keepsLevel) continue
       const to = FE7_CLASSES[from.promotesTo]
       const rows = Object.entries(SF_PROMOTION).filter(([n]) => n.replace(/ \((M|F)\)$/, '') === to.name)
       const ours = [...(['hp', 'str', 'skl', 'spd', 'def', 'res'] as const).map((s) => to.gains![s]), to.bases.mov! - from.bases.mov!, to.bases.con! - from.bases.con!]
@@ -121,5 +124,38 @@ describe('Blazing Blade units', () => {
     const ids = new Set(FE7_UNITS.filter((u) => u.story !== 'lyn').map((u) => u.id))
     for (const s of FE7_SUPPORTS) expect([s.a, s.b].every((id) => ids.has(id))).toBe(true)
     expect(FE7_SUPPORTS.length).toBeGreaterThan(100)
+  })
+
+  it("takes the audit's marks (2026-12-05): Hector Hard recruits, Wallace's Axe E, the story's lord, Merlinus's wagon, Nils", () => {
+    const hector = (name: string) => FE7_UNITS.find((u) => u.story === 'hector' && u.name === name)!
+    // Hector Hard: 5 levels of the class's growths, never Lck (0x0800A6BC).
+    for (const n of ['Guy', 'Raven', 'Legault', 'Heath', 'Geitz', 'Harken', 'Vaida']) expect(hector(n).hard?.[0].levels, n).toBe(5)
+    // The averages, rounded, are Serenes Forest's HM rows (Raven 29/10/13/15/6/2).
+    const raven = hector('Raven').hard![0].bases
+    expect((['hp', 'str', 'skl', 'spd', 'def', 'res'] as const).map((s) => Math.round(raven[s]!))).toEqual([29, 10, 13, 15, 6, 2])
+    expect(raven.lck).toBe(hector('Raven').bases.lck)
+    expect(FE7_UNITS.filter((u) => u.hard).length).toBe(7)
+    // Wallace: Lance A from his own weapon EXP, Axe E from the General's base rank.
+    expect(FE7_UNITS.find((u) => u.id === 'fe7-44')!.ranks).toEqual({ lance: 'A', axe: 'E' })
+    // The story's own lord promotes by the story; the others with the Heaven seal.
+    expect(FE7_CLASSES[FE7_UNITS.find((u) => u.story === 'eliwood' && u.name === 'Eliwood')!.classId].storyPromotion).toContain('Ch.27')
+    expect(FE7_CLASSES[hector('Hector').classId].storyPromotion).toContain('Ch.29')
+    expect(FE7_CLASSES[hector('Eliwood').classId].changeNote).toContain('Heaven seal')
+    // Merlinus's tent becomes the wagon at Lv 20, his level kept.
+    const tent = FE7_CLASSES['68']
+    expect(tent).toMatchObject({ promotesTo: '89', autoPromote: true, keepsLevel: true })
+    expect(FE7_CLASSES['89'].bases.mov! - tent.bases.mov!).toBe(5)
+    // Lyn's-story Wallace promotes as he joins.
+    expect(FE7_CLASSES[FE7_UNITS.find((u) => u.id === 'fe7-lyn-44')!.classId]).toMatchObject({ maxLevel: 12, autoPromote: true })
+    expect(hector('Nils').join.note).toContain("Ninian's level")
+  })
+
+  it('counts the support turns to each stop (80, 160, 240), and a level the start already reaches as 0', () => {
+    const louise = FE7_SUPPORTS.find((s) => [s.a, s.b].sort().join() === ['fe7-12', 'fe7-17'].sort().join() || s.start === 241)!
+    expect(turnsFor(FE7_SUPPORT_LEVELS, louise, FE7_DATA.supportStops)).toEqual([0, 0, 0])
+    const ell = FE7_SUPPORTS.find((s) => s.perTurn > 0)!
+    const [c, b] = turnsFor(FE7_SUPPORT_LEVELS, ell, FE7_DATA.supportStops) as number[]
+    expect(c).toBe(Math.ceil((80 - ell.start) / ell.perTurn))
+    expect(b - c).toBe(Math.ceil(79 / ell.perTurn))
   })
 })

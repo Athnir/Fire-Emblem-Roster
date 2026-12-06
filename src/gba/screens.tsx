@@ -89,7 +89,7 @@ export interface GbaData {
   /** Items whose carrier's growths change at each level-up (Mystery of the Emblem's Starsphere and star shards): picked in the Unit
    * Planner, up to `max` carried for the whole plan, each from its chapter under the spoiler block. A growth so raised is held between
    * 0 and 200 (past 100: 1 point and a roll for the rest, $83:BE2C; below 0 none, $83:BB0B). */
-  heldGrowths?: { items: GbaHeldGrowth[]; max: number; text: string }
+  heldGrowths?: { items: GbaHeldGrowth[]; max: number; text: string; label?: string }
   /** The Avatar's creation (New Mystery's Kris), picked in the Unit Planner: the class from its list and the answers, which add to the
    * unit's own bases and growths. */
   avatar?: GbaAvatar
@@ -120,6 +120,8 @@ export interface GbaData {
   averagesText?: string
   /** What Hard gives a unit with a `hard` row, said where it's shown. */
   hardText?: string
+  /** The name of the mode a `hard` row is for ("Hector Hard"; "Hard" when unset). */
+  hardLabel?: string
   /** Each unit's average gain per level of each stat, where the game's roll makes it differ from the growth (Gaiden: one random byte
    * for all six rolls, and 1 HP when every roll fails), and what to say about it. Used for the averages in place of the growth. */
   expectedGrowths?: Record<string, Partial<GbaStats>>
@@ -586,7 +588,8 @@ function rankedOf(data: GbaData, unitId: string) {
  * each level until the support talk, which adds the last one (`stops`), each level's turns go to its stop, and the next starts from
  * the point past it. */
 export function turnsFor(levels: number[], s: GbaSupport, stops?: number[]): (number | null)[] {
-  if (!s.perTurn) return levels.map(() => null)
+  // A level the starting points already reach is there from the start (The Blazing Blade's Louise and Pent: 241, an A support).
+  if (!s.perTurn) return levels.map((need) => (s.start >= need ? 0 : null))
   if (!stops) return levels.map((need) => Math.max(0, Math.ceil((need - s.start) / s.perTurn)))
   let at = s.start
   let turns = 0
@@ -661,7 +664,7 @@ function UnitDetail({ data, unit: joined }: { data: GbaData; unit: GbaUnit }) {
             ?.filter((h) => data.chapters.some((c) => c.id === h.chapter))
             .map((h) => (
               <div key={h.chapter}>
-                <span className="text-neutral-500">On Hard{(unit.hard?.length ?? 0) > 1 || unit.alsoJoins?.length ? `, joining in ${chapterLabel(data, h.chapter)}` : ''}: </span>
+                <span className="text-neutral-500">On {data.hardLabel ?? 'Hard'}{(unit.hard?.length ?? 0) > 1 || unit.alsoJoins?.length ? `, joining in ${chapterLabel(data, h.chapter)}` : ''}: </span>
                 about{' '}
                 {growingOf(data)
                   .filter((s) => h.bases[s] !== undefined && h.bases[s] !== unit.bases[s])
@@ -815,8 +818,9 @@ function stepsOf(data: GbaData, unit: GbaUnit, plan: GbaPlan): Step[] {
     const taken = forced ? max : Math.max(level, promotion ? minLevelOf(cls) : level, Math.min(max, at!))
     steps.push({ from: cls, options, to: next, at: taken, forced, promotion })
     been.push(next.id)
+    const keeps = !!cls.keepsLevel
     cls = next
-    level = promotion ? 1 : taken
+    level = promotion && !keeps ? 1 : taken
   }
   return steps
 }
@@ -852,7 +856,7 @@ function projectCatchUp(data: GbaData, unit: GbaUnit, plan: GbaPlan): Stage[] {
     levelUps(cls, step.at - level)
     if (step.at > level) stages.push({ classId: cls.id, level: step.at, stats: shown(cls) })
     cls = step.to
-    level = step.promotion ? 1 : step.at
+    level = step.promotion && !step.from.keepsLevel ? 1 : step.at
     stages.push({ classId: cls.id, level, stats: shown(cls) })
   }
   const target = Math.max(level, Math.min(maxLevelOf(cls), plan.targetLevel))
@@ -881,7 +885,7 @@ function HeldPicker({ data, unit, held, onChange }: { data: GbaData; unit: GbaUn
   const full = held.length >= cfg.max
   return (
     <div className="space-y-1 text-sm text-neutral-300">
-      <p>Carried for every level-up (up to {cfg.max}):</p>
+      <p>{cfg.label ?? `Carried for every level-up (up to ${cfg.max}):`}</p>
       <div className="flex flex-wrap gap-1">
         {items.map((h) => {
           const on = held.includes(h.id)
@@ -965,7 +969,7 @@ export function project(data: GbaData, unit: GbaUnit, plan: GbaPlan, ticked = fa
     }
     stats = capped(stats, step.to)
     cls = step.to
-    level = step.promotion ? 1 : step.at
+    level = step.promotion && !step.from.keepsLevel ? 1 : step.at
     stages.push({ classId: cls.id, level, stats })
   }
   const target = Math.max(level, Math.min(maxLevelOf(cls), plan.targetLevel))
@@ -995,7 +999,7 @@ function spellsAlong(data: GbaData, unit: GbaUnit, plan: GbaPlan, steps: Step[])
     levelUps(step.at)
     const from = cls
     cls = step.to
-    level = step.promotion ? 1 : step.at
+    level = step.promotion && !step.from.keepsLevel ? 1 : step.at
     if (from.id === data.spellCount?.restart.from && cls.id === data.spellCount.restart.to) count = 0
     const given = data.classChangeSpells?.[cls.id]
     if (given && !has(given)) got.push({ spell: given, how: `becoming a ${cls.name}` })
@@ -1083,7 +1087,7 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
     for (const c of changesOf(data, unit, data.classes[reachable[i]])) if (!reachable.includes(c.id)) reachable.push(c.id)
   const capsId = reachable.includes(capsPick) ? capsPick : finalClass.id
   const last = steps[steps.length - 1]
-  const lastLevel = last ? (last.promotion ? 1 : last.at) : unit.level
+  const lastLevel = last ? (last.promotion && !last.from.keepsLevel ? 1 : last.at) : unit.level
   // The promotions offered: the first from the class the unit joins in, then one from wherever that leads.
   const offers: { index: number; from: GbaClass; options: GbaClass[]; fromLevel: number }[] = []
   if (first.length) offers.push({ index: 0, from: start, options: first, fromLevel: unit.level })
@@ -1091,7 +1095,7 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
     const prev = steps[i - 1]
     const next = prev ? changesOf(data, unit, prev.to, [unit.classId, ...steps.slice(0, i).map((s) => s.to.id)]) : []
     if (!prev || !next.length) break
-    offers.push({ index: i, from: prev.to, options: next, fromLevel: prev.promotion ? 1 : prev.at })
+    offers.push({ index: i, from: prev.to, options: next, fromLevel: prev.promotion && !prev.from.keepsLevel ? 1 : prev.at })
   }
   const reclassing = !!unit.reclass
   const avatar = avatarOptions ? data.avatar : undefined
@@ -1242,7 +1246,7 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
               <option value="">Normal</option>
               {hardRows.map((h) => (
                 <option key={h.chapter} value={h.chapter}>
-                  Hard{hardRows.length > 1 || (opened.alsoJoins?.length ?? 0) > 0 ? `, joining in ${chapterLabel(data, h.chapter)}` : ''} (+{h.levels} levels)
+                  {data.hardLabel ?? 'Hard'}{hardRows.length > 1 || (opened.alsoJoins?.length ?? 0) > 0 ? `, joining in ${chapterLabel(data, h.chapter)}` : ''} (+{h.levels} levels)
                 </option>
               ))}
             </select>
@@ -1262,7 +1266,7 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
             : data.promotion
               ? "Promoting adds the difference between the classes' bases, and lifts HP and the weapon level to the new class's where lower (the game's code)."
               : "Promoting adds the difference between the classes' bases (Serenes Forest; not yet traced in the game's code)."}
-          {start.autoPromote ? ` A trainee promotes on reaching Lv ${maxLevelOf(start)} (Serenes Forest).` : ''}
+          {start.autoPromote && !start.changeNote ? ` A trainee promotes on reaching Lv ${maxLevelOf(start)} (Serenes Forest).` : ''}
         </p>
         {/* As Fates' Unit Planner: the growths and maximums, then the stats (the first row is as they join). */}
         <StatTable
