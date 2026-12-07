@@ -99,6 +99,10 @@ export interface GbaUnit {
   /** The weapon ranks after a promotion into each class, from those they join with (The Binding Blade's promotion swaps the old
    * class's ranks for the new class's). */
   promotedRanks?: Record<string, Partial<Record<string, string>>>
+  /** Away for part of one story and levelled up for real as they leave (The Sacred Stones' twin at the split, 0x0808659C): on `story`,
+   * after `after`, back in `back`, at their level + `plus`, at least `min` and at most `max` (none from `max` on). The Unit Planner asks
+   * their level as they leave (`GbaPlan.leaveLevel`). */
+  returns?: { story: string; after: string; back: string; plus: number; min: number; max: number }
 }
 
 /** One answer to a creation question for the Avatar (New Mystery's Kris): what it adds to the bases and the growths. */

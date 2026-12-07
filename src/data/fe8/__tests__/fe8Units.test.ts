@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { GBA_GROWING, GBA_STATS } from '../../../gba/types'
 import { FE8_CHAPTERS, FE8_CLASSES, FE8_STORIES, FE8_SUPPORT_LEVELS, FE8_SUPPORTS, FE8_UNITS } from '../fe8Units'
+import { project, returnLevel, turnsFor } from '../../../gba/screens'
+import { FE8_DATA } from '../../../games/fe8'
 
 // Serenes Forest's Sacred Stones tables, copied here to check the data built from the ROM against them.
 // Base stats: Lv, HP, S/M, Skl, Spd, Lck, Def, Res, Con, Mov (characters/base-stats; its Orson in Chapter 5x, a guest who turns on you,
@@ -132,6 +134,38 @@ describe('Sacred Stones units', () => {
     expect(unitIn(undefined, 'Eirika').join.note).toMatch(/^On Ephraim's route she leaves at the split after Chapter 8 and comes back at the start of Chapter 15/)
     // The postgame's Orson is another record than Chapter 5x's (0x42), whom Chapter 8's opening turns and takes off the map.
     expect(unitIn(undefined, 'Orson').join.note).toMatch(/In Chapter 5x he fights in Ephraim's party, a Paladin of Lv 3/)
+  })
+
+  it("follows the code where the audit found the planner off (the user's marks, 2026-12-05)", () => {
+    // The twin who leaves at the split comes back levelled up for real (0x0808659C): level + 6, at least 10, at most 15.
+    const ephraim = unitIn(undefined, 'Ephraim')
+    const eirikaRoute = { ...FE8_DATA, storyId: 'eirika' }
+    expect(returnLevel(eirikaRoute, ephraim, {})).toBe(10)
+    expect(returnLevel(eirikaRoute, ephraim, { leaveLevel: 9 })).toBe(15)
+    expect(returnLevel(eirikaRoute, ephraim, { leaveLevel: 15 })).toBe(15)
+    expect(returnLevel(eirikaRoute, ephraim, { leaveLevel: 17 })).toBe(17)
+    expect(returnLevel({ ...FE8_DATA, storyId: 'ephraim' }, ephraim, {})).toBeUndefined()
+    expect(returnLevel({ ...FE8_DATA, storyId: 'ephraim' }, unitIn(undefined, 'Eirika'), { leaveLevel: 3 })).toBe(10)
+    expect(ephraim.join.note).toMatch(/as he leaves, the game levels him up for real .* and gives him a Steel Lance\.$/)
+    // The planner's stages: back at Lv 10 with 6 levels' averages, then on from there.
+    const stages = project(eirikaRoute, ephraim, { promoteAt: null, targetLevel: 12 })
+    expect(stages.map((s) => s.level)).toEqual([4, 10, 12])
+    expect(stages[1].stats.hp).toBeCloseTo(ephraim.bases.hp! + 6 * 0.8)
+    // The Lords promote at any level from the end of Chapter 15 (0x080291B0 asks them no level).
+    for (const id of ['1', '2']) expect(FE8_CLASSES[id]).toMatchObject({ promoteLevel: 1 })
+    expect(FE8_CLASSES['2'].changeNote).toMatch(/Lunar Brace/)
+    // HP stops at 60 for your units (0x080181C8): Lyon's Necromancer too.
+    expect(FE8_CLASSES['79'].caps.hp).toBe(60)
+    for (const c of Object.values(FE8_CLASSES)) expect(c.caps.hp, c.name).toBeLessThanOrEqual(60)
+    // Amelia's second chance on Eirika's route: Chapter 13 at Lv 4, talk with Eirika or Franz.
+    expect(unitIn('eirika', 'Amelia').alsoJoins).toEqual([
+      expect.objectContaining({ chapter: 'fe8-ei-13', level: 4, join: expect.objectContaining({ how: 'talk', with: ['Eirika', 'Franz'] }) }),
+    ])
+    // Metis's Tome: 5 to every growth, one copy, from Chapter 15 on either route.
+    expect(FE8_DATA.heldGrowths?.items[0]).toMatchObject({ name: "Metis's Tome", from: { eirika: 'fe8-ei-15', ephraim: 'fe8-ep-15' } })
+    // Support points stop at 80, 160 and 240 until each conversation, which adds the last point: Eirika and Tana 30, 70, 110.
+    const tana = FE8_SUPPORTS.find((s) => [s.a, s.b].sort().join('|') === ['fe8-1', 'fe8-34'].join('|'))!
+    expect(turnsFor(FE8_SUPPORT_LEVELS, tana, FE8_DATA.supportStops)).toEqual([30, 70, 110])
   })
 
   it('pairs every support both ways once, with C, B and A at over 80, 160 and 240 points', () => {

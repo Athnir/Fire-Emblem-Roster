@@ -16,6 +16,25 @@ export const FE8_DATA: GbaData = {
   // The support code (0x08028490) adds a pair's points when the two are side by side, or one carries the other.
   supportGain: 'each turn the two are side by side (or one carries the other)',
   affinities: FE8_AFFINITIES,
+  // Points stop at 80, 160 and 240 until the pair's conversation, which is offered at the stop and adds the last point (the caps
+  // table 0x0859B9A8, the gain routine 0x08028290, 0x08028310, 0x080282DC); one conversation a pair a chapter (0x0802878C).
+  supportStops: [80, 160, 240],
+  supportNote:
+    "The points stop at 80, 160 and 240 until the pair's conversation, which adds the last point; the turns count to each stop. A pair can hold one conversation a chapter.",
+  heldGrowths: {
+    items: [
+      {
+        id: 'metis-tome',
+        name: "Metis's Tome",
+        growths: { hp: 5, str: 5, skl: 5, spd: 5, def: 5, res: 5, lck: 5 },
+        from: { eirika: 'fe8-ei-15', ephraim: 'fe8-ep-15' },
+      },
+    ],
+    max: 1,
+    label: 'Used (one copy in the game):',
+    text:
+      "Metis's Tome adds 5 to every growth, HP to Lck, for each level-up after it's used (0x0802F820, 0x0802BA8A); the planner counts it for the whole plan. The game has one, hidden in Chapter 15 on either route, so only one unit can have it.",
+  },
 }
 
 // The bulk upload matches portraits by unit name (each name once: a unit can be on both routes); the GBA games have no skill icons.

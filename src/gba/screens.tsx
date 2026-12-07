@@ -40,6 +40,9 @@ export interface GbaData {
   gameId: string
   /** A game in more than one story shows a switch; its chapters and units each belong to one. */
   stories?: GbaStory[]
+  /** The story the tabs show (set on the view `useStory` gives), for what a shared unit does in one story only (`GbaUnit.returns`, a
+   * growth item's chapter). */
+  storyId?: string
   /** The story shown until one is picked (the first, unless set). */
   defaultStory?: string
   /** Splits in one story that the spoiler block asks for (The Binding Blade's 10A or 10B, Ilia or Sacae). */
@@ -167,6 +170,8 @@ export interface GbaPlan {
   held?: string[]
   /** The join whose Hard stats the plan starts from (`GbaUnit.hard`), by its chapter; Normal's when unset. */
   hard?: string
+  /** The unit's level as it leaves for part of the story (`GbaUnit.returns`); its join level when unset. */
+  leaveLevel?: number
 }
 
 /** A planner keeps every class change the game allows, up to 30 (CLAUDE.md). */
@@ -340,6 +345,7 @@ export function useStory(game: GbaData): { view: GbaData; story?: GbaStory; pick
   const story = data.stories.find((s) => s.id === picked) ?? data.stories.find((s) => s.id === data.defaultStory) ?? data.stories[0]
   const view: GbaData = {
     ...data,
+    storyId: story.id,
     chapters: data.chapters.filter((c) => !c.story || c.story === story.id),
     units: data.units.filter((u) => !u.story || u.story === story.id),
   }
@@ -367,6 +373,7 @@ function spoilerView(data: GbaData, picked: string | undefined, setStory: (gameI
   const route = !separate && data.stories?.length ? data.stories.find((s) => s.id === sp.branchPicks[`${data.gameId}/route`]) : undefined
   const view: GbaData = {
     ...data,
+    storyId: (story ?? route)?.id,
     chapters: reached,
     units: data.units.flatMap((u) => (!u.story || u.story === (story ?? route)?.id ? reachedJoin(u, ids) : [])),
   }
@@ -795,11 +802,22 @@ interface Step {
   promotion: boolean
 }
 
+/** The level a unit away for part of the story comes back at, on that story (`GbaUnit.returns`: The Sacred Stones' twin, levelled up for
+ * real as they leave, 0x0808659C, to their level + 6, at least 10 and at most 15, none from 15 on); undefined elsewhere. */
+export function returnLevel(data: GbaData, unit: GbaUnit, plan: Pick<GbaPlan, 'leaveLevel'>): number | undefined {
+  const r = unit.returns
+  if (!r || data.storyId !== r.story) return undefined
+  const leave = Math.max(unit.level, plan.leaveLevel ?? unit.level)
+  return leave >= r.max ? leave : Math.min(r.max, Math.max(r.min, leave + r.plus))
+}
+/** The level a plan's class changes start from: the join's, or the return's (`returnLevel`). */
+const startLevel = (data: GbaData, unit: GbaUnit, plan: GbaPlan) => returnLevel(data, unit, plan) ?? unit.level
+
 /** The promotions a plan takes: the first from the class the unit joins in, a second from the class that one leads to. */
 function stepsOf(data: GbaData, unit: GbaUnit, plan: GbaPlan): Step[] {
   const steps: Step[] = []
   let cls = data.classes[unit.classId]
-  let level = unit.level
+  let level = startLevel(data, unit, plan)
   const wanted: [number | null, string | undefined][] = [
     [plan.promoteAt, plan.to],
     [plan.promoteAt2 ?? null, plan.to2],
@@ -873,7 +891,8 @@ function HeldPicker({ data, unit, held, onChange }: { data: GbaData; unit: GbaUn
   const cfg = data.heldGrowths!
   const reached = new Set(data.chapters.map((c) => c.id))
   const items = cfg.items.filter((h) => {
-    const from = h.from[unit.story ?? '']
+    // A unit both stories share takes the story shown (The Sacred Stones' Eirika and the rest, for Metis's Tome).
+    const from = h.from[unit.story ?? data.storyId ?? '']
     return from !== undefined && reached.has(from)
   })
   if (!items.length) return null
@@ -944,6 +963,13 @@ export function project(data: GbaData, unit: GbaUnit, plan: GbaPlan, ticked = fa
   let level = unit.level
   let stats: GbaStats = { ...unit.bases }
   const stages: Stage[] = [{ classId: cls.id, level, stats }]
+  // Levelled up for real while away (`returnLevel`): the same averages, a stage of its own.
+  const back = returnLevel(data, unit, plan)
+  if (back !== undefined && back > level) {
+    stats = grow(stats, back - level, cls)
+    stages.push({ classId: cls.id, level: back, stats })
+    level = back
+  }
   for (const step of stepsOf(data, unit, plan)) {
     stats = grow(stats, step.at - level, cls)
     if (step.at > level) stages.push({ classId: cls.id, level: step.at, stats })
@@ -1087,10 +1113,13 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
     for (const c of changesOf(data, unit, data.classes[reachable[i]])) if (!reachable.includes(c.id)) reachable.push(c.id)
   const capsId = reachable.includes(capsPick) ? capsPick : finalClass.id
   const last = steps[steps.length - 1]
-  const lastLevel = last ? (last.promotion && !last.from.keepsLevel ? 1 : last.at) : unit.level
+  const lastLevel = last ? (last.promotion && !last.from.keepsLevel ? 1 : last.at) : startLevel(data, unit, plan)
   // The promotions offered: the first from the class the unit joins in, then one from wherever that leads.
   const offers: { index: number; from: GbaClass; options: GbaClass[]; fromLevel: number }[] = []
-  if (first.length) offers.push({ index: 0, from: start, options: first, fromLevel: unit.level })
+  if (first.length) offers.push({ index: 0, from: start, options: first, fromLevel: startLevel(data, unit, plan) })
+  // Away for part of the story (`GbaUnit.returns`): the level they leave at, and the one they come back at.
+  const away = unit.returns && data.storyId === unit.returns.story ? unit.returns : undefined
+  const back = returnLevel(data, unit, plan)
   for (let i = 1; i < MAX_CHANGES; i++) {
     const prev = steps[i - 1]
     const next = prev ? changesOf(data, unit, prev.to, [unit.classId, ...steps.slice(0, i).map((s) => s.to.id)]) : []
@@ -1238,6 +1267,27 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
                 {from.name}: {from.storyPromotion ?? from.changeNote}
               </p>
             ),
+        )}
+        {away && (
+          <label className="flex flex-wrap items-center gap-2 text-sm text-neutral-300">
+            <span className="text-xs text-neutral-500">Level as {unit.name} leaves after {chapterLabel(data, away.after)}</span>
+            <select
+              value={Math.max(unit.level, plan.leaveLevel ?? unit.level)}
+              onChange={(e) => update({ leaveLevel: Number(e.target.value) })}
+              className={selectClass}
+            >
+              {levels(unit.level, maxLevelOf(start)).map((l) => (
+                <option key={l} value={l}>
+                  Lv {l}
+                </option>
+              ))}
+            </select>
+            <span className="w-full text-xs text-neutral-500">
+              Back in {chapterLabel(data, away.back)} at Lv {back}: the game levels them up for real as they leave, each a normal level-up by
+              their growths (the averages here), to their level + {away.plus}, at least {away.min} and at most {away.max} (none from Lv{' '}
+              {away.max} on).
+            </span>
+          </label>
         )}
         {hardRows.length > 0 && (
           <label className="flex flex-wrap items-center gap-2 text-sm text-neutral-300">

@@ -51,16 +51,42 @@ NOTES = {
     # 0x089F35F4, state 0x04010001); Eirika's Chapter 15 loads him back on turn 2 (0x089F640C) and clears it (UNITSET.1, 0x089F641C).
     # Ephraim's branch sends Eirika away (0x089F362C); his Chapter 15 places her after the preparations (0x089FC890).
     1: "On Ephraim's route she leaves at the split after Chapter 8 and comes back at the start of Chapter 15, after the preparations "
-       '(the split script, 0x089F362C; Chapter 15, 0x089FC890).',
+       '(the split script, 0x089F362C; Chapter 15, 0x089FC890), levelled up for real as she leaves (RETURNS).',
     15: "He, Forde and Kyle leave after Chapter 5x and come back on turn 2 of Chapter 8 (Serenes Forest). On Eirika's route he leaves "
         'at the split after Chapter 8 and comes back with Duessel and Knoll on turn 2 of Chapter 15, enemy phase (the split script, '
-        '0x089F35F4; Chapter 15, 0x089F640C).',
+        '0x089F35F4; Chapter 15, 0x089F640C), levelled up for real as he leaves (RETURNS).',
     16: 'He leaves after Chapter 5x and comes back on turn 2 of Chapter 8 (Serenes Forest).',
     17: 'He leaves after Chapter 5x and comes back on turn 2 of Chapter 8 (Serenes Forest).',
     ('Eirika', 18): 'If not recruited, she leaves before turn 12 and comes back in Chapter 13 (Serenes Forest).',
     ('Eirika', 20): 'If Tethys dies in this chapter, he leaves (Serenes Forest).',
     ('Eirika', 21): 'If Gerik dies in this chapter, she leaves (Serenes Forest).',
 }
+
+
+# The twin who leaves at the split (the audit, 2026-12-05): the split script calls 0x0808659C, which on Eirika's route (the story byte
+# 2) takes Ephraim (0x0F) and on Ephraim's (3) Eirika (1); at Lv 14 or lower it levels them up for real, one normal level-up after
+# another by their growths (0x0802A584, 0x0802BA28, 0x0802C1EC), to their level + 6, at least 10 and at most 15, and sets EXP to 0;
+# then it raises every weapon rank below C to C (71) and puts a Steel Lance (Ephraim) or a Steel Sword (Eirika) in a free slot.
+RETURNS = {
+    1: {'story': 'ephraim', 'after': 'fe8-8', 'back': 'fe8-ep-15', 'plus': 6, 'min': 10, 'max': 15},
+    15: {'story': 'eirika', 'after': 'fe8-8', 'back': 'fe8-ei-15', 'plus': 6, 'min': 10, 'max': 15},
+}
+RETURN_TEXT = ('as {it} leaves, the game levels {them} up for real (each a normal level-up by {their} growths, 0x0808659C) to {their} '
+               'level + 6, at least 10 and at most 15 (none from Lv 15 on: a Lv 4 {lord} comes back Lv 10, a Lv 9 one Lv 15), raises '
+               '{their} weapon ranks below C to C and gives {them} a {weapon}')
+# Amelia's second chance on Eirika's route (the audit, 2026-12-05): Chapter 13's script (0x089F5680) loads her as a foe from record
+# 0x088BAF10, a Recruit of Lv 4 with the auto-level bit, so she starts from her own Lv 1 and gets 3 real level-ups by her growths
+# (0x08018160); its talks let Eirika or Franz recruit her.
+AMELIA_AGAIN = {'chapter': 'fe8-ei-13', 'join': {'how': 'talk', 'with': ['Eirika', 'Franz'], 'note': (
+    'If not recruited in Chapter 9, she comes back as a foe in Chapter 13 at Lv 4: 3 random level-ups past her Lv 1, rolled by her '
+    'growth rates (0x08018160); the Unit Planner from Lv 1 to 4 gives the same averages.')}, 'level': 4}
+# The Lords promote at any level from the end of Chapter 15 (0x089F731C): the scene asks whether to change class now and promotes on
+# a yes (event command 0x40), else gives the Lunar Brace (Eirika) or the Solar Brace (Ephraim), which the item check (0x080291B0) lets
+# them use at any level; every other promotion item needs Lv 10 (0x080291F6).
+LORDS = {1: 'Solar Brace', 2: 'Lunar Brace'}
+# HP is held at 60 for every unit not an enemy, whatever its class (the stat-cap check 0x080181C8 and the level-up's 0x0802BF46: 120 for
+# enemies, else 60), so Lyon's Necromancer's 80 counts only for foes (the user's call, 2026-12-05: cap at 60).
+HP_CAP = 60
 
 
 def personal(c):
@@ -134,7 +160,8 @@ def main():
                                                               f"past Lv {p['level']} (the game rolls them by growth rates); shown as the average.") if x)}
         return {'id': f'fe8-{c}', **({'story': story_id} if story_id else {}), 'name': names[c], 'classId': str(cls), 'level': level,
                 'joinChapter': join_chapter, 'join': join, 'affinity': AFFINITIES.get(p['affinity'], ''), 'bases': bases,
-                'growths': p['growths'], 'ranks': {w: rank(v) for w, v in zip(WEAPONS, p['ranks']) if rank(v)}}
+                'growths': p['growths'], 'ranks': {w: rank(v) for w, v in zip(WEAPONS, p['ranks']) if rank(v)},
+                **({'returns': RETURNS[c]} if c in RETURNS else {})}
 
     done = set()
     for route in ROUTES:
@@ -151,11 +178,19 @@ def main():
                 notes.append('Also joins at the end of the chapter if still alive.')
             notes += [f'Talking with {names[w]} costs {g:,} gold.' for w, g in paid.items()]
             note = NOTES.get((route, c)) or NOTES.get(c)
+            if note and c in RETURNS:
+                she = c == 1
+                note = note.replace('levelled up for real as she leaves (RETURNS).' if she else 'levelled up for real as he leaves (RETURNS).',
+                                    RETURN_TEXT.format(it='she' if she else 'he', them='her' if she else 'him', their='her' if she else 'his',
+                                                       lord='Eirika' if she else 'Ephraim', weapon='Steel Sword' if she else 'Steel Lance') + '.')
+                note = note.replace('), as she leaves', '); as she leaves').replace('), as he leaves', '); as he leaves')
             if note:
                 notes.append(note)
             join = {'how': how, **({'with': [names[w] for w in with_]} if with_ else {}), **({'turn': turn} if turn else {}),
                     **({'note': ' '.join(notes)} if notes else {})}
             units.append(unit(c, level, cls, chs[i][1], join, None if shared else STORY_IDS[route], auto))
+            if route == 'Eirika' and c == 18:
+                units[-1]['alsoJoins'] = [AMELIA_AGAIN]
     for c, how in sorted(POSTGAME.items(), key=lambda x: list(POSTGAME).index(x[0])):
         p = personal(c)
         note = ' '.join(x for x in (f'{how} (Serenes Forest).', POSTGAME_NOTES.get(c)) if x)
@@ -174,7 +209,11 @@ def main():
     for k in sorted(used):
         kd = klass(k)
         out_classes[str(k)] = {
-            'id': str(k), 'name': cnames.get(k, f'Class {k}') + (f' ({TRAINEE_TIERS[k]})' if k in TRAINEE_TIERS else ''), 'bases': {**kd['bases'], 'lck': 0}, 'caps': {**kd['caps'], 'lck': 30},
+            'id': str(k), 'name': cnames.get(k, f'Class {k}') + (f' ({TRAINEE_TIERS[k]})' if k in TRAINEE_TIERS else ''), 'bases': {**kd['bases'], 'lck': 0},
+            'caps': {**kd['caps'], 'hp': min(kd['caps']['hp'], HP_CAP), 'lck': 30},
+            **({'promoteLevel': 1, 'changeNote': f"From the end of Chapter 15, at any level: the scene there offers the change at once (0x089F731C), "
+                                                 f"else the {LORDS[k]} does it later (no level check for {'Ephraim' if k == 1 else 'Eirika'}, 0x080291B0)."}
+               if k in LORDS else {}),
             'weapons': kd['weapons'],
             **({'promotesTo': str(kd['options'][0]), 'promotions': [str(o) for o in kd['options']]} if kd['options'] else {}),
             **({'gains': kd['gains']} if k in targets else {}),
