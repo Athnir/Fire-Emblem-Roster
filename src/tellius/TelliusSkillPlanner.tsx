@@ -80,7 +80,8 @@ function SkillPlannerFor({ data, unit, onShowUnit }: { data: TelliusData; unit: 
     .filter((id) => data.skills[id] && !cls.skills.includes(id))
     .filter((id) => data.skills[id].name.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b))
-  const removable = (id: string) => data.skills[id]?.removable || id === mastery || unit.skills.includes(id)
+  // Only a skill the game lets go or the mastery one, never one locked to the unit (the user, 2026-12-05).
+  const removable = (id: string) => data.skills[id]?.removable || id === mastery
   const toggle = (id: string) => update({ skills: carried.includes(id) ? carried.filter((s) => s !== id) : [...carried, id] })
   const tagOf = (id: string) => (unit.skills.includes(id) ? 'their own' : id === mastery ? 'mastery' : undefined)
   const pct = capacity ? Math.min(100, Math.round((used / capacity) * 100)) : 0

@@ -4,6 +4,7 @@ import { BandEditor } from './BandEditor'
 import { TelliusBuildSetManager } from './builds'
 import { useArmy } from './choiceStore'
 import {
+  bexpCostFe9,
   bexpTotal,
   cannotAdd,
   capacityOf,
@@ -123,6 +124,39 @@ function TransferEditor({ data, unit, plan, update }: { data: TelliusData; unit:
           {unit.porShadowed.join(' or ')}. Serenes Forest says {unit.name} gets both; the Fire Emblem Wiki and the program say not.
         </p>
       )}
+    </div>
+  )
+}
+
+/** Path of Radiance: what a level from bonus EXP costs in each class of the plan (it's rolled as a battle level, so the stats don't
+ * change), with Blossom and Paragon as the plan carries them. */
+function BexpCostFe9({ data, unit, plan }: { data: TelliusData; unit: TelliusUnit; plan: TelliusUnitPlan }) {
+  const rule = data.rules.bexpCost!
+  const segments = planSegments(data, unit, plan).filter((seg) => seg.to > seg.from)
+  if (segments.length === 0) return null
+  const blossom = hasBlossom(data, plan)
+  const paragon = (plan.skills ?? unit.skills).includes(rule.paragon)
+  const cost = (seg: (typeof segments)[number], level: number) => bexpCostFe9(data.classes[seg.classId], level, blossom, paragon)
+  return (
+    <div className="space-y-2 border-t border-neutral-800 pt-3">
+      <h4 className="text-sm font-semibold text-neutral-200">Bonus EXP</h4>
+      <ul className="space-y-0.5 text-sm text-neutral-300">
+        {segments.map((seg, i) => (
+          <li key={i}>
+            <span className="text-neutral-500">A level as {data.classes[seg.classId].name}: </span>
+            {cost(seg, seg.from).toLocaleString()} at Lv {seg.from}
+            {seg.to - 1 > seg.from ? `, ${cost(seg, seg.to - 1).toLocaleString()} at Lv ${seg.to - 1}` : ''}; all {seg.to - seg.from}:{' '}
+            {range(seg.from, seg.to - 1)
+              .reduce((n, l) => n + cost(seg, l), 0)
+              .toLocaleString()}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-neutral-500">
+        A level costs 100 EXP of bonus EXP at 100 / (1.2 − 0.025 × L), L being the level plus 20 in a promoted class or as a laguz, rounded
+        half up (0x80037818); Blossom makes it ×10/7 and Paragon halves it (0x8017d52c){blossom || paragon ? ', as this plan carries' : ''}. It's
+        rolled as a level from battle (0x801bccc4), so the stats above don't change.
+      </p>
     </div>
   )
 }
@@ -368,6 +402,7 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
 
         <BandEditor data={data} unit={unit} plan={plan} onChange={(bands) => update({ bands })} />
         {data.rules.bexp && <BexpEditor data={data} unit={unit} plan={plan} update={update} />}
+        {data.rules.bexpCost && <BexpCostFe9 data={data} unit={unit} plan={plan} />}
         {unit.porUnit && <TransferEditor data={data} unit={unit} plan={plan} update={update} />}
 
         <div className="space-y-2 border-t border-neutral-800 pt-3">
@@ -401,7 +436,9 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
                 <SkillIcon data={data} skillId={id} />
                 <span className="text-neutral-200">{skill.name}</span>
                 <span className="text-xs text-neutral-500">{free ? 'free (joins with it)' : skill.capacity}</span>
-                {(skill.removable || id === mastery || unit.skills.includes(id)) && (
+                {/* Only a skill the game lets go (its scroll's, `removable`) or the mastery one, never one locked to the unit (Janaff's
+                    Insight, Ulki's Vigilance: capacity 0, 0x8017bc94; the user, 2026-12-05: whether given at the start or not). */}
+                {(skill.removable || id === mastery) && (
                   <button type="button" onClick={() => toggleSkill(id)} className="ml-auto text-xs text-neutral-500 hover:text-red-400">
                     Remove
                   </button>

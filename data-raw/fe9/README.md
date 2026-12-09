@@ -36,8 +36,14 @@ decoded) and `DivineData` (not decoded).
 | 0x41-0x48 | growth rates, same order |
 | 0x49-0x50 | Fixed mode's starting growth points, same order (they match Serenes Forest's table for every unit) |
 
-A unit's stats when they join are the class's bases plus their own; every playable unit matches Serenes Forest except Rhys (see
-`unconfirmed` on him). Personal growths are the whole growth rate (they match Serenes Forest's for every unit).
+A unit's stats when they join are the class's bases plus their own; every playable unit matches Serenes Forest but Rhys, whose
+creating record (Ch.2's bmap03_mikata_c, every difficulty's copy) has the auto-level bit (flag byte 98, bit 0) with Lv 1 under his
+own 4: the loader (0x8003eae8) keeps the higher level and, for the bit, adds to each stat Lv × the class's growth (JobData +0x54) ×
+a random 90-109% / 100, rounded down (0x8003d70c). So he joins with HP 21 or 22, Mag 9 or 10, Skl 7 or 8, Spd 5, Lck 7 or 8 and Res
+14 (`AUTO_LEVELED`; Serenes Forest's 22/0/10/8/5/8/0/14 is one roll), shown as the average. Personal growths are the whole growth
+rate (they match Serenes Forest's for every unit). A laguz's transformation gauge as it's made is PersonData +0x34 (0x8003c1b4): the
+Roster shows it with the gauge's rules (0-20; +4 a turn and +2 a battle untransformed, −3 and −1 transformed: 0x8003bf5c,
+0x8003c038).
 
 ### JobData: a count, then 100-byte records
 
@@ -183,11 +189,11 @@ levels a unit up exactly as battle does (0x801bccc4).
 
 `zmap/always/dispos.cmp` also holds `always_T_03`, `_05`, `_07`, `_10` and `_15`: Oliver (Bishop, Lv 2), Shiharam (Wyvern Lord,
 Lv 10), Petrine (Paladin, Lv 18), Bryce (General, Lv 20) and Ashnard (King Daein, Lv 20). Serenes Forest: they join the trial
-maps once the game has been cleared that many times from beginning to end, Oliver, Shiharam and Ashnard with their Normal mode
-stats and Petrine and Bryce with their Hard mode ones. Only Ashnard's are his class's bases plus his own; the others include the
-game's enemy level-ups, which aren't decoded, so their stats are Serenes Forest's boss tables (`TRIAL_STATS` in the generator).
-The clear counts are Serenes Forest's too (unconfirmed): the groups' names carry the numbers, and nothing found in the scripts or
-the program's strings says what they count.
+maps once the game has been cleared that many times from beginning to end. Their stats are their records' (the audit, 2026-12-05):
+the class's bases + their own + the record's stat bonuses (dispos bytes 67-74, added by 0x8003708c at 0x8003ed5c), no auto-level
+bit (0x48 / 0x4C), which match Serenes Forest's boss tables (`TRIAL_STATS_CHECK`). startup.cmb's last handler, TrialAddUnit (which
+`fe9_cmb.py` cut at the handler table until then), joins each group once the round (SysGetRound) is at least 4, 6, 8, 11 and 16, so
+each group's number is the clears before it; that the round counts clears isn't traced.
 
 What opens each trial map is the program's, worded as the Armory words it, on the Roster's trial step: clearing the Endgame (the
 chapter byte reaching 32, 0x8002e3a4) calls 0x801e3400, which sets bits of the trial word by difficulty (Easy 0x1, Normal 0x1 and

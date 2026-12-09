@@ -84,9 +84,12 @@ ROYAL_NOTE = ('You pick who to call: Tibarn, Naesala, Giffca, or no one ("Don\'t
               'comes on turn 2 and the royal arrives on turn 3; on Hard it comes after Ashnard is first defeated.')
 for _pid in ('PID_TIBARN', 'PID_NAESALA', 'PID_GIFFCA'):
     CONDITIONS[_pid] = ROYAL_NOTE
-UNCONFIRMED = {
-    'PID_KILROY': 'Serenes Forest lists Rhys at 22 HP, 0 Str, 10 Mag, 8 Skl, 5 Spd, 8 Lck, 0 Def, 14 Res; the data gives the numbers here.',
-}
+UNCONFIRMED = {}
+# A unit whose creating record has the auto-level bit (flag byte 98, bit 0) with a level above the record's (the audit, 2026-12-05):
+# the placement loader (0x8003eae8) keeps the higher of the record's level and the unit's own, then for the bit (0x8003d70c) adds,
+# to each stat, the level x the class's growth (JobData +0x54) x a random 90-109% / 100, rounded down. Only Rhys's (Ch.2's
+# bmap03_mikata_c, every difficulty's copy); every other playable unit's creating record has no bit or no higher level.
+AUTO_LEVELED = {'PID_KILROY': (3, 'bmap03_mikata_')}
 # The story's choices of who joins, which the Roster lets you pick (chapter files, as CONDITIONS).
 CHOICES = [
     {'id': 'fe9-black-knight', 'file': 30, 'question': 'Was the Black Knight defeated in {c29}?',
@@ -105,18 +108,57 @@ PROMOTION_NOTES = {
 REQUIRES = {'SID_TACKLE2': ['SID_TACKLE']}
 
 
-# The trial maps' units: zmap/always's `always_T_NN` groups, unlocked by clearing the game NN times from beginning to end
-# (Serenes Forest's recruitment page). They come as the bosses they are in the story, whose stats include the game's enemy
-# level-ups, which aren't decoded; so their stats are Serenes Forest's boss tables (characters/boss-data/stats), Normal mode
-# for Oliver, Shiharam and Ashnard and Hard mode for Petrine and Bryce, as Serenes says they join. HP, Str, Mag, Skl, Spd,
-# Lck, Def, Res.
-TRIAL_STATS = {
+# The trial maps' units: zmap/always's `always_T_NN` groups. Their stats are their records' (the audit, 2026-12-05): the class's
+# bases + their own + the record's stat bonuses (dispos bytes 67-74, HP to Res, added by 0x8003708c at 0x8003ed5c), with no
+# auto-level bit (flag byte 0x48 / 0x4C); Serenes Forest's boss tables, checked in a test, agree. Their level is the higher of the
+# record's and their own (0x8003ec64). startup.cmb's last handler, TrialAddUnit, joins each group once the round (SysGetRound) is at
+# least a number: always_T_03 at 4, _05 at 6, _07 at 8, _10 at 11, _15 at 16, so each group's number is the clears before it.
+TRIAL_STATS_CHECK = {
     'PID_OLIVER': (32, 6, 9, 14, 12, 25, 10, 20),
     'PID_SIHARAMU': (45, 20, 4, 17, 14, 1, 21, 13),
     'PID_PRAGUE': (43, 20, 18, 22, 23, 10, 23, 19),
     'PID_BURAISU': (54, 28, 13, 26, 18, 17, 27, 18),
     'PID_ASHNARD': (60, 35, 16, 27, 27, 0, 35, 26),
 }
+
+
+def trial_rounds():
+    """{group: the round from which TrialAddUnit (startup.cmb's last handler) joins it}."""
+    from fe9_cmb import Script
+    s = Script('startup.cmb')
+    h = next(x for x in s.handlers() if x['name'] == 'TrialAddUnit')
+    out, n = {}, None
+    for _, op, arg in s.disasm(h):
+        if op == 'int':
+            n = arg
+        elif op == 'str' and arg.startswith('always_T_'):
+            out[arg] = n
+    return out
+
+
+def record(folder, prefix, pid):
+    """A placement record (108 bytes) of `pid` in the groups named `prefix` + difficulty letter, every copy of it."""
+    out = []
+    for name, raw in map_files(folder, 'dispos').items():
+        if not name.startswith('dispos'):
+            continue
+        r = Reloc(raw)
+        for o, group in r.tables:
+            p = o + 4
+            for _ in range(r.data[o]):
+                if group.startswith(prefix) and r.string(p) == pid:
+                    out.append(r.data[p:p + 108])
+                p += 108
+    return out
+
+
+def auto_levels(pid, level, growths):
+    """({stat: average gain}, {stat: (least, most)}) for a unit its creating record auto-levels (AUTO_LEVELED): each stat gains
+    floor(level x growth x R / 10000), R from 90 to 109 alike."""
+    rs = range(90, 110)
+    avg = {s: sum(level * growths[s] * r // 10000 for r in rs) / len(rs) for s in STATS}
+    span = {s: (level * growths[s] * 90 // 10000, level * growths[s] * 109 // 10000) for s in STATS}
+    return avg, span
 # What opens each trial map is the program's, not a script's (the Armory's words): clearing the Endgame sets bits of the trial
 # word by difficulty (main.dol 0x801e3400: Easy 0x1, Normal 0x1 and 0x2, Hard 0x1, 0x2 and 0x4), a Game Boy Advance link sets
 # 0x10 for The Blazing Blade and 0x20 for The Sacred Stones (0x801f5544), and the trial menu (0x801f7880) opens Trial 1 on 0x1,
@@ -331,6 +373,13 @@ def visible(sids, sk):
     return [s for s in sids if s in sk and sk[s]['help']]
 
 
+LABELS = {'hp': 'HP', 'str': 'Str', 'mag': 'Mag', 'skl': 'Skl', 'spd': 'Spd', 'lck': 'Lck', 'def': 'Def', 'res': 'Res'}
+
+
+def laguz_class(c):
+    return 'alize' in c['attributes']
+
+
 def main():
     t = Tables()
     text = t.text
@@ -371,31 +420,52 @@ def main():
                                        for k, w in promotions[pid]]
         if pid in UNCONFIRMED:
             unit['unconfirmed'] = UNCONFIRMED[pid]
+        if pid in AUTO_LEVELED:
+            n_, prefix = AUTO_LEVELED[pid]
+            recs = record(f'bmap{n_:02d}', prefix, pid)
+            assert recs and all(rec[98] & 1 and rec[96] < p['level'] for rec in recs), pid
+            avg, span = auto_levels(pid, p['level'], c['growths'])
+            unit['bases'] = {s: round(unit['bases'][s] + avg[s], 2) for s in STATS}
+            shown = ', '.join(f"{LABELS[s]} {unit['bases'][s] - avg[s] + lo:g}" + (f" or {unit['bases'][s] - avg[s] + hi:g}" if hi > lo else '')
+                              for s, (lo, hi) in span.items() if hi)
+            unit['join']['note'] = ' '.join(x for x in (unit['join'].get('note'), (
+                f"Joins with {p['level']} levels of the {c['name']}'s growths rolled on top (his creating record's auto-level bit: "
+                f"each stat gains Lv × the class's growth × 90-109%, rounded down, 0x8003d70c): {shown}; shown as the average.")) if x)
+        if laguz_class(c) and p['gauge'] is not None:
+            unit['gauge'] = p['gauge']
         units.append(unit)
 
+    rounds = trial_rounds()
     for group, pids in always_groups().items():
         if not group.startswith('always_T_'):
             continue
         clears = int(group.rsplit('_', 1)[1])
+        assert rounds[group] == clears + 1, (group, rounds)
         r = Reloc(map_files('always', 'dispos')['dispos_c.bin'])
         o = dict((g, off) for off, g in r.tables)[group]
-        jid, level = r.string(o + 4 + 4), r.data[o + 4 + 96]
+        jid = r.string(o + 4 + 4)
+        rec = r.data[o + 4:o + 4 + 108]
+        assert not rec[98] & 1, group
+        bonus = [b - 256 if b > 127 else b for b in rec[67:75]]
         for pid in pids:
             p, c = persons[pid], jobs[jid]
             used.add(jid)
+            bases = {s: c['bases'][s] + p['bases'][s] + bonus[k] for k, s in enumerate(STATS)}
+            assert tuple(bases[s] for s in STATS) == TRIAL_STATS_CHECK[pid], (pid, bases)
             units.append({
-                'id': pid, 'name': p['name'], 'classId': jid, 'level': level, 'joinChapter': TRIAL_CHAPTER['id'],
-                'join': {'how': 'bonus', 'note': f'Joins the trial maps once the game has been cleared {clears} times, from beginning to end.'},
+                'id': pid, 'name': p['name'], 'classId': jid, 'level': max(rec[96], p['level']), 'joinChapter': TRIAL_CHAPTER['id'],
+                'join': {'how': 'bonus', 'note': f'Joins the trial maps once the game has been cleared {clears} times, from beginning to '
+                                                 f"end (startup.cmb's TrialAddUnit: from round {clears + 1})."},
                 'affinity': text[AFFINITY_LABELS[p['affinity']]],
-                'bases': dict(zip(STATS, TRIAL_STATS[pid])),
+                'bases': bases,
                 'growths': p['growths'], 'fixedStart': p['fixed_start'],
                 'con': c['con'] + p['con'], 'wt': c['wt'] + p['wt'],
                 'ranks': ranks(p['ranks']),
                 'skills': visible(p['skills'], sk),
                 'biorhythm': {'curve': str(bio[pid]['period']), 'phase': bio[pid]['phase']},
-                'unconfirmed': "Stats from Serenes Forest's boss data (the game's enemy level-ups aren't decoded yet). The number "
-                               f"of clears is Serenes Forest's too: the game names the group {group}, and nothing found in its "
-                               f"scripts or program says what the {clears} counts.",
+                **({'gauge': p['gauge']} if laguz_class(c) else {}),
+                'unconfirmed': "That the round (SysGetRound) counts the clears, one more each time the game is cleared, wasn't traced "
+                               'in the program; the group names the clears.',
             })
 
     # The classes your units start in, what those promote or transform into, and the promoted classes a choice

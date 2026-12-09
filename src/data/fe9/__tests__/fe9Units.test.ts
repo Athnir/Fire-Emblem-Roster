@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FE9_DATA } from '../../../games/fe9'
-import { chaptersNeeded, learnableSkills, project, supportsOf, wearableBands } from '../../../tellius/logic'
+import { bexpCostFe9, chaptersNeeded, learnableSkills, project, supportsOf, wearableBands } from '../../../tellius/logic'
 import { TELLIUS_STATS } from '../../../tellius/types'
 
 // Serenes Forest's Path of Radiance tables (characters/base-stats, growth-rates, supports; miscellaneous/skills),
@@ -32,16 +32,17 @@ describe('Path of Radiance units', () => {
   })
 
   it("matches Serenes Forest's levels, bases, Mov, Con and Wt", () => {
-    // The one exception: Serenes lists Rhys at 22/0/10/8/5/8/0/14; the game's files give 20/0/8/7/4/6/0/12
-    // (PersonData + JobData, like every other unit). It's under Rhys's `unconfirmed` for an in-game check.
+    // The one exception: Serenes lists Rhys at 22/0/10/8/5/8/0/14, one roll of his join (the audit, 2026-12-05): his creating
+    // record's auto-level bit adds 4 levels of the Priest's growths, each 90-109% rounded down (0x8003d70c), shown as the average.
     for (const [name, sf] of Object.entries(SF_BASES)) {
       if (NOT_PLAYABLE.has(name)) continue
       const unit = unitByName.get(name)!
       const cls = FE9_DATA.classes[unit.classId]
       const ours = [unit.level, ...TELLIUS_STATS.map((s) => unit.bases[s]), cls.mov, unit.con, unit.wt]
       if (name === 'Rhys') {
-        expect(ours).toEqual([4, 20, 0, 8, 7, 4, 6, 0, 12, 5, 8, 8])
-        expect(unit.unconfirmed).toBeDefined()
+        expect(ours).toEqual([4, 21.95, 0, 9.95, 7.5, 5, 7.5, 0, 14, 5, 8, 8])
+        expect(unit.unconfirmed).toBeUndefined()
+        expect(unit.join.note).toContain('HP 21 or 22, Mag 9 or 10, Skl 7 or 8, Spd 5, Lck 7 or 8, Res 14')
         continue
       }
       expect([name, ...ours]).toEqual([name, ...sf])
@@ -129,9 +130,14 @@ describe('Path of Radiance trial map units', () => {
       expect(u.join.note).toMatch(/cleared \d+ times/)
       expect(u.unconfirmed).toBeDefined()
     }
+    // startup.cmb's TrialAddUnit joins each group from a round (4, 6, 8, 11, 16): the clears before it.
     expect(trial.map((u) => u.join.note?.match(/(\d+) times/)?.[1])).toEqual(['3', '5', '7', '10', '15'])
-    // The clear counts are Serenes Forest's: the groups' names carry the numbers, and nothing found says what they count.
-    for (const u of trial) expect(u.unconfirmed).toMatch(/number of clears is Serenes Forest's/)
+    expect(trial.map((u) => u.join.note?.match(/from round (\d+)/)?.[1])).toEqual(['4', '6', '8', '11', '16'])
+    // Their stats are their records' (class + own + the record's bonuses), which match Serenes Forest's boss tables.
+    const stats = (n: string) => TELLIUS_STATS.map((s) => trial.find((u) => u.name === n)!.bases[s])
+    expect(stats('Oliver')).toEqual([32, 6, 9, 14, 12, 25, 10, 20])
+    expect(stats('Bryce')).toEqual([54, 28, 13, 26, 18, 17, 27, 18])
+    for (const u of trial) expect(u.unconfirmed).toMatch(/SysGetRound/)
   })
 
   it('says on its step what opens each trial map (the program: main.dol 0x801e3400, 0x801f5544, 0x801f7880)', () => {
@@ -287,5 +293,30 @@ describe('Path of Radiance level projection', () => {
     const ike = unitByName.get('Ike')!
     const final = project(FE9_DATA, ike, { promoteAt: 20, targetLevel: 20 }).at(-1)!
     for (const s of TELLIUS_STATS) expect(final.stats[s]).toBeLessThanOrEqual(final.caps[s])
+  })
+})
+
+describe("Path of Radiance, the audit's marks (2026-12-05)", () => {
+  it("gives each laguz its transformation gauge's start (PersonData +0x34) and the rules", () => {
+    const gauge = (n: string) => unitByName.get(n)!.gauge
+    expect([gauge('Lethe'), gauge('Ranulf'), gauge('Muarim'), gauge('Mordecai'), gauge('Tibarn')]).toEqual([16, 10, 5, 0, 16])
+    expect(gauge('Ike')).toBeUndefined()
+    expect(FE9_DATA.gaugeText).toMatch(/gains 4 a turn and 2 a battle/)
+  })
+
+  it('prices a level of bonus EXP as the program does (0x80037818, 0x8017d52c)', () => {
+    const base = FE9_DATA.classes['JID_PRIEST']
+    const promoted = FE9_DATA.classes['JID_BISHOP']
+    expect(bexpCostFe9(base, 1, false, false)).toBe(85)
+    expect(bexpCostFe9(promoted, 1, false, false)).toBe(148)
+    expect(bexpCostFe9(promoted, 19, false, false)).toBe(444)
+    // Blossom ×10/7, Paragon halved, each rounded down.
+    expect(bexpCostFe9(base, 1, true, false)).toBe(121)
+    expect(bexpCostFe9(base, 1, false, true)).toBe(42)
+    expect(FE9_DATA.rules.bexpCost).toEqual({ paragon: 'SID_ELITE' })
+  })
+
+  it("keeps the skills locked to a unit (Janaff's Insight, Ulki's Vigilance: capacity 0) unremovable", () => {
+    for (const id of ['SID_INSIGHT', 'SID_VIGILANCE']) if (FE9_DATA.skills[id]) expect(FE9_DATA.skills[id].removable).toBe(false)
   })
 })

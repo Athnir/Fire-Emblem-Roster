@@ -201,6 +201,17 @@ export function bexpCost(cls: TelliusClass, level: number, difficulty: 'easy' | 
   return Math.round(100 * (1 + f * (l - 1)))
 }
 
+/** Path of Radiance's bonus EXP for one level (100 EXP) from this level (0x80037818, 0x8017d52c): 100 / (1.2 − 0.025 × L), L the
+ * level plus 20 in a class with SID_HIGHER (a promoted class, every laguz's), rounded half up; then ×10/7 with Blossom and halved
+ * with Paragon, each rounded down; at least 1. */
+export function bexpCostFe9(cls: TelliusClass, level: number, blossom: boolean, paragon: boolean): number {
+  const l = level + (cls.tier === 'promoted' || cls.laguz ? 20 : 0)
+  let cost = Math.floor(100 / (1.2 - 0.025 * l) + 0.5)
+  if (blossom) cost = Math.trunc((cost * 10) / 7)
+  if (paragon) cost = Math.trunc(cost / 2)
+  return Math.max(1, cost)
+}
+
 /** The bonus EXP the plan's bonus EXP level-ups take, on each difficulty. */
 export function bexpTotal(data: TelliusData, unit: TelliusUnit, plan: ProjectionPlan): Record<'easy' | 'normal' | 'hard', number> {
   const out = { easy: 0, normal: 0, hard: 0 }

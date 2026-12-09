@@ -65,6 +65,9 @@ def people(t):
             'growths': dict(zip(STATS, r[0x41:0x49])),
             # Fixed mode's starting growth points (Serenes Forest's "Starting Growth Points" table).
             'fixed_start': dict(zip(STATS, r[0x49:0x51])),
+            # A laguz's transformation gauge as it's made (the loader fills the unit's +0x56 from here, 0x8001affc; read at
+            # 0x8003c1b4).
+            'gauge': r[0x34],
         }
     return out
 

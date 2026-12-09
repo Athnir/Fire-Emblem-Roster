@@ -29,7 +29,10 @@ export const FE9_DATA: TelliusData = {
     maxSkills: { count: 5, withClassSkills: false },
     blossom: 'SID_FRAC90',
     celerity: 'SID_SWIFT',
+    bexpCost: { paragon: 'SID_ELITE' },
   },
+  gaugeText:
+    'The gauge runs from 0 to 20: untransformed it gains 4 a turn and 2 a battle, transformed it loses 3 a turn and 1 a battle (0x8003bf5c, 0x8003c038); at 20 the laguz transforms, at 0 it changes back. One placed already transformed starts at 20 (0x8003c1b4), and one whose class keeps it transformed reads as full (0x8003c114).',
 }
 
 const fe9: GameParts = {

@@ -67,6 +67,16 @@ function UnitDetail({ data, unit }: { data: TelliusData; unit: TelliusUnit }) {
         </div>
       )}
       <Biorhythm data={data} unit={unit} />
+      {unit.gauge !== undefined && data.gaugeText && (
+        <div className="space-y-1 text-sm text-neutral-300">
+          <h4 className="text-sm font-semibold text-neutral-200">Transformation gauge</h4>
+          <div>
+            <span className="text-neutral-500">Starts at: </span>
+            {unit.gauge} of 20
+          </div>
+          <p className="text-xs text-neutral-500">{data.gaugeText}</p>
+        </div>
+      )}
       <StoryPromotions data={data} unit={unit} />
 
       {unit.available && (

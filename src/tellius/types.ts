@@ -97,6 +97,8 @@ export interface TelliusUnit {
   /** Their biorhythm: the wave they follow (TelliusData.biorhythm's curves) and their place on it. Path of Radiance: the phase
    * taken off the chapter's place, or null when the game rolls it (0 to 365) each time it's switched on. */
   biorhythm?: { curve: string; phase: number | null }
+  /** A laguz's transformation gauge as it joins, out of 20 (Path of Radiance: PersonData +0x34, read at 0x8003c1b4). */
+  gauge?: number
   /** Promotions the story gives (the class can't use a Seal or Crown): at the start or end of these chapters, and what
    * they depend on ('if you pick "Hire." when he asks'). A unit in such a class without one never promotes. */
   storyPromotions?: { chapter: string; when: 'start' | 'end'; note?: string }[]
@@ -242,6 +244,10 @@ export interface TelliusRules {
   celerity: string
   /** Bonus EXP gives exactly three stats (Radiant Dawn, 0x8006d790); without it, a bonus EXP level is a level. */
   bexp?: boolean
+  /** Path of Radiance: a bonus EXP level is rolled as a battle one (0x801bccc4), so the planner only says what it costs: 100 EXP
+   * at 100 / (1.2 − 0.025 × L) (0x80037818), rounded half up, then ×10/7 with Blossom and halved with Paragon, each rounded down,
+   * at least 1 (0x8017d52c). `paragon`: its skill's id. */
+  bexpCost?: { paragon: string }
   /** Radiant Dawn: the unit a Path of Radiance save gives their stats there, rather than bonuses (Sothe, 0x8011d978). */
   transferCopies?: string
 }
@@ -273,6 +279,8 @@ export interface TelliusData {
   /** The biorhythm's waves and what each state does. */
   biorhythm?: TelliusBiorhythm
   rules: TelliusRules
+  /** How the laguz transformation gauge works, where the game has one (Path of Radiance), said with each laguz's start. */
+  gaugeText?: string
 }
 
 export type TelliusBioState = 'Best' | 'Good' | 'Normal' | 'Bad' | 'Worst'
