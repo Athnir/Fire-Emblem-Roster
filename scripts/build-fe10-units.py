@@ -400,6 +400,15 @@ def ranks(s):
     return {k: ('SS' if c == '*' else c) for k, c in zip(RANK_TYPES, s) if c != '-'}
 
 
+# What a unit's promotion needs beyond the Seals and Crowns (the audit, 2026-12-05): the Holy Crown carries `eqB`, which only
+# SID_EQ_B passes, Mist's alone, and the Seal and Crown check (0x8011ff28) wants Lv 10; that a Master Crown won't do for her is
+# Fire Emblem Wiki's.
+PROMOTION_NOTES = {
+    'PID_MIST': 'Mist promotes with the Holy Crown, not a Master Crown: it is hers alone (its eqB flag, SID_EQ_B), from Lv 10 '
+                '(0x8011ff28); or by herself at Lv 20 with 100 EXP more, as anyone does (0x8006d1fc).',
+}
+
+
 def main():
     t = Tables()
     text = t.text
@@ -450,6 +459,12 @@ def main():
         }
         if p['stars']:
             unit['leadership'] = p['stars']
+        if 'SFXC_ALIZE' in c['attributes']:
+            # A laguz's gauge rates (PersonData bytes 5-8, at +0xe8 in memory: 0x80119258): each turn and each battle untransformed,
+            # each turn and each battle transformed (0x80128744, 0x8012857c). Where it starts is the placement's (+0x60).
+            unit['gaugeRates'] = p['gauge']
+        if pid in PROMOTION_NOTES:
+            unit['promotionNote'] = PROMOTION_NOTES[pid]
         notes = [note] if note else []
         if pid in NOTES:
             notes.append(NOTES[pid].format(**{f'c{k}': labels[k] for k in codes}))
@@ -525,11 +540,12 @@ def main():
         c = jobs[j]
         laguz = 'SFXC_ALIZE' in c['attributes']
         tier = 'master' if 'SID_HIGHEST' in c['skills'] else 'promoted' if 'SID_HIGHER' in c['skills'] else 'base'
-        # The class's mastery skill, learned with a Satori Sign: a laguz class names it apart from its skills; a beorc
-        # class lists it with them (Aether for the Vanguard, Eclipse for the Black Knight), the one skill of 25 capacity or
-        # more and no scroll.
-        mastery = c['mastery'] or next((x for x in c['skills'] if sk[x]['capacity'] >= 25
-                                         and not sk[x]['scroll']), None)
+        # The class's mastery skill, learned with a Satori Sign: only a laguz class whose JobData mastery (+0xb4) isn't among its
+        # own skills. A third-tier beorc class lists its mastery with its skills (Aether for the Vanguard, Eclipse for the Black
+        # Knight), as the royal laguz classes do (Roar for the Lion King, Tear for the Hawk and Raven Kings): placing a unit copies
+        # the class's skills into its own (0x8011d790, 0x8011b958), so the unit has it, counted in capacity (0x8011b8a4) and in
+        # the six (0x8011ab30), and it can't be unassigned (its help text; the audit, 2026-12-05).
+        mastery = c['mastery'] if c['mastery'] and c['mastery'] not in c['skills'] else None
         out_classes[j] = {
             'id': j, 'name': c['name'], 'tier': tier, 'laguz': laguz,
             **({'transformed': 'SID_LYCANTHROPE' in c['skills']} if laguz else {}),
@@ -538,7 +554,7 @@ def main():
             **({'storyPromotion': True} if 'SID_EVENT_CC' in c['skills'] else {}),
             'bases': c['bases'], 'caps': c['caps'], 'mov': c['mov'], 'con': c['con'], 'wt': c['wt'],
             'capacity': c['capacity'], 'ranks': ranks(c['ranks']), 'maxRanks': ranks(c['max_ranks']),
-            'skills': [x for x in visible(c['skills']) if x != mastery],
+            'skills': visible(c['skills']),
             **({'mastery': mastery} if mastery else {}),
             'attributes': c['attributes'],
             # Laguz level to 40 (Serenes Forest), beorc to 20 in each tier.

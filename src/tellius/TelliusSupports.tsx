@@ -40,7 +40,9 @@ function OpenSupports({ data, unit, onPick }: { data: TelliusData; unit: Tellius
       ) : (
         <>
           <p className="text-xs text-neutral-500">
-            Anyone in the support list can support anyone else in it. A support needs {open.levels.join(', ')} points in total
+            Any two in the support list can be paired, but each unit holds one support partner at a time: picked at the base
+            ("Create a support relationship?"), and erased there to start another (unit +0x2fc, 0x8012e3a4). A support needs{' '}
+            {open.levels.join(', ')} points in total
             for C, B and A. Each pair has a pace: every time the pair earns points, it gets this many more or fewer (never below
             none). Points stop at each level until its conversation is seen, which adds one (0x8012eab4).
           </p>

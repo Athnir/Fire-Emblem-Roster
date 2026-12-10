@@ -30,11 +30,15 @@ export const FE10_DATA: TelliusData = {
       [15, 15],
       [30, 50],
     ],
+    satoriLevel: 30,
+    wildheart: 'SID_HALFBEAST',
     blossom: 'SID_BLOSSOM',
     celerity: 'SID_CELERITY',
     bexp: true,
     transferCopies: 'PID_SOTHE',
   },
+  gaugeText:
+    "The gauge runs from 0 to 30 (unit +0x100, held at 0x80128558): untransformed it gains the first two numbers each turn and each battle, transformed it loses the last two (0x80128744, 0x8012857c); full, the laguz transforms, and at 0 it changes back. Where it starts is the map placement's (+0x60, 0x8011d870). Formshift, a class that stays transformed and the half-transformed state read as full (0x801284c4), and a transformed unit with Formshift loses nothing.",
 }
 
 const fe10: GameParts = {

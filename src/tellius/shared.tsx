@@ -122,6 +122,7 @@ export function StoryPromotions({ data, unit }: { data: TelliusData; unit: Telli
       </p>
     )
   }
+  if (unit.promotionNote) return <p className="text-xs text-neutral-400">{unit.promotionNote}</p>
   if (cls?.storyPromotion && !cls.laguz) {
     return (
       <p className="text-xs text-neutral-400">

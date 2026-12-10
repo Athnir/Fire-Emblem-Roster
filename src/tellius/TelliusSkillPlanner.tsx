@@ -80,8 +80,9 @@ function SkillPlannerFor({ data, unit, onShowUnit }: { data: TelliusData; unit: 
     .filter((id) => data.skills[id] && !cls.skills.includes(id))
     .filter((id) => data.skills[id].name.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b))
-  // Only a skill the game lets go or the mastery one, never one locked to the unit (the user, 2026-12-05).
-  const removable = (id: string) => data.skills[id]?.removable || id === mastery
+  // Only a skill the game lets go, or a mastery the plan adds with a Satori Sign; never one locked to the unit (the user,
+  // 2026-12-05).
+  const removable = (id: string) => data.skills[id]?.removable || (id === mastery && !unit.skills.includes(id))
   const toggle = (id: string) => update({ skills: carried.includes(id) ? carried.filter((s) => s !== id) : [...carried, id] })
   const tagOf = (id: string) => (unit.skills.includes(id) ? 'their own' : id === mastery ? 'mastery' : undefined)
   const pct = capacity ? Math.min(100, Math.round((used / capacity) * 100)) : 0
@@ -181,7 +182,7 @@ function SkillPlannerFor({ data, unit, onShowUnit }: { data: TelliusData; unit: 
         </div>
         <p className="text-xs text-neutral-500">
           {limit.withClassSkills
-            ? "Radiant Dawn: at most six skills, the class's included, and every skill takes capacity but those the unit joins with, the class's own too (0x802279c4, 0x8011b8a4). A laguz's capacity grows by 15 from Lv 15 and by 50 from Lv 30 (0x80127a90)."
+            ? "Radiant Dawn: at most six skills, the class's included, and every skill takes capacity but those the unit joins with, the class's own too (0x802279c4, 0x8011b8a4). A laguz's capacity grows by 15 from Lv 15 and by 50 from Lv 30 (0x80127a90). A laguz learns its class's mastery with a Satori Sign from Lv 30 (0x801c7750); a third-tier class's and a royal's is the class's own. A class's skills and a mastery can't be unassigned in the game."
             : "Path of Radiance: at most five skills besides the class's own, and every skill but the class's takes capacity, the unit's own included (0x801be92c, 0x8017c3c8). Smite needs Shove, which every class without Canto has. A removed skill is gone for good."}{' '}
           The Unit Planner uses the same skills.
         </p>

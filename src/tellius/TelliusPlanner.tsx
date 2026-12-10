@@ -224,7 +224,9 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
   const startClass = data.classes[unit.classId]
   const promoted = segments.length > 1
   const targetLevels = range(promoted ? 1 : unit.level, maxLevelOf(data, finalClass.id))
-  const transformed = transformedStats(data, final.classId, final.stats)
+  // Wildheart carried: transformed at ×1.5, as the half-transformed state it gives (Radiant Dawn, 0x80122770).
+  const wildheart = !!data.rules.wildheart && plan.skills.includes(data.rules.wildheart)
+  const transformed = transformedStats(data, final.classId, final.stats, wildheart)
   const halfParts = [...new Set((unit.halfTransformed ?? []).map((id) => data.chapters.find((c) => c.id === id)?.part).filter(Boolean))]
   const half = halfParts.length ? transformedStats(data, unit.classId, stages[0].stats, true) : undefined
   const blossom = hasBlossom(data, plan)
@@ -356,7 +358,13 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
             })),
             ...(half ? [{ label: `Half-transformed (${halfParts.join(', ')})`, values: half.stats, caps: data.classes[half.classId].caps }] : []),
             ...(transformed
-              ? [{ label: `Transformed (${data.classes[transformed.classId].name})`, values: transformed.stats, caps: data.classes[transformed.classId].caps }]
+              ? [
+                  {
+                    label: `Transformed (${data.classes[transformed.classId].name}${wildheart ? ', Wildheart' : ''})`,
+                    values: transformed.stats,
+                    caps: data.classes[transformed.classId].caps,
+                  },
+                ]
               : []),
             ...(fixed && final.points ? [{ label: 'Growth points left', values: final.points }] : []),
           ]}
@@ -364,7 +372,9 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
         {(transformed || half) && (
           <p className="text-xs text-neutral-500">
             {doubling
-              ? 'Transformed: every stat but HP and Luck doubled, up to the transformed caps (0x80122770).'
+              ? wildheart
+                ? 'Transformed with Wildheart: every stat but HP and Luck ×1.5, rounded down, up to the transformed caps (0x80122770).'
+                : 'Transformed: every stat but HP and Luck doubled, up to the transformed caps (0x80122770).'
               : "Transformed: the transformed class's bases take the place of the other form's, up to its caps (0x8003bbd4)."}
             {half && ` In ${halfParts.join(', ')} the maps keep ${unit.name} half-transformed: every stat but HP and Luck ×1.5, rounded down (his stats as he joins).`}
           </p>
@@ -424,7 +434,9 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
           )}
           {mastery && data.skills[mastery] && (
             <p className="text-xs text-neutral-500">
-              Mastery skill: {data.skills[mastery].name}, learned with a Satori Sign ({data.skills[mastery].capacity} capacity).
+              Mastery skill: {data.skills[mastery].name}, learned with a Satori Sign
+              {data.rules.satoriLevel ? ` from Lv ${data.rules.satoriLevel}` : ''} ({data.skills[mastery].capacity} capacity); once
+              learned it can't be unassigned in the game, so taking it off here only drops the Satori Sign from the plan.
             </p>
           )}
           {carried.map((id) => {
@@ -436,9 +448,10 @@ function Planner({ data, unit, onShowUnit }: { data: TelliusData; unit: TelliusU
                 <SkillIcon data={data} skillId={id} />
                 <span className="text-neutral-200">{skill.name}</span>
                 <span className="text-xs text-neutral-500">{free ? 'free (joins with it)' : skill.capacity}</span>
-                {/* Only a skill the game lets go (its scroll's, `removable`) or the mastery one, never one locked to the unit (Janaff's
-                    Insight, Ulki's Vigilance: capacity 0, 0x8017bc94; the user, 2026-12-05: whether given at the start or not). */}
-                {(skill.removable || id === mastery) && (
+                {/* Only a skill the game lets go (its scroll's, `removable`), or a mastery the plan adds with a Satori Sign; never one
+                    locked to the unit (Janaff's Insight, Ulki's Vigilance: capacity 0, 0x8017bc94; the user, 2026-12-05: whether given
+                    at the start or not). */}
+                {(skill.removable || (id === mastery && !unit.skills.includes(id))) && (
                   <button type="button" onClick={() => toggleSkill(id)} className="ml-auto text-xs text-neutral-500 hover:text-red-400">
                     Remove
                   </button>

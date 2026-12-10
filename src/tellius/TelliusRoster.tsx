@@ -4,6 +4,9 @@ import { unseenOf, unseenTest } from '../logic/spoilerText'
 import { Biorhythm } from './Biorhythm'
 import { excludedUnits, useTelliusChoices } from './choiceStore'
 import { chapterLabel, chapterRuns, StoryPromotions, UnitPortrait, useScreenshotUnit } from './shared'
+
+/** +10, −4: a gauge rate with its sign. */
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 import type { TelliusChoice, TelliusData, TelliusUnit } from './types'
 
 function joinText(data: TelliusData, unit: TelliusUnit): string {
@@ -67,13 +70,27 @@ function UnitDetail({ data, unit }: { data: TelliusData; unit: TelliusUnit }) {
         </div>
       )}
       <Biorhythm data={data} unit={unit} />
-      {unit.gauge !== undefined && data.gaugeText && (
+      {(unit.gauge !== undefined || unit.gaugeRates) && data.gaugeText && (
         <div className="space-y-1 text-sm text-neutral-300">
           <h4 className="text-sm font-semibold text-neutral-200">Transformation gauge</h4>
-          <div>
-            <span className="text-neutral-500">Starts at: </span>
-            {unit.gauge} of 20
-          </div>
+          {unit.gauge !== undefined && (
+            <div>
+              <span className="text-neutral-500">Starts at: </span>
+              {unit.gauge} of 20
+            </div>
+          )}
+          {unit.gaugeRates && (
+            <>
+              <div>
+                <span className="text-neutral-500">Untransformed: </span>
+                {signed(unit.gaugeRates[0])} a turn, {signed(unit.gaugeRates[1])} a battle
+              </div>
+              <div>
+                <span className="text-neutral-500">Transformed: </span>
+                {signed(unit.gaugeRates[2])} a turn, {signed(unit.gaugeRates[3])} a battle
+              </div>
+            </>
+          )}
           <p className="text-xs text-neutral-500">{data.gaugeText}</p>
         </div>
       )}

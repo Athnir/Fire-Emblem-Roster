@@ -180,6 +180,33 @@ describe('Radiant Dawn rules', () => {
     expect(list(transformedStats(FE10_DATA, volug.classId, volug.bases)!.stats)).toEqual([49, 22, 4, 24, 26, 13, 18, 10])
   })
 
+  it("keeps a third tier's and a royal's mastery among the class's skills; a laguz learns its own from Lv 30 (the audit, 2026-12-05)", () => {
+    const cls = (name: string) => Object.values(FE10_DATA.classes).find((c) => c.name === name)!
+    const skill = (id: string) => FE10_DATA.skills[id].name
+    expect(cls('Vanguard').skills.map(skill)).toContain('Aether')
+    expect(cls('Trueblade').skills.map(skill)).toContain('Astra')
+    expect(cls('Lion King').skills.map(skill)).toContain('Roar')
+    for (const c of Object.values(FE10_DATA.classes)) if (c.mastery) expect(c.laguz && !c.skills.includes(c.mastery), c.name).toBe(true)
+    // Stefan's Astra now counts: Shove 5, Critical +20 0, Astra 30, three skills (it showed 5 and 2).
+    const stefan = fe10('Stefan')
+    expect(capacityUsed(FE10_DATA, stefan, stefan.classId, stefan.skills)).toBe(35)
+    expect(skillCount(FE10_DATA, stefan.classId, stefan.skills)).toBe(3)
+    // The Satori Sign (0x801c7750): Lv 30.
+    const lethe = fe10('Lethe')
+    const roar = FE10_DATA.classes[lethe.classId].mastery!
+    expect(cannotAdd(FE10_DATA, lethe, lethe.classId, 29, lethe.skills, roar)).toBe('a Satori Sign needs Lv 30')
+    expect(cannotAdd(FE10_DATA, lethe, lethe.classId, 30, lethe.skills, roar)).toBeUndefined()
+  })
+
+  it("gives each laguz its gauge rates, Mist the Holy Crown's note, and Wildheart's x1.5 (the audit, 2026-12-05)", () => {
+    expect(fe10('Lethe').gaugeRates).toEqual([10, 15, -5, -4])
+    expect(fe10('Rafiel').gaugeRates).toEqual([3, 6, -5, -8])
+    expect(FE10_DATA.units.filter((u) => u.gaugeRates).length).toBe(FE10_DATA.units.filter((u) => FE10_DATA.classes[u.classId].laguz).length)
+    expect(fe10('Sothe').gaugeRates).toBeUndefined()
+    expect(fe10('Mist').promotionNote).toMatch(/Holy Crown/)
+    expect(FE10_DATA.rules.wildheart).toBe('SID_HALFBEAST')
+  })
+
   it("shows each class's weapon ranks and the highest it reaches", () => {
     expect(weaponsText(FE10_DATA, 'JID_SWORDMASTER')).toMatch(/^Sword C \(up to SS?\)$/)
     expect(FE10_DATA.classes.JID_ARCHER.maxRanks).toBeDefined()

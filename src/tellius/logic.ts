@@ -485,6 +485,9 @@ export function skillCount(data: TelliusData, classId: string, carried: string[]
 export function cannotAdd(data: TelliusData, unit: TelliusUnit, classId: string, level: number, carried: string[], id: string): string | undefined {
   const skill = data.skills[id]
   if (!skill) return 'unknown skill'
+  // A laguz's mastery comes from a Satori Sign, which wants Lv 30 (Radiant Dawn: 0x801c7750).
+  const satori = data.rules.satoriLevel
+  if (satori && id === data.classes[classId]?.mastery && level < satori) return `a Satori Sign needs Lv ${satori}`
   if (skillCount(data, classId, [...carried, id]) > data.rules.maxSkills.count) {
     return data.rules.maxSkills.withClassSkills
       ? `at most ${data.rules.maxSkills.count} skills, the class's included`

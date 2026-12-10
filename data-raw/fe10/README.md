@@ -16,8 +16,9 @@ end exactly where the next table starts, which the reader checks.
 - Pointers: PID, MPID (name), MNPID (set for named characters), FID (portrait), JID, affinity, weapon ranks (12 places:
   sword, lance, axe, bow, knife, strike, fire, thunder, wind, light, dark, staff; `*` is SS).
 - The skills (the head's count), a pointer (unused here), four animation pointers (AID_).
-- 28 bytes: 0 biorhythm type (0-9); 1 the biorhythm's phase code (3, phase 0, for every playable unit) and 2 its step a turn (8); 3 the laguz gauge it starts at; 4 leadership stars; 5-8 the laguz gauge's
-  changes (signed); 9-16 their own bases, signed, added to the class's (HP, Str, Mag, Skl, Spd, Lck, Def, Res); 17 Con and
+- 28 bytes: 0 biorhythm type (0-9); 1 the biorhythm's phase code (3, phase 0, for every playable unit) and 2 its step a turn (8); 3 a byte that goes to the unit's +0xe0 (set on beorc too: Sothe and Elincia 31), not the gauge's start, which is each placement's
+  (+0x60, 0x8011d870); 4 leadership stars; 5-8 the laguz gauge's changes (signed: each turn and each battle untransformed, each turn
+  and each battle transformed, at +0xe8 in memory, 0x80119258; the Roster shows them as `gaugeRates`); 9-16 their own bases, signed, added to the class's (HP, Str, Mag, Skl, Spd, Lck, Def, Res); 17 Con and
   18 Wt, signed, added to the class's; 19-26 growth rates; 27 unused.
 - Serenes Forest's bases are class + own for all 73 playable units, and their growths are bytes 19-26 (tested).
 
@@ -28,15 +29,18 @@ end exactly where the next table starts, which the reader checks.
 - 12 bytes: 0 Con; 1 a kind (1 beorc, 6 beast, 7 dragon, 8 bird); 2 the unit's weight over its Con, signed (-3 herons);
   3 unknown; 4 a mount's weight (20 horse, 15 pegasus, 25 wyvern); 5 skill count; 6 attribute count; 8 movement type;
   9 Mov; 10 skill capacity.
-- A pointer, the skills, the class's mastery skill (laguz classes only), the attributes (`SFXC_HUMAN` beorc,
+- A pointer, the skills, the class's mastery skill (+0xb4: laguz classes only), the attributes (`SFXC_HUMAN` beorc,
   `SFXC_ALIZE` laguz, `SFXC_BEAST`/`BIRD`/`DRAGON` on the transformed forms, `SFXC_MAGE`...).
 - 32 bytes: caps, bases, generic units' growths, and the promotion gains into this class (8 bytes each).
 - Wt = Con + byte 2 + byte 4 (+ the person's byte 18): fits every Serenes row.
 - Promotion adds this class's gains (Serenes' promotion-gains page has the same numbers; third tiers use one of four
   sets). Con changes by the difference in the classes' Con.
 - `SID_HIGHER` marks a second tier, `SID_HIGHEST` a third, `SID_EVENT_CC` a class only the story promotes (Ike's Hero,
-  Micaiah's Light Mage and Light Sage, Sothe's Rogue). A beorc class's mastery skill is in its skill list: the one of
-  capacity 25 or more without a scroll (Aether, Astra, the Black Knight's Eclipse).
+  Micaiah's Light Mage and Light Sage, Sothe's Rogue). A third-tier beorc class's mastery skill is in its skill list (Aether, Astra, the Black
+  Knight's Eclipse), as the royal laguz classes' are (Roar, Tear, Savage): placing a unit copies the class's skills into its own
+  (0x8011d790, 0x8011b958), so it's the class's own, counted in capacity and in the six, and can't be unassigned (its help text). Only
+  a laguz class whose mastery (+0xb4) isn't among its skills learns it, with a Satori Sign: SID_ANIMALIZE, Lv 30 or more, a mastery on
+  the class and the skill not held (0x801c7750); herons' classes have none (the audit, 2026-12-05).
 - Byte 7 is 21 on classes that can still promote, 0 elsewhere. The class growth rates are never read by the program.
 - The top-ranks string (`max_ranks`) is each weapon's highest rank in the class; the Unit Planner shows it.
 
@@ -74,6 +78,14 @@ Lv 10, a beorc, no `SID_EVENT_CC` (0x8011ff28); Mist needs the Holy Crown.
 Laguz: transformed, every stat but HP and Luck doubled; ×1.5 rounded down while half-transformed (`SID_FIXEDHALFBEAST`, or
 Wildheart); held at the transformed caps, which are exactly double (0x80122770). Level 40 (0x8010a7d4). Volug's Part 1
 placements carry `SID_FIXEDHALFBEAST` (a placement's skills are at +60...+72 of its 104 bytes), so he's half-transformed there.
+Wildheart carried (`SID_HALFBEAST`) gives the half-transformed state (unit +0x10c bit 0x08000000), so the Unit Planner's transformed
+row is ×1.5 with it. The gauge runs 0 to 30 (unit +0x100, held at 0x80128558), moved by each laguz's own rates (PersonData bytes 5-8:
+0x80128744, 0x8012857c); Formshift (`SID_KING`), `SID_FIXEDBEAST` and the half-transformed state read as full (0x801284c4), and a
+transformed unit with Formshift loses nothing.
+
+Mist promotes with the Holy Crown: its `eqB` flag passes only `SID_EQ_B`, hers, and the check wants Lv 10 (0x8011ff28); that a Master
+Crown won't do for her is Fire Emblem Wiki's.
+Supports: each unit holds a single partner (unit +0x2fc, 0x8012e3a4), chosen and erased at the base (MESS_SUPPORT_ASK_ON/OFF).
 
 ## Supports: RelianceData, RelianceParam, KiznaData
 

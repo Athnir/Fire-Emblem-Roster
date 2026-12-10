@@ -99,6 +99,11 @@ export interface TelliusUnit {
   biorhythm?: { curve: string; phase: number | null }
   /** A laguz's transformation gauge as it joins, out of 20 (Path of Radiance: PersonData +0x34, read at 0x8003c1b4). */
   gauge?: number
+  /** A laguz's gauge rates (Radiant Dawn: PersonData bytes 5-8): each turn and each battle untransformed, each turn and each
+   * battle transformed (0x80128744, 0x8012857c). */
+  gaugeRates?: [number, number, number, number]
+  /** What the unit's promotion needs beyond the Seals and Crowns (Radiant Dawn's Mist: the Holy Crown). */
+  promotionNote?: string
   /** Promotions the story gives (the class can't use a Seal or Crown): at the start or end of these chapters, and what
    * they depend on ('if you pick "Hire." when he asks'). A unit in such a class without one never promotes. */
   storyPromotions?: { chapter: string; when: 'start' | 'end'; note?: string }[]
@@ -238,6 +243,10 @@ export interface TelliusRules {
   maxSkills: { count: number; withClassSkills: boolean }
   /** Laguz capacity added from a level (Radiant Dawn, 0x80127a90): [level, added]. */
   laguzCapacity?: [number, number][]
+  /** The level a Satori Sign needs to teach a laguz its class's mastery skill (Radiant Dawn, 30: 0x801c7750). */
+  satoriLevel?: number
+  /** Wildheart's skill: carried, a transformed laguz's stats are ×1.5, not ×2 (Radiant Dawn, 0x80122770). */
+  wildheart?: string
   /** Blossom: a failed growth roll is rolled again, and Fixed mode turns 90 points into a stat. */
   blossom: string
   /** Celerity: Mov +2. */
@@ -279,7 +288,7 @@ export interface TelliusData {
   /** The biorhythm's waves and what each state does. */
   biorhythm?: TelliusBiorhythm
   rules: TelliusRules
-  /** How the laguz transformation gauge works, where the game has one (Path of Radiance), said with each laguz's start. */
+  /** How the laguz transformation gauge works, said with each laguz's start (Path of Radiance) or rates (Radiant Dawn). */
   gaugeText?: string
 }
 
