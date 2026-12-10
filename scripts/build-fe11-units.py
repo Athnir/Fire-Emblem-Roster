@@ -28,8 +28,11 @@ NOTES = {
     # bmap204's Ending counts your units on the map before it clears it (ForceGetCount(0)) and places her (z02) below 5.
     'Norne': 'Only with the prologue (Normal mode), and only if 4 or fewer of your units, Marth included, are left at the end of '
              "Prologue IV (its ending counts them).",
-    'Minerva': 'Must have recruited Maria first (Serenes Forest).',
-    'Jake': "Only after visiting Anna's village in the same chapter (the talk checks it).",
+    # Chapter 10's opening sets 'ミネルバ味方', which closes Minerva's talk; Maria's talk clears it (bmap010 handlers 3, 4 and 8).
+    'Minerva': "Only once Maria has joined: Chapter 10's opening closes Minerva's talk, and Maria's opens it (the chapter's script).",
+    # Chapter 11's opening sets 'ジェイク味方', which closes Caeda's talk with Jake; the handler of tile (22, 17) in bmap011_ter, a house
+    # (kind 9, any unit's to visit), clears it.
+    'Jake': "Only after a unit visits Anna's house at (22, 17) in the same chapter (the visit opens the talk).",
     'Arran': 'Only one of Arran and Samson: visiting one village closes the other (the terrain script).',
     'Samson': 'Only one of Arran and Samson: visiting one village closes the other (the terrain script).',
     'Horace': 'Clear the chapter without killing him (the ending checks).',
@@ -45,6 +48,16 @@ HARD = 'On the Hard modes (no prologue) joins at the start of Chapter 1.'
 # and Gordin's for anyone else: said on every unit in the army by then but Marth.
 DECOY = ('In Prologue IV (Normal mode), once Gordin has joined, a unit other than Marth that visits the fort at (13, 1) stays behind '
          "as the decoy and leaves the army for good (the fort's handler in bmap204's terrain script).")
+
+
+# Palla, Catria and Est's attribute (Person +0x24 0x2000000): the Triangle Attack (overlay 00 0x21c7e9c: the attacker has it and at
+# least two other units of its army with it stand next to the defender; the battle gets flag 0x100, and the strike code, 0x21c9354,
+# 0x21c93e8-0x21c9404, 0x21c9540, 0x21c9580, makes the attacker's first strike, and a brave weapon's second, always hit and crit).
+TRIANGLE = 0x2000000
+# The class lines the chapters limit (Job +0x35's columns: the preparations' reclass check, overlay 05 0x2210060, refuses a class
+# whose line is at MapTbl +0xc + column for the chapter; the replacement units' picker reads the same bytes, arm9 0x2041fe8).
+COLUMNS = ['Peg. Knight', 'Cavalier', 'Knight', 'Archer', 'Mercenary', 'Myrmidon', 'Fighter', 'Hunter', 'Pirate', 'Dark Mage',
+           'Mage', 'Curate / Cleric']
 
 
 def signed(v):
@@ -128,6 +141,10 @@ def main():
             'joinChapter': j['chapter'], 'join': join, 'bases': bases, 'growths': dict(zip(STATS, map(signed, r[0x14:0x1c]))),
             'ranks': ranks,
         }
+        if b.u32(o + 0x24) & TRIANGLE:
+            others = [persons[q][0]['name'] for q in found if q != pid and b.u32(persons[q][1] + 0x24) & TRIANGLE]
+            unit['traits'] = [f"Triangle Attack: attacking a foe that {' and '.join(others)} both stand next to, the first strike (both "
+                              'strikes with a brave weapon) always hits and is a critical (overlay 00 0x21c7e9c)']
         members = set_of(jid)
         if members:
             unit['reclass'] = [cid[m] for m in members]
@@ -151,7 +168,33 @@ def main():
         if promotions[jid]:
             c['promotesTo'] = cid[promotions[jid][0]]
             c['promotions'] = [cid[x] for x in promotions[jid]]
+        if not v['promoted'] and not v['to']:
+            # arm9 0x2037fd8: 20 for a promoted class (Job +0x38 0x800) or one with a promotion (+0x40), else 30 (Lords, Thieves,
+            # Manaketes, Ballisticians, the Freelancer), as New Mystery's 0x2049460.
+            c['maxLevel'] = 30
         classes[cid[jid]] = c
+    # Supports (hidden, one way): each joining person's five slots (Person +0x28, 8 bytes: the partner's record, +4 the starting
+    # points, +5 / +6 / +7 the points C, B and A need), as New Mystery's +0x30. The pair's points rise by 1 each new turn both are on
+    # the map (overlay 00 0x21a93d0, arm9 0x203d874: while below A's, so every threshold is reachable, 35 included).
+    uid = {pid: f'fe11-{persons[pid][0]["name"].lower().replace(" ", "-")}' for pid in found}
+    record_at = {o: pid for pid, (_, o) in persons.items()}
+    supports = []
+    for pid in found:
+        o = persons[pid][1]
+        for k in range(5):
+            q = o + 0x28 + 8 * k
+            partner = record_at.get(b.u32(q)) if q in ptrs else None
+            if partner in uid:
+                r = raw(q, 8)
+                supports.append({'unit': uid[pid], 'partner': uid[partner], 'start': r[4], 'levels': list(r[5:8])})
+    # The class-line limits by chapter (MapTbl +0xc to +0x17, in the columns' order), for the chapters with preparations (+0xa).
+    lines = {}
+    for jid, v in J.items():
+        if v['column'] >= 0 and v['set'] and not v['promoted']:
+            lines.setdefault(v['column'], set()).add(v['name'])
+    assert len(lines) == len(COLUMNS) and all(COLUMNS[c].split(' / ')[0] in names for c, names in lines.items()), lines
+    maptbl = {b.str(o): o for _, o in D.table('MapTbl', 32, 'arena01')}
+    limits = {chapter_id(k): list(raw(maptbl[k] + 0xc, 12)) for k in story() if b.u8(maptbl[k] + 0xa)}
     chapters = [{'id': chapter_id(k), 'label': chapter_label(k)} for k in story()]
 
     def js(v):
@@ -178,11 +221,25 @@ def main():
         "// What opens each gaiden chapter, read from the end of the chapter before as the Armory reads it (scripts/fe11_joins.py's gaiden()).",
         f'export const FE11_GAIDEN: Record<string, string> = {js(gaiden())}',
         '',
+        "// Hidden supports, one way (Person +0x28): the unit gets the bonus while the partner is within 3 tiles (overlay 00 0x21c72c4).",
+        "// `start` is the pair's first points; `levels` the points C, B and A need.",
+        'export const FE11_SUPPORTS: { unit: string; partner: string; start: number; levels: number[] }[] = [',
+        *[f'  {js(s)},' for s in supports],
+        ']',
+        '',
+        '// Support bonuses by level (none, C, B, A), per partner in reach, adding up: Hit, Avoid, Crit, Crit avoid (overlay 00 0x21c7854).',
+        'export const FE11_SUPPORT_BONUS: { hit: number[]; avoid: number[]; crit: number[]; dodge: number[] } = '
+        '{ hit: [0, 5, 10, 10], avoid: [0, 5, 10, 10], crit: [0, 0, 0, 5], dodge: [0, 0, 0, 5] }',
+        '',
+        "// How many units of each class line may be in the army, by chapter (MapTbl +0xc-+0x17; a reclass into a full line is refused,",
+        "// overlay 05 0x2210060). The columns are the classes' +0x35.",
+        f'export const FE11_CLASS_LIMITS: {{ columns: string[]; byChapter: Record<string, number[]> }} = {js({"columns": COLUMNS, "byChapter": limits})}',
+        '',
     ]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     # "Ch.5" with no space, as every game's lists write it (the user's call, 2026-11-26); the bar names it "Chapter 5".
     open(OUT, 'w', encoding='utf-8', newline='\n').write(re.sub(r'\bCh\. (?=\d)', 'Ch.', '\n'.join(lines)))
-    print(f'{len(units)} units, {len(classes)} classes -> {OUT}')
+    print(f'{len(units)} units, {len(classes)} classes, {len(supports)} supports -> {OUT}')
 
 
 if __name__ == '__main__':

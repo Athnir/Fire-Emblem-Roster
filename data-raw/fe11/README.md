@@ -73,13 +73,25 @@ Serenes Forest lists a unit joining at a chapter's end under the next chapter; t
   "dynamic growth" page describes the same rule from play.
 - The promotion (0x203d840): the class given, or the class's own (+0x40); Lv 1, experience 0.
 
-## Not found in the program (Serenes Forest's)
+## Found in the program by the second audit (2026-12-05)
 
-- Reclassing opening in Chapter 4, a Master Seal working from Lv 10, and the limits' numbers (1 plus the units of that line you could
-  have recruited).
-- Minerva needing Maria first.
-- The faceless replacement units (`PID_REP_*`, arm9 0xd5154) aren't listed.
-- No supports in this game.
+- Reclassing and the preparations run only where the chapter deploys units (MapTbl +0xa, overlay 05 0x2205374): 0 for the prologue and
+  Chapters 1-3, set from Chapter 4 on. A Master Seal (arm9 0x2038650-0x20386a8) needs a class with a promotion (+0x40) and Lv 10 or
+  more; the Elysian Whip a female Pegasus Knight.
+- Each chapter's class-line limits are MapTbl +0xc-+0x17, one byte per line in the order of Job +0x35 (`FE11_CLASS_LIMITS`, the Info
+  tab): the preparations' reclass check (overlay 05 0x2210060) refuses a class whose line is at its limit.
+- Minerva: Chapter 10's opening sets 'ミネルバ味方', which closes her talk; Maria's talk clears it (bmap010 handlers 3, 4 and 8). Jake:
+  Chapter 11's opening closes Caeda's talk with him ('ジェイク味方'); the handler of tile (22, 17), a house any unit visits, opens it.
+- The max level (arm9 0x2037fd8): 20 for a promoted class (Job +0x38 0x800) or one with a promotion (+0x40), else 30 (`maxLevel`).
+- The replacement units (`PID_REP_*`, Person 60-77, no bases or growths): at a chapter with preparations, when the army is short of the
+  deployment count, arm9 0x2021fd4-0x20220e0 makes them; the class picked at random weighted by each line's free places (0x2041d7c), the
+  level from the army's average (0x2041928, a promoted unit counted +15), levelled with class growths alone (0x20421c4). Told on the Info
+  tab, never units of the Roster (the user's call, 2026-12-05).
+- Supports (hidden, one way): Person +0x28 holds five 8-byte slots (the partner, +4 the starting points, +5 / +6 / +7 the points C, B
+  and A need; 59 people, 126 slots); in battle each partner of the unit's army within 3 tiles adds C Hit / Avoid +5, B +10 / +10, A +10 /
+  +10 and Crit / Crit avoid +5 (overlay 00 0x21c72c4, 0x21c7854-0x21c78e0), several adding up. Points rise by 1 for each partner on the
+  map at each new turn (overlay 00 0x21a93d0, arm9 0x203d874), up to A's: no 'never' value, so 35 is reachable (`FE11_SUPPORTS`).
+- Palla, Catria and Est (Person +0x24 0x2000000): the Triangle Attack (overlay 00 0x21c7e9c), a trait in the Roster.
 
 ## Portraits and icons (`scripts/fe11_portraits.py`)
 

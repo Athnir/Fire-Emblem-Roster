@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FE11_DATA } from '../../../games/fe11'
-import { FE11_CHAPTERS, FE11_CLASSES, FE11_GAIDEN, FE11_UNITS } from '../fe11Units'
+import { FE11_CHAPTERS, FE11_CLASS_LIMITS, FE11_CLASSES, FE11_GAIDEN, FE11_SUPPORTS, FE11_UNITS } from '../fe11Units'
 
 // Serenes Forest's Shadow Dragon tables, copied here to check the data built from the game's files against them.
 // Base stats (characters/base-stats/default): Lv, HP, Str, Mag, Skl, Spd, Lck, Def, Res, Mov; and weapon ranks.
@@ -113,5 +113,26 @@ describe('Shadow Dragon units', () => {
     expect(decoys.sort()).toEqual(['Abel', 'Cain', 'Frey', 'Gordin', 'Jagen'])
     expect(FE11_UNITS.find((u) => u.name === 'Norne')!.join.note).toContain('are left at the end of Prologue IV (its ending counts them)')
     expect(FE11_UNITS.some((u) => u.join.note?.includes('Serenes Forest') && u.name === 'Norne')).toBe(false)
+  })
+})
+
+describe("Shadow Dragon's audit fixes (2026-12-05)", () => {
+  const unit = (name: string) => FE11_UNITS.find((u) => u.name === name)!
+  const cls = (id: string) => FE11_CLASSES[id]
+  it('stops a class that neither is promoted nor promotes at Lv 30 (arm9 0x2037fd8)', () => {
+    for (const name of ['Marth', 'Julian', 'Tiki', 'Jake', 'Xane']) expect(cls(unit(name).classId).maxLevel, name).toBe(30)
+    expect(cls(unit('Abel').classId).maxLevel).toBeUndefined()
+  })
+  it("reads the hidden supports (Person +0x28) and the class-line limits (MapTbl +0xc)", () => {
+    expect(FE11_SUPPORTS).toHaveLength(126)
+    expect(FE11_SUPPORTS).toContainEqual({ unit: 'fe11-marth', partner: 'fe11-caeda', start: 4, levels: [5, 8, 13] })
+    expect(FE11_CLASS_LIMITS.byChapter['fe11-4']).toEqual([2, 4, 2, 3, 2, 2, 4, 2, 2, 1, 1, 3])
+    expect(FE11_CLASS_LIMITS.byChapter['fe11-final']).toEqual([6, 10, 7, 5, 5, 4, 5, 4, 2, 2, 4, 6])
+    expect(FE11_CLASS_LIMITS.byChapter['fe11-3']).toBeUndefined()
+  })
+  it('gives Palla, Catria and Est the Triangle Attack, and says where Jake and Minerva open', () => {
+    for (const name of ['Palla', 'Catria', 'Est']) expect(unit(name).traits?.[0], name).toMatch(/^Triangle Attack/)
+    expect(unit('Jake').join.note).toMatch(/Anna's house at \(22, 17\)/)
+    expect(unit('Minerva').join.note).not.toMatch(/Serenes/)
   })
 })
