@@ -2,8 +2,8 @@ import { Fe13BulkViewer } from '../awakening/bulk'
 import { ChapterBar } from '../components/ChapterBar'
 import { Fe13MarriagePlanner, Fe13Planner, Fe13RobinPanel, Fe13Roster, Fe13Supports } from '../awakening/screens'
 import { Fe13SkillPlanner } from '../awakening/skills'
-import type { Fe13Data } from '../awakening/logic'
-import { FE13_ASSETS, FE13_AVATAR_HAIR, FE13_CHAPTERS, FE13_CLASSES, FE13_MAIDEN, FE13_SKILLS, FE13_UNITS, FE13_WEAPON_BONUS } from '../data/fe13/fe13Units'
+import type { Fe13Data, Fe13Difficulty } from '../awakening/logic'
+import { FE13_ASSETS, FE13_AVATAR_HAIR, FE13_CHAPTERS, FE13_CLASSES, FE13_FAMILY_SUPPORT, FE13_MAIDEN, FE13_SKILLS, FE13_UNITS, FE13_WEAPON_BONUS } from '../data/fe13/fe13Units'
 import { telliusArt } from '../tellius/art'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
@@ -15,7 +15,7 @@ import { useFe13Store } from '../awakening/store'
 import { FE13_PROGRESS, fe13FromOld, fe13Reached, fe13Story, isFe13Side } from '../awakening/spoiler'
 import type { GameParts } from './index'
 
-export const FE13_DATA: Fe13Data = { chapters: FE13_CHAPTERS, units: FE13_UNITS, classes: FE13_CLASSES, assets: FE13_ASSETS, maiden: FE13_MAIDEN, skills: FE13_SKILLS, weaponBonus: FE13_WEAPON_BONUS, avatarHair: FE13_AVATAR_HAIR }
+export const FE13_DATA: Fe13Data = { chapters: FE13_CHAPTERS, units: FE13_UNITS, classes: FE13_CLASSES, assets: FE13_ASSETS, maiden: FE13_MAIDEN, skills: FE13_SKILLS, weaponBonus: FE13_WEAPON_BONUS, avatarHair: FE13_AVATAR_HAIR, familySupport: FE13_FAMILY_SUPPORT }
 
 /** Where the bar stands, a story step (no paralogues: the user's call, 2026-11-26); a save from before is moved to the story chapter it
  * was on or before. */
@@ -68,8 +68,35 @@ function Fe13DlcBox() {
   const setShow = useFe13Store((s) => s.setShowDlc)
   return (
     <DlcBox checked={show} onChange={setShow}>
-      Show the DLC's recruits (the Outrealm Gate's episodes: Marth, Roy, Micaiah and the rest)
+      Show the DLC: the Outrealm Gate's recruits (Marth, Roy, Micaiah and the rest), its Dread Fighter and Bride classes, and its skill
+      scrolls (Limit Breaker among them)
     </DlcBox>
+  )
+}
+
+/** The difficulty the recruits join on: on Hard and Lunatic, 17 of them (Gregor to Priam) join with extra levels' growth. */
+function Fe13DifficultyBox() {
+  const difficulty = useFe13Store((s) => s.difficulty ?? 'normal')
+  const setDifficulty = useFe13Store((s) => s.setDifficulty)
+  return (
+    <div className="border-b border-neutral-800 bg-neutral-900/90 px-6 py-2">
+      <label className="flex flex-wrap items-center gap-2 text-sm text-neutral-300">
+        Difficulty
+        <select
+          value={difficulty}
+          onChange={(e) => setDifficulty(e.target.value as Fe13Difficulty)}
+          className="rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-sm text-neutral-200"
+        >
+          <option value="normal">Normal</option>
+          <option value="hard">Hard</option>
+          <option value="lunatic">Lunatic / Lunatic+</option>
+        </select>
+        <span className="text-xs text-neutral-500">
+          On Hard and Lunatic, 17 recruits join with extra levels' growth on their stats (the person data's +60 and +61, given as the unit is
+          made: 0x2dd940).
+        </span>
+      </label>
+    </div>
   )
 }
 
@@ -99,6 +126,7 @@ const fe13: GameParts = {
   banner: () => (
     <>
       <Fe13DlcBox />
+      <Fe13DifficultyBox />
       <Fe13RobinPanel />
     </>
   ),

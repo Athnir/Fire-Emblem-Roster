@@ -49,6 +49,10 @@ export interface Fe13Unit {
   bases: Fe13Stats & { mov: number }
   /** Their own bases, added to the class's. */
   personal: Fe13Stats
+  /** As they join on Hard and on Lunatic, where the person has extra levels there (static.bin +60, +61): the unit setup (0x2dd940) adds
+   * that many levels' growth (personal, class and the person's +44 block), held at the maximums. */
+  hardBases?: Fe13Stats
+  lunaticBases?: Fe13Stats
   /** Personal growth rates; a class adds its own. */
   growths: Fe13Stats
   /** Added to every class's maximums (Str to Res). */

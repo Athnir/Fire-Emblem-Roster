@@ -19,12 +19,14 @@ import {
   classSetOf,
   dlcClassesFor,
   familyOf,
+  familySupports,
   fixedShare,
   hairOf,
   isFamilyBlocked,
   isMorgan,
   legalSteps,
   pairUpBonus,
+  planFor,
   project,
   reachableClasses,
   reachableSkills,
@@ -348,6 +350,9 @@ function UnitDetail({ data, unit }: { data: Fe13Data; unit: Fe13Unit }) {
   const hairSpouses = source && fixedParent ? { ...planSpouses, [fixedParent.id]: source, [source]: fixedParent.id } : planSpouses
   const hair = hairOf(data, unit, hairSpouses, avatarHairOf(avatar))
   const hairAvatar = hair.from && isAvatar(hair.from) ? (hair.from.id as Fe13AvatarId) : undefined
+  // Morgan joins in the other parent's first class (0x27c150): the Marriage Planner's, where Robin is married in it.
+  const morgan = isMorgan(unit) ? childOf(data, unit, planSpouses) : null
+  const shownClass = morgan ? data.classes[morgan.startClass] : cls
   return (
     <div className={panel}>
       <div className="flex flex-col items-start gap-4 sm:flex-row">
@@ -355,8 +360,9 @@ function UnitDetail({ data, unit }: { data: Fe13Data; unit: Fe13Unit }) {
         <div className="min-w-0 space-y-1 text-sm text-neutral-300">
           <h3 className="text-lg font-semibold text-neutral-100">{unit.name}</h3>
           <div>
-            {cls.name} · Lv {unit.level}
-            {cls.promotesTo.length > 0 && <span className="text-neutral-500"> · promotes to {names(data, cls.promotesTo)}</span>}
+            {isMorgan(unit) && !morgan ? "The other parent's first class" : shownClass.name} · Lv {unit.level}
+            {morgan && <span className="text-neutral-500"> (with {morgan.other.unit.name}, the Marriage Planner's)</span>}
+            {!isMorgan(unit) && cls.promotesTo.length > 0 && <span className="text-neutral-500"> · promotes to {names(data, cls.promotesTo)}</span>}
           </div>
           <div>
             <span className="text-neutral-500">Joins: </span>
@@ -695,7 +701,8 @@ export function Fe13Planner({ data: raw }: { data: Fe13Data }) {
   const update = (patch: Partial<Fe13Plan>) => setPlan(unit.id, { ...stored, ...patch })
   // Aptitude only for a unit who can have it in some playthrough (Donnel's Villager, or inherited from a parent who can).
   const canAptitude = useMemo(() => reachableSkills(data, unit).has('Aptitude'), [data, unit])
-  const plan: Fe13Plan = { ...stored, aptitude: !!stored.aptitude && canAptitude }
+  // With the DLC hidden, no DLC class or Limit Breaker counts (they stay in the saved plan).
+  const plan: Fe13Plan = planFor(data, { ...stored, aptitude: !!stored.aptitude && canAptitude })
   const dlcClasses = dlcClassesFor(data, unit)
   const toggleDlc = (id: string) => {
     const on = plan.dlc?.includes(id)
@@ -706,10 +713,13 @@ export function Fe13Planner({ data: raw }: { data: Fe13Data }) {
   }
   // A child whose parent is married in the Marriage Planner joins with what they inherit (Morgan in the other parent's class).
   const child = unit.parent ? childOf(data, unit, spouses, plans) : null
+  // Unmarried in the plan, a child still has their fixed parent's classes (the Second Seal's list always takes them, 0x2cff38; Robin's
+  // Tactician opens every regular class of Morgan's gender, 0x214098) and that parent's modifiers plus 1: the part known without the other.
+  const share = !child && unit.parent ? fixedShare(data, unit) : null
   const start = child ? { ...unit, classId: child.startClass } : unit
-  const set = child ? child.classes : classSetOf(unit)
+  const set = child ? child.classes : share?.classes ?? classSetOf(unit)
   const growths = child ? child.growths : unit.growths
-  const modifiers = child ? child.modifiers : unit.modifiers
+  const modifiers = child ? child.modifiers : share?.modifiers ?? unit.modifiers
   const stages = project(data, start, plan, { start: child ? child.raw : unit.bases, growths, modifiers, set })
   // A step the game doesn't allow (from a plan saved before the seal rules were traced) and those after it are left out.
   const { steps, dropped } = legalSteps(data, start.classId, unit.level, plan, set)
@@ -849,10 +859,12 @@ export function Fe13Planner({ data: raw }: { data: Fe13Data }) {
                 Aptitude equipped (+20 to every growth)
               </label>
             )}
-            <label className="flex items-center gap-2 text-xs text-neutral-300">
-              <input type="checkbox" checked={!!plan.limitBreaker} onChange={(e) => update({ limitBreaker: e.target.checked })} />
-              Limit Breaker equipped (+10 to every maximum but HP; DLC)
-            </label>
+            {data.dlc !== false && (
+              <label className="flex items-center gap-2 text-xs text-neutral-300">
+                <input type="checkbox" checked={!!plan.limitBreaker} onChange={(e) => update({ limitBreaker: e.target.checked })} />
+                Limit Breaker equipped (+10 to every maximum but HP; DLC)
+              </label>
+            )}
           </div>
         </div>
         <p className="text-xs text-neutral-500">
@@ -867,8 +879,8 @@ export function Fe13Planner({ data: raw }: { data: Fe13Data }) {
           0x2d0fb8).
           {child
             ? ` As ${child.fixed.unit.name} and ${child.other.unit.name}'s child, with what they inherit (the Marriage Planner).`
-            : unit.parent
-              ? ' Marry their parent in the Marriage Planner to plan them with what they inherit.'
+            : share
+              ? ` With ${share.parent.name}'s classes and modifiers plus 1, which they have whoever the other parent is; marry ${share.parent.name} in the Marriage Planner to plan them with all they inherit.`
               : ''}
         </p>
         {/* As Fates' Unit Planner: the growths, modifiers and maximums, then the stats (the first row is as they join). */}
@@ -876,7 +888,11 @@ export function Fe13Planner({ data: raw }: { data: Fe13Data }) {
           rows={[
             { label: 'Personal growths', values: growths, suffix: '%' },
             { label: `Growths as a ${finalClass.name}${plan.aptitude ? ' (with Aptitude)' : ''}`, values: growthsAs(finalClass), suffix: '%' },
-            { label: child ? `Modifiers (${child.fixed.unit.name}'s and ${child.other.unit.name}'s)` : 'Modifiers', values: modifiers, signed: true },
+            {
+              label: child ? `Modifiers (${child.fixed.unit.name}'s and ${child.other.unit.name}'s)` : share ? `Modifiers (${share.parent.name}'s and +1; the other parent adds theirs)` : 'Modifiers',
+              values: modifiers,
+              signed: true,
+            },
             {
               label: 'Maximums',
               title: capsTitle({ label: 'Maximums', options: capsClasses.map((id) => ({ id, name: data.classes[id].name })), value: capsId, onChange: setCapsPick }),
@@ -922,7 +938,16 @@ export function Fe13Supports({ data: raw }: { data: Fe13Data }) {
   const [unitId, setUnitId] = useState(data.units[0]?.id ?? '')
   const unit = data.units.find((u) => u.id === unitId) ?? data.units[0]
   useScreenshotUnit(unit)
+  const spouses = useFe13Store((s) => s.spouses)
   const byId = new Map(data.units.map((u) => [u.id, u]))
+  // Family (a parent and child, siblings) support on a scale of their own, in place of their list's (0x2de238).
+  const family = familySupports(data, unit, spouses)
+  const familyIds = new Set(family.map((f) => f.id))
+  const familyLevels = data.familySupport ?? [1, 6, 16, null]
+  const rows = [
+    ...unit.supports.filter((s) => !familyIds.has(s.partner)).map((s) => ({ partner: s.partner, levels: s.levels, tag: '' })),
+    ...family.map((f) => ({ partner: f.id, levels: familyLevels, tag: f.fixed ? 'family' : 'family (the plan)' })),
+  ]
   return (
     <div className="space-y-4">
       <UnitSelect data={data} value={unit.id} onChange={setUnitId} />
@@ -933,6 +958,9 @@ export function Fe13Supports({ data: raw }: { data: Fe13Data }) {
         </div>
         <p className="text-xs text-neutral-500">
           The support points each level needs, from the unit's own support list (the person data). Only an S support leads to marriage.
+          Family (a parent and child, and siblings) support on a scale of their own, C at {familyLevels[0]}, B at {familyLevels[1]} and A
+          at {familyLevels[2]} points with no S, kept in the child's record (0x2de238, 0x2b0020): a child and their fixed parent always,
+          the other parent and siblings by the Marriage Planner's marriages.
         </p>
         {/* Every level in view on a phone, no sideways scroll (user, 2026-11-05). */}
         <div>
@@ -948,7 +976,7 @@ export function Fe13Supports({ data: raw }: { data: Fe13Data }) {
               </tr>
             </thead>
             <tbody>
-              {unit.supports.map((s) => {
+              {rows.map((s) => {
                 const partner = byId.get(s.partner)
                 if (!partner) return null
                 return (
@@ -957,6 +985,7 @@ export function Fe13Supports({ data: raw }: { data: Fe13Data }) {
                       <button type="button" onClick={() => setUnitId(partner.id)} className="flex items-center gap-1.5 text-left text-neutral-200 hover:text-violet-300">
                         <UnitPortrait unit={partner} size={24} />
                         {partner.name}
+                        {s.tag && <span className="text-xs text-neutral-500">{s.tag}</span>}
                       </button>
                     </td>
                     {s.levels.map((v, i) => (
@@ -976,7 +1005,7 @@ export function Fe13Supports({ data: raw }: { data: Fe13Data }) {
 }
 
 const INHERITANCE_NOTE =
-  "A child's growths are their own, their mother's and their father's added and divided by 3, rounded down. Their maximums take both parents' modifiers, plus 1 on every stat but HP (a Morgan whose other parent is a child gets that child's own +1, not a second). They join with their own stats plus a third of how far each parent is above them in each stat, rounded down; a parent below them adds nothing, so a child never joins below their own. A parent's stats are their Unit Planner plan's last row, or as they join, counting every point gained even past a maximum. A child takes both parents' classes for their gender (Olivia's son gets Mercenary and Barbarian for her Dancer and Pegasus Knight), but never Lord, which only Lucina has, or Dancer; Taguel and Manakete reach only Morgan. A child with Robin as a parent gets every regular class of their gender. Morgan starts in the other parent's first class, or as a Tactician after a Lord or Dancer. A child parent of Morgan's passes on what they inherited themselves. All from the game's program: growths 0x27d230, maximums 0x2c48f8, the join 0x3a44d0, the parents 0x27c0a8, classes 0x2cff38 and 0x214098, Morgan's class 0x27c150."
+  "A child's growths are their own, their mother's and their father's added and divided by 3, rounded down. Their maximums take both parents' modifiers, plus 1 on every stat but HP (a Morgan whose other parent is a child gets that child's own +1, not a second). They join with their own stats plus a third of how far each parent is above them in each stat, rounded down; a parent below them adds nothing, so a child never joins below their own. A parent's stats are their Unit Planner plan's last row, or as they join, counting every point gained even past a maximum. A child takes both parents' classes for their gender (Olivia's son gets Mercenary and Barbarian for her Dancer and Pegasus Knight), but never Lord, which only Lucina has, or Dancer; Taguel and Manakete reach only Morgan. A child with Robin as a parent gets every regular class of their gender. Morgan starts in the other parent's first class, or as a Tactician after a Lord, Dancer or Conqueror. A child parent of Morgan's passes on what they inherited themselves. All from the game's program: growths 0x27d230, maximums 0x2c48f8, the join 0x3a44d0, the parents 0x27c0a8, classes 0x2cff38 and 0x214098, Morgan's class 0x27c150."
 
 function sourceText(data: Fe13Data, p: Fe13Parent): string {
   if (p.unit.maiden) return "the village maiden, all zeros (the game's PID_ダミー)"
@@ -1261,9 +1290,11 @@ export function Fe13MarriagePlanner({ data: raw, all }: { data: Fe13Data; all?: 
         <PlanTree data={data} spouses={spouses} onRemove={(id) => marry(id, null)} />
         {!spouses['fe13-chrom'] && !unseenNames?.('Lucina') && (
           <p className="text-xs text-neutral-500">
-            At the end of Chapter 11 Chrom marries whoever he has the highest support with (C or above), or the village maiden if he has
-            no one. Pick her as his wife to see that Lucina: the maiden is a person record of zeros, so Lucina takes only Chrom's side
-            (ev::HeroMarrige, 0x3b2700).
+            At the end of Chapter 11 Chrom marries one of the unmarried women he can reach S with: the one he has the highest support with
+            at C or above (by rank, then by how close to the next; a tie goes to the first of Robin, Sully, Sumia, Maribelle and Olivia);
+            with none at C, Olivia if he has 2 or more support points with her, then whoever he has any points with; the village maiden
+            only when he has none. That support is then set to S. Pick the maiden as his wife to see that Lucina: she's a person record of
+            zeros, so Lucina takes only Chrom's side (ev::HeroMarrige, 0x3b2700).
           </p>
         )}
       </div>

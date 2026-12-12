@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Fe13Build, Fe13Plan } from './logic'
+import type { Fe13Build, Fe13Difficulty, Fe13Plan } from './logic'
 
 /** A named set of marriages, as in the Fates Marriage Planner's saved plans. */
 export interface Fe13SavedPlan {
@@ -26,6 +26,9 @@ interface Fe13State {
   /** Whether the DLC's recruits show at all (the Outrealm Gate's episodes, all paid: off until ticked). */
   showDlc?: boolean
   setShowDlc: (on: boolean) => void
+  /** The difficulty the recruits' bases are on (17 join with extra levels' growth on Hard and Lunatic). */
+  difficulty?: Fe13Difficulty
+  setDifficulty: (difficulty: Fe13Difficulty) => void
   marry: (a: string, b: string | null) => void
   setPlan: (unitId: string, plan: Fe13Plan | null) => void
   clearSpouses: () => void
@@ -48,6 +51,7 @@ export const useFe13Store = create<Fe13State>()(
       setAvatar: (avatar) => set({ avatar }),
       hairParents: {},
       setShowDlc: (on) => set({ showDlc: on }),
+      setDifficulty: (difficulty) => set({ difficulty }),
       setHairParent: (childId, parentId) =>
         set((state) => {
           const hairParents = { ...state.hairParents }

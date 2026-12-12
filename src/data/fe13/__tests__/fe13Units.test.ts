@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { FE13_CHAPTERS, FE13_CLASSES, FE13_UNITS } from '../fe13Units'
+import { FE13_CHAPTERS, FE13_CLASSES, FE13_FAMILY_SUPPORT, FE13_UNITS } from '../fe13Units'
+import { FE13_DATA } from '../../../games/fe13'
+import { dlcClassesFor, familySupports, inheritableFrom, reachableSkills, withDifficulty } from '../../../awakening/logic'
 
 // Serenes Forest's Awakening tables, copied here to check the data built from the game's files against them.
 // Base stats (characters/base-stats/main-story): Lv, HP, Str, Mag, Skl, Spd, Lck, Def, Res, Mov, the first figure of each (it adds
@@ -197,5 +199,54 @@ describe('Awakening units', () => {
       'Only if none of the seven Revenants escapes (its end checks). DLC episodes open at the Outrealm Gate once Chapter 4 is cleared (the chapter data).',
     )
     expect(FE13_UNITS.some((u) => u.join.note?.includes('Serenes Forest') && u.joinChapter.startsWith('fe13-e'))).toBe(false)
+  })
+})
+
+describe("Awakening's second audit (2026-12-05)", () => {
+  const unit = (name: string) => FE13_UNITS.find((u) => u.name === name)!
+  it('gives the 17 people with extra levels their Hard and Lunatic bases (0x2dd940, +60 and +61, the +44 block)', () => {
+    expect(FE13_UNITS.filter((u) => u.hardBases || u.lunaticBases)).toHaveLength(17)
+    // The Fire Emblem Wiki's numbers, which the formula matches exactly.
+    expect(unit('Cherche').hardBases).toEqual({ hp: 31, str: 15, mag: 1, skl: 13, spd: 12, lck: 9, def: 16, res: 2 })
+    expect(unit('Cherche').lunaticBases).toEqual({ hp: 33, str: 16, mag: 2, skl: 14, spd: 13, lck: 10, def: 17, res: 2 })
+    expect(unit('Priam').lunaticBases).toEqual({ hp: 80, str: 45, mag: 4, skl: 47, spd: 42, lck: 41, def: 42, res: 27 })
+    expect(unit('Gangrel').hardBases).toEqual({ hp: 54, str: 26, mag: 25, skl: 34, spd: 37, lck: 17, def: 20, res: 19 })
+    // Gregor, Nowi and Tharja have no Hard levels.
+    expect(unit('Gregor').hardBases).toBeUndefined()
+    const lunatic = withDifficulty(FE13_DATA, 'lunatic')
+    const cherche = lunatic.units.find((u) => u.name === 'Cherche')!
+    expect(cherche.bases.str).toBe(16)
+    expect(cherche.personal.str).toBe(16 - FE13_CLASSES[cherche.classId].bases.str)
+  })
+
+  it('reads each join condition from the scripts', () => {
+    // A talk recruit the end handler also hands over, if alive (FlagGet, UnitIsAlive, UnitTransferByIndex).
+    for (const name of ["Say'ri", 'Anna', 'Owain', 'Inigo', 'Brady', 'Kjelle', 'Gerome', 'Yarne', 'Nah']) {
+      expect(unit(name).join.note, name).toContain('joins at the end of the chapter if')
+    }
+    expect(unit('Kellam').join.note ?? '').not.toContain('end of the chapter')
+    expect(unit('Tiki').join.note).toContain('Only if she survives the chapter')
+    expect(FE13_UNITS.some((u) => u.join.note?.includes('Serenes Forest') && !u.joinChapter.startsWith('fe13-e'))).toBe(false)
+    expect(unit('Priam').join.note).toContain('SpotPass data')
+    expect(unit('Morgan (F)').join.note).toContain("other parent's first class")
+  })
+
+  it('passes only Conquest from Walhart and Shadowgift from Aversa (0x27bc80)', () => {
+    const morganM = unit('Morgan (M)')
+    const morganF = unit('Morgan (F)')
+    expect(inheritableFrom(FE13_DATA, morganM, unit('Walhart'), [])).toEqual(['Conquest'])
+    expect(inheritableFrom(FE13_DATA, morganF, unit('Aversa'), [])).toEqual(['Shadowgift'])
+  })
+
+  it('gives family their own support scale and hides the DLC with its switch', () => {
+    expect(FE13_FAMILY_SUPPORT).toEqual([1, 6, 16, null])
+    const lucina = unit('Lucina')
+    expect(familySupports(FE13_DATA, lucina, {}).map((f) => f.id)).toEqual(['fe13-chrom'])
+    const married = familySupports(FE13_DATA, lucina, { 'fe13-chrom': 'fe13-sumia', 'fe13-sumia': 'fe13-chrom' })
+    expect(married).toEqual([{ id: 'fe13-chrom', fixed: true }, { id: 'fe13-sumia', fixed: false }, { id: 'fe13-cynthia', fixed: false }])
+    const off = { ...FE13_DATA, dlc: false }
+    expect(dlcClassesFor(off, unit('Chrom'))).toEqual([])
+    expect(dlcClassesFor(FE13_DATA, unit('Chrom')).length).toBeGreaterThan(0)
+    expect(reachableSkills(off, unit('Chrom')).has('Limit Breaker')).toBe(false)
   })
 })

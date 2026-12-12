@@ -12,7 +12,8 @@ Awakening's growth rates, decoded as the program does (code.bin):
 
       key = (((index ^ 0x46) - 241 * i) * 35) ^ 0x78
 
-The other 8 bytes of each (a person's +44, a class's +40) aren't read for growths. Every person and class Serenes Forest lists matches.
+A person's other 8 bytes (+44) are decoded with the same key: the unit setup (0x2ddb94) adds them to the growths it gives a person on
+Hard and Lunatic (person_second). A class's +40 isn't read for growths. Every person and class Serenes Forest lists matches.
 """
 import fe13_data as D
 
@@ -37,6 +38,18 @@ def person_growths(raw, offset):
     for i in range(8):
         key = ((((index ^ 0xa7) - 33 * i) * 99) ^ 0xd9) & 0xff
         out.append(_s8(cipher[(raw[36 + i] - key) & 0xff]))
+    return out
+
+
+def person_second(raw, offset):
+    """The person record's second block (+44, decoded as +36 is): what the unit setup adds to the growths it uses for the extra levels a
+    person gets on Hard and Lunatic (0x2ddb94: Basilio's and Flavia's Spd +20, Tiki's Skl and Spd +20, Gangrel's Str and Mag +30)."""
+    cipher = _cipher()
+    index = (offset - 8) // PERSON_SIZE
+    out = []
+    for i in range(8):
+        key = ((((index ^ 0xa7) - 33 * i) * 99) ^ 0xd9) & 0xff
+        out.append(_s8(cipher[(raw[44 + i] - key) & 0xff]))
     return out
 
 

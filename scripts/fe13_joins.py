@@ -8,6 +8,8 @@ data-raw/fe13/README.md.
 - A talk handler (0x12) whose target it hands over (UnitTransferByIndex) recruits it, by its talker.
 - The end handler (0x0a) places the units that join after the battle.
 A unit a handler takes off again in the same handler (UnitExpulsionByIndex) is a scene's and doesn't join.
+- An end handler that checks UnitIsAlive on the unit before handing it over takes it only if it survived ('alive'); one that hands over
+  a unit a talk recruits (under the talk's flag) brings it at the end without the talk too ('or_end': Say'ri, Anna, nine children).
 """
 import os
 
@@ -30,11 +32,24 @@ def order():
     return out
 
 
+def alive_checked(h):
+    """PIDs whose unit a handler checks with ev::UnitIsAlive (UnitGetByPID into a local, then UnitIsAlive on it)."""
+    ins = h['ins']
+    var_pid, out = {}, []
+    for k, (_, n, a) in enumerate(ins):
+        if n == 'call' and a.startswith('ev::UnitGetByPID') and k >= 2 and ins[k - 2][1] == 'load' and ins[k - 1][1] == 'str':
+            var_pid[ins[k - 2][2]] = ins[k - 1][2].strip("'")
+        if n == 'call' and a.startswith('ev::UnitIsAlive') and k and ins[k - 1][1] == 'var' and ins[k - 1][2] in var_pid:
+            out.append(var_pid[ins[k - 1][2]])
+    return out
+
+
 def joins():
     """{PID: [chapter key, how, [talker PIDs], turn]} for the first chapter each character is yours in (the army's own records only:
     data/person/static.bin)."""
     found = {}
     starts = set()   # recruits who start their talk themselves
+    alive, or_end = set(), set()   # an end handover only if alive; a talk recruit the end hands over too
     main = D.persons('static')
 
     def add(pid, key, how, with_=(), turn=None):
@@ -102,7 +117,12 @@ def joins():
             k = hd['k']
             ending = k == E.END
             first = hd['args'][0] if k in (E.REINFORCE, E.TURN, E.TURN2, E.TUTORIAL) and hd['args'] else None
+            checked = set(alive_checked(hd)) if ending else set()
             for pid in E.recruits(ch, hd):
+                if ending and pid in found and found[pid][0] == key and found[pid][1] == 'talk':
+                    or_end.add(pid)
+                if ending and pid in checked:
+                    alive.add(pid)
                 add(pid, key, 'end' if ending else 'event', turn=first if not ending and first and first > 1 else None)
             gone = set(E.removed_pids(ch, hd))
             # A handler on turn -1 runs on a condition (Laurent's group, at the end of his paralogue): played as turn 99.
@@ -116,6 +136,10 @@ def joins():
                         add(u['pid'], key, how, turn=first if how == 'event' and first and first > 1 else None)
     for pid in starts:
         found[pid].append('starts')
+    for pid in alive:
+        found[pid].append('alive')
+    for pid in or_end:
+        found[pid].append('or_end')
     return found
 
 

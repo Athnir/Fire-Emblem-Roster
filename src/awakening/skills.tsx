@@ -241,9 +241,10 @@ export function Fe13SkillPlanner({ data: raw }: { data: Fe13Data }) {
               ))}
             </div>
             <p className="text-xs text-neutral-500">
-              A child inherits one skill from each parent: the last one that parent has equipped when the child is recruited, of any they
-              can learn but the DLC's and the enemies' (Chrom and Lucina pass only Aether or Rightful King). From the game's program
-              (0x27bc80).{!other && ' Pick the other parent to see the classes and the skill they pass on.'}
+              A child inherits one skill from each parent: the last one that parent has equipped when the child is recruited that the
+              child can inherit and doesn't already have (passing over up to two it has), of any they can learn but the DLC's and the
+              enemies' (Chrom and Lucina pass only Aether or Rightful King, Walhart only Conquest and Aversa only Shadowgift). From the
+              game's program (0x27bc80).{!other && ' Pick the other parent to see the classes and the skill they pass on.'}
             </p>
           </div>
         )}
@@ -362,8 +363,9 @@ export function Fe13SkillPlanner({ data: raw }: { data: Fe13Data }) {
         <h3 className="text-base font-semibold text-neutral-100">General Skill Pool (all legal skills)</h3>
         <p className="text-xs text-neutral-500">
           Every other skill {unit.name} can have in some playthrough: their classes' not picked above, the DLC's, and for a child what a
-          parent could pass on (one skill each, from the last equipped; the DLC's and the enemies' skills never pass, and Chrom or Lucina
-          only give Aether or Rightful King). From the game's program (0x27bc80) and skill table.
+          parent could pass on (one skill each, from the last equipped; the DLC's and the enemies' skills never pass, Chrom or Lucina
+          only give Aether or Rightful King, Walhart only Conquest and Aversa only Shadowgift). From the game's program (0x27bc80) and
+          skill table.
         </p>
         <input
           type="text"

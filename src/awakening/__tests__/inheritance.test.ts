@@ -75,10 +75,11 @@ describe('Awakening inheritance', () => {
     const avatar = unit('avatar-m')
     expect(morgan.modifiers.str).toBe(avatar.modifiers.str + lucina.modifiers.str)
     expect(morgan.growths.spd).toBe(Math.floor((unit('morgan-f').growths.spd + avatar.growths.spd + lucina.growths.spd) / 3))
-    // Without Lucina's parents, her own numbers.
+    // Without Lucina's parents, her own numbers, and the +1 Morgan gets whenever both parent records exist (0x2c48f8): only her
+    // parents' part is missing.
     const alone = childOf(data, unit('morgan-f'), marry(['avatar-m', 'lucina']))!
     expect(alone.other.via).toBeNull()
-    expect(alone.modifiers.str).toBe(avatar.modifiers.str + unit('lucina').modifiers.str)
+    expect(alone.modifiers.str).toBe(avatar.modifiers.str + unit('lucina').modifiers.str + 1)
   })
 
   it("gives Lucina only Chrom's side when he marries the village maiden (PID_ダミー, all zeros)", () => {

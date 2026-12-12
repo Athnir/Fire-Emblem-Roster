@@ -18,6 +18,34 @@ export interface Fe13Data {
   weaponBonus?: Record<string, Record<string, { hit: number; atk: number }>>
   /** The Avatar's hair colours to choose from. */
   avatarHair?: string[]
+  /** The difficulty the bases are on (withDifficulty). */
+  difficulty?: Fe13Difficulty
+  /** False while the DLC is hidden: its classes, Limit Breaker and the skills its scrolls teach are left out (undefined: shown). */
+  dlc?: boolean
+  /** A family support's points for C, B, A and S (0x2affec). */
+  familySupport?: (number | null)[]
+}
+
+export type Fe13Difficulty = 'normal' | 'hard' | 'lunatic'
+
+/** The data on a difficulty: on Hard and Lunatic the people with extra levels there join with their growth (hardBases, lunaticBases). */
+export function withDifficulty(data: Fe13Data, difficulty: Fe13Difficulty): Fe13Data {
+  if (difficulty === 'normal') return { ...data, difficulty }
+  const key = difficulty === 'hard' ? 'hardBases' : 'lunaticBases'
+  const units = data.units.map((u) => {
+    const b = u[key]
+    if (!b) return u
+    const cls = data.classes[u.classId]
+    const personal = {} as Fe13Stats
+    for (const s of FE13_STATS) personal[s] = b[s] - (cls?.bases[s] ?? 0)
+    return { ...u, bases: { ...b, mov: u.bases.mov }, personal }
+  })
+  return { ...data, units, difficulty }
+}
+
+/** A plan as the data allows it: with the DLC hidden, no DLC class and no Limit Breaker (kept in the saved plan for when it's shown). */
+export function planFor(data: Fe13Data, plan: Fe13Plan): Fe13Plan {
+  return data.dlc === false && (plan.limitBreaker || plan.dlc?.length) ? { ...plan, limitBreaker: false, dlc: [] } : plan
 }
 
 const CHROM = 'fe13-chrom'
@@ -93,7 +121,8 @@ export function classChanges(data: Fe13Data, from: string, set: string[], dlc: s
 }
 
 /** A plan's steps the game allows, up to the first it doesn't (a plan saved before the seal rules were traced can have one). */
-export function legalSteps(data: Fe13Data, startClass: string, startLevel: number, plan: Fe13Plan, set: string[]): { steps: Fe13Step[]; dropped: Fe13Step | null } {
+export function legalSteps(data: Fe13Data, startClass: string, startLevel: number, given: Fe13Plan, set: string[]): { steps: Fe13Step[]; dropped: Fe13Step | null } {
+  const plan = planFor(data, given)
   let from = startClass
   let level = startLevel
   const steps: Fe13Step[] = []
@@ -143,7 +172,8 @@ export interface Fe13Projection {
 /** Average stats along a plan. Each level adds the average gain (levelGain); a stat stops growing at the class's maximums plus the
  * modifiers. Changing class (0x2d0fb8) swaps the class's bases, starts at Lv 1 and keeps every point gained, so a stat over the new
  * class's maximum shows held there and comes back in a class with higher ones. */
-export function project(data: Fe13Data, unit: Fe13Unit, plan: Fe13Plan, opts: Fe13Projection = {}): Fe13Stage[] {
+export function project(data: Fe13Data, unit: Fe13Unit, given: Fe13Plan, opts: Fe13Projection = {}): Fe13Stage[] {
+  const plan = planFor(data, given)
   const growths = opts.growths ?? unit.growths
   const modifiers = opts.modifiers ?? unit.modifiers
   const limitBreaker = !!plan.limitBreaker
@@ -290,7 +320,7 @@ export function unitNow(data: Fe13Data, unit: Fe13Unit, spouses: Record<string, 
   const plan = plans[unit.id]
   const stages = plan ? project(data, start, plan, { start: via?.raw ?? unit.bases, growths, modifiers, set: via?.classes ?? classSetOf(unit) }) : null
   const last = stages?.[stages.length - 1] ?? { classId: start.classId, level: unit.level, raw: via?.raw ?? unit.bases }
-  return { unit, classId: last.classId, level: last.level, raw: last.raw, growths, modifiers, limitBreaker: !!plan?.limitBreaker, planned: !!stages && stages.length > 1, via }
+  return { unit, classId: last.classId, level: last.level, raw: last.raw, growths, modifiers, limitBreaker: !!plan && !!planFor(data, plan).limitBreaker, planned: !!stages && stages.length > 1, via }
 }
 
 /** A unit's stats now in another class: the points they have, with that class's bases and held at its maximums. */
@@ -338,7 +368,9 @@ export function childOf(data: Fe13Data, child: Fe13Unit, spouses: Record<string,
   const other = parentOf(data, otherUnit, child.female, spouses, plans, depth)
   const growths = {} as Fe13Stats
   for (const s of FE13_STATS) growths[s] = Math.floor((child.growths[s] + fixed.growths[s] + other.growths[s]) / 3)
-  const bonus = isMorgan(child) && otherUnit.parent ? 0 : 1
+  // 0x2c48f8 adds 1 whenever both parent records exist; a child parent planned with their own parents already carries it in their
+  // modifiers (their own +1 over their parents'), so it isn't added twice. Unplanned, theirs are their record's zeros: the +1 stays.
+  const bonus = isMorgan(child) && otherUnit.parent && other.via ? 0 : 1
   const modifiers = {} as Omit<Fe13Stats, 'hp'>
   for (const s of FE13_STATS.slice(1) as Exclude<Fe13Stat, 'hp'>[]) modifiers[s] = fixed.modifiers[s] + other.modifiers[s] + bonus
   const classes = [...new Set([...classSetOf(child), ...passedOn(data, fixed.classes, child), ...passedOn(data, other.classes, child)])]
@@ -370,9 +402,12 @@ const AETHER = 'Aether'
 const RIGHTFUL_KING = 'Rightful King'
 /** Chrom and Lucina pass a child Aether (a daughter) or Rightful King (a son) and nothing else (0x27bc80, SID_主人公 and SID_マルス). */
 const ROYAL = [CHROM, LUCINA]
+/** Walhart passes only Conquest (SID_ヴァルハルト: RSID_覇王) and Aversa only Shadowgift (SID_インバース: RSID_暗闇の加護), 0x27bc80. */
+const ONLY_PASSES: Record<string, string> = { 'fe13-walhart': 'Conquest', 'fe13-aversa': 'Shadowgift' }
 
 /** The DLC classes a unit can unlock: those of their gender. */
 export function dlcClassesFor(data: Fe13Data, unit: Fe13Unit): string[] {
+  if (data.dlc === false) return []
   return Object.values(data.classes)
     .filter((c) => c.dlc && c.female === unit.female)
     .map((c) => c.id)
@@ -412,7 +447,8 @@ export function reachableClasses(data: Fe13Data, unit: Fe13Unit, not: string[] =
 export function reachableSkills(data: Fe13Data, unit: Fe13Unit, not: string[] = []): Set<string> {
   const classes = reachableClasses(data, unit, not)
   const out = new Set<string>(unit.skills ?? [])
-  for (const s of Object.values(data.skills ?? {})) if (s.item) out.add(s.name)
+  // The DLC's scrolls, only while the DLC is shown.
+  if (data.dlc !== false) for (const s of Object.values(data.skills ?? {})) if (s.item) out.add(s.name)
   for (const id of classes) for (const s of data.classes[id]?.skills ?? []) out.add(s.skill)
   const fixed = unit.parent ? data.units.find((u) => u.id === unit.parent) : undefined
   if (fixed) {
@@ -423,6 +459,7 @@ export function reachableSkills(data: Fe13Data, unit: Fe13Unit, not: string[] = 
     }
     for (const p of [fixed, ...otherParents(data, unit, not)]) {
       if (ROYAL.includes(p.id)) out.add(unit.female ? AETHER : RIGHTFUL_KING)
+      else if (ONLY_PASSES[p.id]) out.add(ONLY_PASSES[p.id])
       else for (const name of reachableSkills(data, p, [...not, fixed.id])) if (passes(name)) out.add(name)
     }
   }
@@ -446,6 +483,7 @@ export function classesWith(data: Fe13Data, child: Fe13Unit, otherId: string, sp
  * who can be a Taguel (`childClasses`); from Chrom or Lucina only Aether (a daughter) or Rightful King (a son). In the game's order. */
 export function inheritableFrom(data: Fe13Data, child: Fe13Unit, parent: Fe13Unit, childClasses: string[]): string[] {
   if (ROYAL.includes(parent.id)) return [child.female ? AETHER : RIGHTFUL_KING]
+  if (ONLY_PASSES[parent.id]) return [ONLY_PASSES[parent.id]]
   const can = (cls: string) => childClasses.some((id) => data.classes[id]?.name === cls)
   const passes = (name: string) => {
     const kind = data.skills?.[name]?.pass ?? 0
@@ -475,6 +513,27 @@ export function familyOf(data: Fe13Data, unitId: string, spouses: Record<string,
       return mine.some((id) => sameUnit(id, u.id)) || theirs.some((id) => sameUnit(id, unitId)) || theirs.some((id) => mine.includes(id))
     })
     .map((u) => u.id)
+}
+
+/** A unit's family supports (0x2de238): with each parent, each child and each sibling (a shared parent), on the family scale
+ * (FE13_FAMILY_SUPPORT: no S). `fixed`: there whoever anyone marries (a child and their fixed parent); else from the plan's marriages. */
+export function familySupports(data: Fe13Data, unit: Fe13Unit, spouses: Record<string, string>): { id: string; fixed: boolean }[] {
+  const out = new Map<string, boolean>()
+  const add = (id: string | undefined, fixed: boolean) => {
+    if (id && id !== unit.id && data.units.some((u) => u.id === id) && !out.has(id)) out.set(id, fixed)
+  }
+  if (unit.parent) {
+    add(unit.parent, true)
+    add(spouses[unit.parent], false)
+  }
+  const mine = parentsOf(data, unit.id, spouses)
+  for (const c of data.units) {
+    if (!c.parent || c.id === unit.id) continue
+    if (c.parent === unit.id) add(c.id, true)
+    else if (spouses[c.parent] === unit.id) add(c.id, false)
+    else if (mine.length && parentsOf(data, c.id, spouses).some((p) => mine.includes(p))) add(c.id, c.parent === unit.parent)
+  }
+  return [...out].map(([id, fixed]) => ({ id, fixed }))
 }
 
 /** Whether the plan makes two units parent and child, or siblings: then they can't marry. */

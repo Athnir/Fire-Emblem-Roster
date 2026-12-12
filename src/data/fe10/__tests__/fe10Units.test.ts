@@ -172,7 +172,12 @@ describe('Radiant Dawn skills', () => {
     expect([capacity('Vantage'), capacity('Miracle'), capacity('Guard'), capacity('Celerity'), capacity('Aether')]).toEqual([
       10, 5, 20, 15, 30,
     ])
-    const mastery = (jid: string) => FE10_DATA.skills[FE10_DATA.classes[jid].mastery!].name
+    // A third tier's mastery is the class's own skill, its last (placing copies the class's skills: 0x8011d790); a laguz class keeps
+    // its mastery apart, learned with a Satori Sign.
+    const mastery = (jid: string) => {
+      const c = FE10_DATA.classes[jid]
+      return FE10_DATA.skills[c.mastery ?? c.skills[c.skills.length - 1]].name
+    }
     expect([mastery('JID_VANGUARD'), mastery('JID_SWORDESCHATOS'), mastery('JID_BEASTTRIBE_W'), mastery('JID_DARKKNIGHT')]).toEqual([
       'Aether',
       'Astra',

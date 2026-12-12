@@ -80,8 +80,17 @@ place in its table and the stat (0 HP to 7 Res), then looks it up in GameData's 
   records follow an 8-byte header). key = (((index ^ 0xa7) - 33 i) * 99) ^ 0xd9; growth = CipherData[(byte - key) & 0xff].
 - A class (0x2cf094): the index is its place in JobData. key = (((index ^ 0x46) - 241 i) * 35) ^ 0x78.
 
-The 8 bytes after each (a person's +44, a class's +40) aren't read for growths: they're made from the same key, which is why the two
-halves' difference looked like an encoding of its own. 0x264858 adds to the person's growth the Avatar's asset's
+The 8 bytes after a class's (+40) aren't read for growths. A person's +44 block is decoded with the same key and read by the unit
+setup (0x2ddb94) for the extra levels below.
+
+**Hard and Lunatic (the unit setup, 0x2dd940):** a unit made from an army person gets static.bin +60 levels' worth of growth on Hard and
++61 on Lunatic (the game state's +0x3d), whatever its team, so units placed straight into your army get it too: each stat gains (personal
+growth + class growth + the +44 block) x levels / 100, rounded half up for an army person (+70 = 1, 0x2ddd44), held at the class's maximum
+plus the person's modifier. 17 people have levels there: Gregor, Nowi and Tharja 0/1, Libra and Anna 1/2, Cherche and Henry 1/3, Say'ri
+2/4, Tiki 4/8, Basilio and Flavia 5/10, Gangrel, Walhart, Emmeryn, Yen'fay, Aversa and Priam 6/12; the +44 block adds Spd +20 for Basilio
+and Flavia, Skl and Spd +20 for Tiki, Str and Mag +30 for Gangrel. These match the Fire Emblem Wiki's Hard and Lunatic bases for Cherche,
+Priam, Gangrel, Basilio, Tiki, Walhart and Say'ri. The Roster's difficulty pick (above the tabs) puts every tab on them: `hardBases`,
+`lunaticBases`, `withDifficulty`. 0x264858 adds to the person's growth the Avatar's asset's
 (PersonalityData +16) and flaw's (+40); the class's is decoded on its own (0x2cf094). Every unit and class matches Serenes Forest's tables (the
 test); the generic units (the Risen, the merchant) decode to 0.
 
@@ -102,8 +111,13 @@ the Armory's readers:
 - Then turn, area and condition handlers (a handler on turn -1 runs on a condition), and the end handler last.
 - A unit a handler takes off again in the same handler doesn't join.
 
-What a script leaves to the player (Donnel's level, Gangrel's three talks, Walhart, Emmeryn and Aversa surviving) is Serenes Forest's
-and says so.
+What a join asks is read from its script: an end handler that checks ev::UnitIsAlive before handing a unit over takes it only if it
+survived (Tiki, Noire, Emmeryn, Aversa), and one that hands over a unit a talk recruits, under the talk's flag, brings it at the end
+without the talk (Say'ri, Anna and nine children: `fe13_joins.alive_checked`). Donnel stays after Paralogue 1 only if
+ev::UnitIsGrowForX001 (0x3b4a28) holds (a level gained, a promoted class or a class change), else he's sent away, his items to the
+convoy; Gangrel's three talks each need the one before (IsTalkGangrel1-3); Walhart's end placement needs the flag Chrom's battle
+conversation with him sets (クロム戦闘会話); Chapter 23's handler on Validar's defeat (IsDisposBoss) places Basilio and Flavia in your
+army. The SpotPass paralogues (ChapterData +64 2) say so.
 
 ## The DLC recruits (`scripts/fe13_dlc.py`)
 
@@ -161,12 +175,17 @@ two parents), +0x84 the points gained in each stat, +0x8d the level, +0xb4 the f
   flaw plus the points gained, before the maximums; the class's base isn't counted. So a child never joins below their own stats. Then
   Morgan takes a class, then the skills.
 - **Morgan's class (0x27c150):** the other parent's first class for Morgan's gender (person +108 for a son, +120 for a daughter); after a
-  Lord, Dancer or Conqueror, the Tactician. A Manakete or Taguel sets Morgan's flag for it.
+  Lord, Dancer or Conqueror, the Tactician. A Manakete or Taguel sets Morgan's flag for it. The Roster shows it from the Marriage
+  Planner's plan, or says so.
+- **Family supports (0x2de238):** a parent and child (0x2d9dac) and two siblings (0x2b5b50) support each other on their own scale, kept
+  in the child's parent record (+0x18, +0x38): C at 1, B at 6 and A at 16 points, no S (0x2affec). The Supports tab lists them: a child and
+  their fixed parent always, the other parent and siblings by the plan's marriages, in place of their own lists' rows.
 - **Skills a child inherits (0x27bc80):** one from the father, then one from the mother: the parent's equipped skills from the last slot up,
   the first that can pass (RemovableSkillData +0x14: 0 any child, 2 a manakete child, 3 a taguel child; 1 Special Dance, 4 the enemies'
   skills and 5 the DLC's never) and that the child doesn't know. Up to two known ones are passed over; a third ends the search. Chrom or
-  Lucina as the parent gives a daughter Aether and a son Rightful King instead, and nothing if the child has it. Walhart gives Conquest,
-  Aversa Shadowgift. The app doesn't model this: the Skill Planner's pool has every skill a child could inherit in some playthrough.
+  Lucina as the parent gives a daughter Aether and a son Rightful King instead, and nothing if the child has it; Walhart gives Conquest
+  alone (SID_ヴァルハルト) and Aversa Shadowgift alone (SID_インバース). The app doesn't model the slots: the Skill Planner's pool has every
+  skill a child could inherit in some playthrough.
 - **Pair-up (0x2b2c8c):** the one behind gives the lead, on each stat but HP, a tenth of their own stat (before any bonus), at most 3;
   on the stats their class boosts (JobData +57-+63), the class's part plus 1 at C or B and 2 at A or S (the support rank, 0x2de238);
   1 more on each with the lead's Defender. Mov gets the class's +56, 2 more with the lead's Deliverer (0x2cd408). Nothing holds a stat
@@ -176,23 +195,22 @@ two parents), +0x84 the points gained in each stat, +0x8d the level, +0xb4 the f
   words differ, the program settles it: Defender and Deliverer count only on the lead (the wiki; Serenes Forest says "when paired
   up"), the partner's stat is their own before any boost (Serenes Forest; the wiki says "current stats"), and a bonus can go past a
   maximum (Serenes Forest; the wiki doesn't say).
-- **Weapons:** a unit's experience in a weapon is the person's (+62-+67) plus the class's byte (0x2d0b60); GameData's WeaponLevelData
+- **Weapons:** a unit's experience in a weapon is the person's own (+62-+67), at least the class's byte (0x2d0b60); GameData's WeaponLevelData
   turns it into a rank (91 A, 61 B, 36 C, 16 D, 1 E). It stops at 91 (0x2ceed8), so every class's weapons go up to A and none to S.
   WeaponBonusData has what each rank adds (a Sword at A Atk +3; a Lance, Bow or Tome Atk +2 and Hit +5; an Axe Atk +1 and Hit +10; a
   Staff recovery +3). Boots add 2 Mov, and a second adds nothing (the item's +0x25, held at 2, 0x2ec438).
 - **Who can marry (0x2d9e08):** not a parent or child (0x2d9dac), nor a sibling: a shared father or mother (0x2b5b50).
-- **Chrom's wife (ev::HeroMarrige, 0x3b2700):** at the end of Chapter 11, the unmarried candidate he has the highest support with, from C
-  up; a tie goes to whoever is first of the Avatar, Sully, Sumia, Maribelle and Olivia; failing that, anyone he has some support with. With
-  no one, he's marked married to the maiden (0x2afefc), and his spouse is then the person record `PID_ダミー` (0x2ef8f8): all zeros, no
-  classes, no skills.
+- **Chrom's wife (ev::HeroMarrige, 0x3b2700):** at the end of Chapter 11, of the unmarried partners he can reach S with: the one he has
+  the highest support with at C or above (by rank, then by how close to the next level, 0x278300; a tie goes to the first in the person
+  table: the Avatar (F), Sully, Sumia, Maribelle, Olivia); with none, Olivia if he has 2 or more support points with her; then whoever he
+  has any support points with. The chosen partner's support is then set to S. With no points with anyone, he's marked married to the
+  maiden (0x2afefc), and his spouse is then the person record `PID_ダミー` (0x2ef8f8): all zeros, no classes, no skills.
 
 The app follows this in `src/awakening/logic.ts`: `childOf` and `parentOf` (inheritance), `classChanges` and `legalSteps` (the seals),
 `project` and `levelGain` (average stats).
 
-Taken from Serenes Forest, not the program:
-
-- What a script leaves to the player (Donnel's level, Gangrel's three talks, Walhart, Emmeryn and Aversa surviving), as above.
-- The SpotPass characters aren't listed (by choice).
+Left out by choice: the SpotPass characters. The DLC's classes (the Dread Fighter, the Bride), Limit Breaker and the skills its scrolls
+teach show only with the DLC box ticked (`data.dlc`, `planFor`), the plans keeping them for when it is.
 
 ## Portraits and icons: the rest (`scripts/fe13_portraits_extra.py`)
 

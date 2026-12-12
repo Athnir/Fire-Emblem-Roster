@@ -22,22 +22,31 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'src', 'data', 'fe13', 'fe13Units.ts')
 STATS = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res']
 PERSON = 568
-# JobData +84..+89: the weapon types a class uses (1) or not (0); the unit's experience in them is the person's plus that byte (0x2d0b60).
+# JobData +84..+89: the weapon types a class uses (1) or not (0); the unit's experience in them is the person's own, at least that byte (0x2d0b60).
 WEAPONS = ['Sword', 'Lance', 'Axe', 'Bow', 'Tome', 'Staff']
 # Named Robin, the game's default name for the Avatar (user, 2026-11-07); the ids stay fe13-avatar-m and -f (saved plans use them).
 AVATARS = {'PID_プレイヤー男': 'Robin (M)', 'PID_プレイヤー女': 'Robin (F)'}
 TACTICIAN = {'JID_戦術師男', 'JID_戦術師女'}
 MORGAN = {'PID_マーク男': 'Morgan (M)', 'PID_マーク女': 'Morgan (F)'}
-# What the scripts leave to the player, in Serenes Forest's words (its recruitment page).
+# What a script asks of a join, read from it (an end handler's UnitIsAlive and talk-or-end handovers are found by fe13_joins).
 NOTES = {
-    'PID_ドニ': 'Joins at the end of the chapter only if he gained a level in it (Serenes Forest).',
-    'PID_ギャンレル': 'Talk to him with Chrom three times (Serenes Forest).',
-    'PID_ヴァルハルト': 'Only if Chrom fought him in this chapter (Serenes Forest).',
-    'PID_エメリナ': 'Only if she survives the chapter (Serenes Forest).',
-    'PID_インバース': 'Only if she (the green unit) survives the chapter (Serenes Forest).',
-    'PID_バジーリオ': 'After Validar is defeated (Serenes Forest).',
-    'PID_フラヴィア': 'After Validar is defeated (Serenes Forest).',
+    # X001's after-battle handler (kind 0x0b) keeps him only if ev::UnitIsGrowForX001 (0x3b4a28) holds: his level above his base 1, a
+    # promoted class, or a class change (unit +0xfd); otherwise UnitItemToTransporter and UnitExpulsionByIndex send him away.
+    'PID_ドニ': ('Stays after the battle only if he gained a level in it (or is in a promoted class, or changed class); otherwise he '
+               "leaves, his items going to the convoy (Paralogue 1's after-battle handler, ev::UnitIsGrowForX001)."),
+    # X018's three Chrom-to-Gangrel talks (IsTalkGangrel1-3), each needing the one before; the third hands him over.
+    'PID_ギャンレル': "Talk to him with Chrom three times, each talk opening the next; the third brings him over (Paralogue 18's talks).",
+    # X019's end handler places him (Support01) only if クロム戦闘会話 is set, which the Chrom-versus-Walhart battle conversation sets.
+    'PID_ヴァルハルト': ("Only if Chrom fought him in this chapter: the end handler checks the flag Chrom's battle conversation with him "
+                    'sets.'),
+    # 023's handler 16 (condition IsDisposBoss: the event boss's defeat) places them in your army during the battle.
+    'PID_バジーリオ': "Joins during the battle once Validar is defeated: Chapter 23's handler on his defeat places him in your army.",
+    'PID_フラヴィア': "Joins during the battle once Validar is defeated: Chapter 23's handler on his defeat places her in your army.",
 }
+# Morgan's class at the join (0x3a47bc: 0x27c150): the other parent's first class for Morgan's gender (person +108 a son's, +120 a
+# daughter's), the Tactician only where that's a Lord, Dancer or Conqueror.
+MORGAN_NOTE = ("Joins in the other parent's first class for Morgan's gender, not as the Tactician the record names: that only where "
+               'the first class is a Lord, Dancer or Conqueror (0x27c150).')
 # A recruit who starts the talk herself, and what her AI does (Paralogue 10's Severa, a green unit: data/dispos/X010.bin gives her
 # AI_MI_X010Serena, AI_MI_Talk's command, and AI_MV_X010Serena, AI_MV_Person's, both on Holland, run until she turns hostile; X010.cmb's
 # handler 19 is her talk, which takes Holland off the map and hands her over, and handler 16 turns her against you if he falls first).
@@ -196,20 +205,43 @@ def main():
             k += 8
         name = name_of(pid)
         notes = []
+        # Hard and Lunatic: the unit setup (0x2dd940) gives a person +60 (Hard) or +61 (Lunatic) levels' worth of growth as the unit is
+        # made, any team's: each stat gains (personal growth + class growth + the person's +44 block) x levels / 100, rounded half up for
+        # an army person (+70 = 1, 0x2ddd44), held at the class's maximum plus the person's modifier.
+        extra = {}
+        if raw[60] or raw[61]:
+            pg, cg, sg = G.person_growths(raw, o), G.class_growths(c['raw'], cls), G.person_second(raw, o)
+            mods = [0] + [s8(x) for x in raw[53:60]]
+            caps = [c['raw'][48 + i] + mods[i] for i in range(8)]
+            for diff, levels in (('hardBases', raw[60]), ('lunaticBases', raw[61])):
+                if levels:
+                    extra[diff] = {s: min(caps[i], cbase[i] + personal[i] + ((pg[i] + cg[i] + sg[i]) * levels + 50) // 100)
+                                   for i, s in enumerate(STATS)}
+        pron = 'she' if female else 'he'
         if rest and 'starts' in rest:
             notes.append(f'{name} starts the talk{STARTS.get(pid, "")}.')
+        if rest and 'or_end' in rest:
+            notes.append(f'Without the talk, {pron} joins at the end of the chapter if {pron} survives (its end handler).')
+        elif rest and 'alive' in rest:
+            notes.append(f'Only if {pron} survives the chapter (its end handler checks).')
         if pid in NOTES:
             notes.append(NOTES[pid])
+        if pid in MORGAN:
+            notes.append(MORGAN_NOTE)
         ch = CHAPTERS.get(key, {})
         if ch.get('parent') and key.startswith('X'):
             parent = 'Robin' if ch['parent'].startswith('プレイヤー') else D.name_of('MPID_' + ch['parent'])
             notes.append(f'The paralogue opens once {parent} is married (the chapter data).')
+        if ch.get('type') == 2:
+            # ChapterData +64 2: a SpotPass paralogue, which opens with its data once the chapter at +20 is cleared.
+            notes.append(f"The paralogue opens once {label(ch['after'])} is cleared and its SpotPass data has been received (the chapter "
+                         'data).')
         units.append({
             'id': uid(pid), 'pid': pid, 'name': name, 'female': female, 'classId': f'c{cls}', 'level': raw[69],
             'joinChapter': f'fe13-{key.lower()}',
             'join': {'how': how, **({'with': [partner_name(key, w) for w in dict.fromkeys(with_)]} if with_ else {}),
                      **({'turn': turn} if turn else {}), **({'note': ' '.join(notes)} if notes else {})},
-            'bases': bases, 'personal': dict(zip(STATS, personal)),
+            'bases': bases, 'personal': dict(zip(STATS, personal)), **extra,
             'growths': dict(zip(STATS, G.person_growths(raw, o))),
             'modifiers': dict(zip(STATS[1:], [s8(x) for x in raw[53:60]])),
             'classSets': sets,
@@ -306,6 +338,12 @@ def main():
     chapters = ([{'id': f'fe13-{k.lower()}', 'label': label(k), **(opens(k) if k.startswith('X') else {})} for k in keys]
                 + [{**c, **opens('E000')} for c in dlc_chapters])
 
+    # Family supports (0x2de238: a parent and child, 0x2d9dac, and two siblings, 0x2b5b50): their points kept in the child's parent
+    # record, C at 1, B at 6, A at 16 and no S (0x2affec gives each level's points, 0x2b0020 and 0x2affc4 read them back).
+    family = [0x2affec + 4 * k for k in range(13)]
+    assert [C.dis(a, 1)[0][2] for a in family[1::3][:4]] == ['r0, #1', 'r0, #6', 'r0, #0x10', 'r0, #0'], [C.dis(a, 1) for a in family]
+    family_support = [1, 6, 16, None]
+
     # WeaponBonusData: 12 bytes a weapon type (Sword to Staff), Hit then Atk for A, B and C (the rest 0); a staff's Atk is its recovery.
     wb = gd.at['WeaponBonusData']
     weapon_bonus = {}
@@ -353,6 +391,9 @@ def main():
         '',
         "// The Avatar's hair colours, as the program builds them for the hair menu (0x2c8128).",
         f'export const FE13_AVATAR_HAIR: string[] = {js(C.avatar_hair_palette())}',
+        '',
+        "// A family support's points for C, B, A and S (0x2affec): a parent and child, and siblings, never reach S.",
+        f'export const FE13_FAMILY_SUPPORT: (number | null)[] = {js(family_support)}',
         '',
         "// Chrom's wife when he marries no one: the program's PID_ダミー (0x2ef8f8), all zeros.",
         f'export const FE13_MAIDEN: Fe13Unit = {js(maiden)}',
