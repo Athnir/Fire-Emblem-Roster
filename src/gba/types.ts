@@ -169,6 +169,8 @@ export interface GbaBaseTalk {
   avatar?: boolean
   level: string
   reward?: string
+  /** The support points it needs (New Mystery's FE12BaseTalk.bin +0x39, checked at overlay 13 0x22463c4 against either one's slot). */
+  points?: number
 }
 
 export interface GbaClass {

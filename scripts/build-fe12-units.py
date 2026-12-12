@@ -53,6 +53,10 @@ def slug(name):
 KEEP_IDS = {'Cecille': 'cecil', 'Malicia': 'malliesia', 'Elrean': 'ellerean'}
 
 
+# Person +0x2c 0x4000000: the Triangle Attack (Palla, Catria and Est; Barst, Bord and Cord).
+TRIANGLE = 0x4000000
+
+
 def main():
     persons = D.persons()
     jobs = D.jobs()
@@ -154,6 +158,15 @@ def main():
             continue
         unit = {'id': unit_id(p), 'name': pname(p), 'classId': cid[j['index']], 'level': rec['level'], 'joinChapter': jn['chapter'],
                 'join': join, 'bases': bases(p, j), 'growths': p['growths'], 'ranks': ranks(p, j)}
+        if p['flags'] & TRIANGLE:
+            # The Triangle Attack (overlay 00 0x21f3b4c-0x21f3f5c): with two others of its army with the attribute and its gender
+            # (attribute 0x01 compared: the Whitewings, and Barst, Bord and Cord) beside the foe, the first strike (and a brave weapon's
+            # second) always hits and crits (the strike code, 0x21f50fc, 0x21f5240-0x21f52cc).
+            others = [pname(q) for q in persons if q['pid'] in J and q['pid'] != pidv and q['flags'] & TRIANGLE
+                      and q['flags'] & 0x01 == p['flags'] & 0x01]
+            assert len(others) == 2, (pidv, others)
+            unit['traits'] = [f"Triangle Attack: attacking a foe that {' and '.join(others)} both stand next to, the first strike (both "
+                              'strikes with a brave weapon) always hits and is a critical (overlay 00 0x21f3b4c)']
         members = [m['index'] for m in set_of(j)]
         if members:
             unit['reclass'] = [cid[m] for m in members]
@@ -269,8 +282,11 @@ def main():
                                     'classId': cid[a['unit']['job']]}
         if jn['returns']:
             r = jn['returns'][0]
+            # A return in a gaiden chapter only happens if it opens (the unit's only record after the prologue: Wrys in 3x, Athena in 13x).
+            g = STORY[[k for k, _, _ in STORY].index(r['key'])][1]
+            opens = f" Ch.{g} opens only if: {GAIDEN[g]}" if g in GAIDEN else ''
             away[by_pid[pidv][0]] = [f"Leaves after Prologue VIII; back in {chapter_label(r['key'])}"
-                                     f"{' (end)' if r['how'] == 'end' else ''}."]
+                                     f"{' (end)' if r['how'] == 'end' else ''}.{opens}"]
     lim = {m['key']: m['limits'] for m in D.maps()}
     limits = {chapter_id(k): lim[k] for k, _, _ in STORY}
     prep = {m['key']: m['prep'] for m in D.maps()}

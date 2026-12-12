@@ -1627,7 +1627,19 @@ function SlotSupports({ data, unit, onPick }: { data: GbaData; unit: GbaUnit; on
                     <UnitPortrait data={data} unit={byId.get(id)!} size={24} />
                     {nameOf(id)}
                   </button>
-                  <span className="text-neutral-400">{mine.map((t) => t.level).join(', ')}</span>
+                  <span className="text-neutral-400">
+                    {mine
+                      .map((t) => {
+                        if (t.points === undefined) return t.level
+                        // Either one's slot for the other counts (overlay 13 0x22463c4): the turns on the map together from its start.
+                        const slots = (data.slotSupports ?? []).filter(
+                          (s) => (s.unit === unit.id && s.partner === id) || (s.unit === id && s.partner === unit.id),
+                        )
+                        const turns = slots.length ? Math.min(...slots.map((s) => Math.max(0, t.points! - s.start))) : undefined
+                        return `${t.level} at ${t.points} points${turns !== undefined ? ` (${turns} turn${turns === 1 ? '' : 's'})` : ''}`
+                      })
+                      .join(', ')}
+                  </span>
                   {rewards.map((t) => (
                     <span key={t.level} className="text-xs text-neutral-500">
                       {t.level} gives {t.reward}

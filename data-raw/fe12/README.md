@@ -147,8 +147,21 @@ your side, it reuses the person's unit from force 2 (set aside) if there is one,
   Crit +5, Crit avoid +5. A held Geosphere adds Crit +10 to allies in the same reach.
 - FE12BaseTalk.bin (64-byte records): 69 story conversations (by chapter) and 297 support conversations (99 pairs, C / B / A; most
   with Kris): +0x2c / +0x30 the pair, +0x34 the item the A conversation gives (a Bond, +2 to one stat for the chapter, use 0x17),
-  +0x39 the points it names, +0x3a the conversation before it. What +0x39 is compared with is in script/BaseTalk.cmb, not read
-  yet (unconfirmed); its numbers differ from the battle slots' (Arran and Kris: 3 / 6 / 10 against 5 / 11 / 18).
+  +0x39 the points it names, +0x3a the conversation before it. script/BaseTalk.cmb holds only text pre-calls; the check is overlay 13
+  0x22463c4-0x2246760 (the second audit, 2026-12-05): a support talk is offered once both are in the army, it hasn't been seen (the
+  save's +0x184 bits), the support points of either one's slot for the other (unit +0x7a + slot) reach +0x39, and the talk +0x3a names
+  has been seen; +0x38 2 means either Kris (all 297), so a female Kris has the same talks. Its numbers differ from the battle levels'
+  (Arran and Kris: 3 / 6 / 10 against 5 / 11 / 18), but they're the same points, one a turn on the map together.
+- The Triangle Attack: Person +0x2c 0x4000000 (Palla, Catria and Est; Barst, Bord and Cord). Overlay 00 0x21f3b4c-0x21f3f5c: with two
+  others of its army with it and its gender (attribute 0x01) beside the foe, the battle gets flag 0x100, and the strike code (0x21f50fc,
+  0x21f5240-0x21f52cc) makes the first strike (both, with a brave weapon) always hit and crit. A trait in the Roster.
+- Units that fall in the prologue go to force 3 (overlay 00 0x21f8e38); Prologue VIII's ChapterNext (bmap208) takes them back: those who
+  stay (handler 33) to the army, the rest to the leavers' force 6 (UnitTransferDefection, arm9 0x2058608, which clears the dead flags),
+  from which their return brings them back (overlay 00 0x2205d80). A chapter note.
+- The replacement units (Person 78-96, PID_REP_*, no bases or growths): arm9 0x20226d8 adds them when the army is below the deployment
+  count on a map whose MapTable +0x18 has 0x01 and 0x40 (Chapter 2 on); the class by the lines' free places (0x20558b8, the table at
+  0x20ffe70), at a level the save keeps (0x2055cdc). Told on the Info tab, never units of the Roster (the user's call).
+- Wrys's and Athena's only records after the prologue are in 3x and 13x: their return (and Athena's other join) says so.
 
 ## Portraits (`scripts/fe12_portraits.py`)
 

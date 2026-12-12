@@ -67,7 +67,13 @@ const byId = new Map(units.map((u) => [u.id, u]))
 const names = (ids: string[]) => ids.map((id) => byId.get(id)?.name ?? id).join(' and ')
 
 // The side chapters: what opens each, read from the end of the chapter before (scripts/fe12_joins.py).
-const chapters = FE12_CHAPTERS.map((c) => (FE12_GAIDEN[c.id] ? { ...c, note: `Opens only if: ${FE12_GAIDEN[c.id]}` } : c))
+// Prologue VIII's end (bmap208's ChapterNext) takes every unit that fell in the prologue (force 3, overlay 00 0x21f8e38): those who stay
+// rejoin the army, the rest leave with the others who leave, the dead flags cleared, and their return brings them back.
+const PROLOGUE_FALLEN =
+  "Units who fell in the prologue aren't lost: Prologue VIII's end brings them back (those who stay rejoin the army; the others leave with the rest and return when they do)."
+const chapters = FE12_CHAPTERS.map((c) =>
+  FE12_GAIDEN[c.id] ? { ...c, note: `Opens only if: ${FE12_GAIDEN[c.id]}` } : c.id === 'fe12-p8' ? { ...c, note: PROLOGUE_FALLEN } : c,
+)
 
 // The prologue's three questions, asked in the game's words as the Armory asks them: each answer plays the next chapter's version
 // with one unit, and the other joins later (FE12_ALT_JOINS). The first answer is Yes (the B version); the picks keep their ids, first
@@ -98,7 +104,9 @@ const choices: GbaJoinChoice[] = FE12_CHOICES.map((c) => {
             joinChapter: alt.chapter,
             join: {
               how: alt.how,
-              note: `${chapterName(c.chapter)} brought ${names(joiners)} instead (the answer ${ANSWER[id]} at the end of ${chapterName(c.after)}).`,
+              note:
+                `${chapterName(c.chapter)} brought ${names(joiners)} instead (the answer ${ANSWER[id]} at the end of ${chapterName(c.after)}).` +
+                (FE12_GAIDEN[alt.chapter] ? ` ${chapterName(alt.chapter)} opens only if: ${FE12_GAIDEN[alt.chapter]}` : ''),
             },
           },
         ]
@@ -158,10 +166,11 @@ export const FE12_DATA: GbaData = {
     b: t.b,
     avatar: t.withKris,
     level: t.level,
+    points: t.points,
     reward: t.item ? `a ${t.item.name} (${statsText(t.item.bonus)}${t.item.chapterOnly ? ' for the rest of the chapter' : ''})` : undefined,
   })),
   baseTalkText:
-    "Support talks at the base (FE12BaseTalk.bin), most of them with Kris. Each A talk gives a Bond. What opens each talk (script/BaseTalk.cmb's checks) isn't read yet, so when each comes isn't shown.",
+    "Support talks at the base (FE12BaseTalk.bin), most of them with Kris. Each opens once both are in your army, the level before has been seen, and the support points of either one's slot for the other reach its number (overlay 13 0x22463c4): the same points the battle supports count, one a turn on the map together, so the turns are counted from the slot's start. Each A talk gives a Bond.",
   portrait: (unit, size) =>
     isKris(unit.id) ? (
       <KrisPortrait unit={unit} size={size} />
@@ -331,6 +340,16 @@ function Fe12Info() {
           ))}
         </div>
       </section>
+      <section className="space-y-2 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
+        <h3 className="text-sm font-semibold text-neutral-100">Replacement units</h3>
+        <p className="text-xs text-neutral-500">
+          From Chapter 2 (the chapters whose record has MapTable +0x18 bits 0x01 and 0x40), when your army is smaller than the number of
+          units the chapter deploys, the game makes faceless units until it&apos;s reached (arm9 0x20226d8), from 19 people with no bases or
+          growths of their own. Each one&apos;s class is picked by how many places the chapter&apos;s limits leave each class line (0x20558b8,
+          the table at 0x20ffe70), and it&apos;s made at a level the save keeps (0x2055cdc). They aren&apos;t in the Roster, which lists the
+          named units (the user&apos;s call).
+        </p>
+      </section>
     </div>
   )
 }
@@ -387,7 +406,10 @@ function useFe12Data(): GbaData {
     return {
       ...data,
       slotSupports: data.slotSupports?.filter((s) => s.unit !== other && s.partner !== other),
-      baseTalks: data.baseTalks?.filter((t) => t.a !== other && t.b !== other),
+      // A talk with Kris is for either gender (FE12BaseTalk.bin +0x38 2): it goes with the Kris the Settings play.
+      baseTalks: data.baseTalks
+        ?.map((t) => (t.avatar ? { ...t, b: gender === 'M' ? MALE : FEMALE } : t))
+        .filter((t) => t.a !== other && t.b !== other),
     }
   }, [gender])
 }

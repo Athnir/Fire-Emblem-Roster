@@ -3,7 +3,7 @@ import fe12, { FE12_DATA } from '../../../games/fe12'
 import { avatarUnit } from '../../../gba/screens'
 import type { GbaStat } from '../../../gba/types'
 import { assetKeys } from '../../assetStorage'
-import { FE12_AVATAR, FE12_CLASSES, FE12_SUPPORTS, FE12_UNITS } from '../fe12Units'
+import { FE12_AVATAR, FE12_AWAY, FE12_CLASSES, FE12_SUPPORTS, FE12_UNITS } from '../fe12Units'
 
 // Serenes Forest's New Mystery tables ("light-and-shadow", default base stats and growth rates; fetched 2026-11-05), for a sample of the
 // units: class, Lv, HP, Str, Mag, Skl, Spd, Lck, Def, Res, Mov; and growths with the class (HP to Res). Its names differ where Shadow
@@ -116,5 +116,23 @@ describe('New Mystery art', () => {
     expect(keyOf('fe12/avatar/x/body_A.png')).toBeUndefined()
     // 78 portraits; each gender's outfits (the woman has no fifth), 11 eyes and 18 hair styles.
     expect(fe12.art.expected.filter((p) => p.startsWith('avatar/'))).toHaveLength(5 + 4 + 2 * (11 + 18))
+  })
+})
+
+describe("New Mystery's audit fixes (2026-12-05)", () => {
+  const unit = (name: string) => FE12_UNITS.find((u) => u.name === name)!
+  it('gives the two trios the Triangle Attack, each with its own two', () => {
+    expect(unit('Palla').traits?.[0]).toMatch(/^Triangle Attack: attacking a foe that (Catria and Est|Est and Catria) both stand next to/)
+    expect(unit('Barst').traits?.[0]).toMatch(/Bord and Cord|Cord and Bord/)
+    expect(FE12_UNITS.filter((u) => u.traits?.some((x) => x.startsWith('Triangle Attack'))).length).toBe(6)
+  })
+  it('says the x-chapter returns wait on their chapters, and the prologue gives the fallen back', () => {
+    expect(FE12_AWAY['fe12-wrys'][0]).toMatch(/back in Ch\.3x\. Ch\.3x opens only if: /)
+    expect(FE12_DATA.chapters.find((c) => c.id === 'fe12-p8')?.note).toMatch(/^Units who fell in the prologue aren't lost/)
+  })
+  it("keeps the base talks' points, and a talk with Kris for either gender", () => {
+    const talks = FE12_DATA.baseTalks ?? []
+    expect(talks.every((t) => typeof t.points === 'number')).toBe(true)
+    expect(talks.filter((t) => t.avatar).length).toBe(talks.filter((t) => t.b === 'fe12-kris-m').length)
   })
 })
