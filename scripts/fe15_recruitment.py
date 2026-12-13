@@ -2,8 +2,6 @@
 # `checks`: the variables on the join's way in its sheet that settle it (fe15_joins' `checks`; the builder stops if one isn't there),
 # cited after the words or where they put `{checks}`; None where the words are Serenes Forest's recruitment page's, for what the
 # sheets' checks don't show plainly (they're credited so).
-# Atlas's sheet also shows him only until Grieth's Citadel is cleared unless G_山の村3_アトラス会話 is 1: not said, its meaning
-# unchecked in play.
 CONDITIONS = {
     'Kliff': ('Once you can leave the village', None),
     'Faye': ('Once you can leave the village', None),
@@ -20,8 +18,16 @@ CONDITIONS = {
     'Valbar': ('Only if he survived the battle', ['G_海賊の砦2_バルボ死亡']),
     'Kamui': ('Only if he survived the battle; if Valbar is alive, Valbar must join first', None),
     'Leon': ('Only if he survived the battle; if Valbar is alive, Valbar must join first', None),
-    'Palla': ('Only if she survived the battle', None),
-    'Catria': ('Only if she survived the battle', None),
+    # Zofia Harbor's 出入り口_３姉妹生存チェック, once Zofia Coast is cleared, sets 3姉妹生存チェック if G_ソフィアの海岸3_パオラ死亡 or
+    # G_ソフィアの海岸3_カチュア死亡 is 1, and adds both portraits only while it's 0.
+    'Palla': ("Only if neither Palla nor Catria died in the battle at Zofia Coast: the harbor's entrance sets {checks} once either has "
+              "(G_ソフィアの海岸3_パオラ死亡, G_ソフィアの海岸3_カチュア死亡), and shows the two only while it isn't set.", ['3姉妹生存チェック']),
+    'Catria': ("Only if neither Palla nor Catria died in the battle at Zofia Coast: the harbor's entrance sets {checks} once either has "
+               "(G_ソフィアの海岸3_パオラ死亡, G_ソフィアの海岸3_カチュア死亡), and shows the two only while it isn't set.", ['3姉妹生存チェック']),
+    # Mountain Village's アトラス表示 adds his portrait while ギースの砦クリア済み isn't 1, and after only if his first talk
+    # (アトラス仲間入り_選択) has set G_山の村3_アトラス会話.
+    'Atlas': ("Only before Grieth's Citadel is cleared, unless you talked to him before then: after, his portrait shows only once his "
+              'first talk has taken place ({checks}).', ['ギースの砦クリア済み', 'G_山の村3_アトラス会話']),
     # Each desert's boss falling sets G_ギースの砦内部3_ソニアかディーン (Scripts/砂漠の北.cmb 2, 砂漠の南 1), and the War Room's setup
     # (作戦室_フェード前) then adds that one's portrait: Sonya's after the north desert, Deen's after the south.
     'Sonya': ("Only if Celica's army takes the north desert: its boss falling there puts her in the War Room ({checks}, set by "

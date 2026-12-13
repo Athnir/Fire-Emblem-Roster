@@ -196,8 +196,10 @@ export interface GbaClass {
   /** What promoting into this class adds (HP to Res), when the game keeps it in the class data; otherwise the difference between
    * the two classes' bases. */
   gains?: Partial<GbaStats>
-  /** Growth rates the class adds to the unit's own (Shadow Dragon). */
+  /** Growth rates the class adds to the unit's own (Shadow Dragon; Shadows of Valentia's Job.bin 成長#2). */
   growths?: Partial<GbaStats>
+  /** The class's own skills, by the game's names and what each does (Shadows of Valentia's Job.bin スキル). */
+  skills?: string[]
   /** A promoted class (a reclass stays within the tier). */
   promoted?: boolean
   /** How the change into one of its options works, beyond the level it needs (Gaiden's Villager: a random class, asked again). */

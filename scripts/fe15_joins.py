@@ -86,15 +86,16 @@ def rooms_reaching(seq, rooms, into):
 
 
 def joins():
-    """{person key: {'place', 'act', 'how', 'celica' (Celica's army can recruit them too), 'rooms' (the rooms' names), 'checks'}} in
-    file order."""
+    """{person key: {'place', 'act', 'how', 'celica' (Celica's army can recruit them too), 'rooms' (the rooms' names), 'checks',
+    'acts' (every act a condition on the join's ways names)}} in file order."""
     names = fates_text.read(os.path.join(ROMFS, 'm', '@NOA_EN', 'Name.bin.lz'))
     out = {}
     acts_of = {}
 
-    def add(person, place, act, how, celica, rooms=(), checks=()):
+    def add(person, place, act, how, celica, rooms=(), checks=(), acts=()):
         e = out.setdefault(person, {'place': names.get('MID_' + place, place), 'key': place, 'act': act, 'how': how, 'celica': celica,
-                                    'rooms': [], 'checks': set()})
+                                    'rooms': [], 'checks': set(), 'acts': set()})
+        e['acts'] |= set(acts)
         # Several ways to one join (Zeke's first visit and his talk): a talk wins, the earliest act, Celica's if any.
         if how == 'talk' and e['how'] == 'event':
             e['how'] = 'talk'
@@ -154,7 +155,7 @@ def joins():
             how = 'end' if ending else 'talk' if talked else 'event'
             found, checks = rooms_reaching(seq, rooms, into)
             for p in people:
-                add(p, place, act, how, 'セリカ' in routes, sorted(found), checks)
+                add(p, place, act, how, 'セリカ' in routes, sorted(found), checks, acts)
     # Conrad: a map script's ending handler; its act the one the location's event sheets carry.
     for path in sorted(glob.glob(os.path.join(ROMFS, 'Scripts', '*.cmb'))):
         s = Script(path)

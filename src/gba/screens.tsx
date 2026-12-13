@@ -1263,9 +1263,8 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
         {[...new Map(offers.map(({ from }) => [from.id, from])).values()].map(
           (from) =>
             (from.storyPromotion || from.changeNote) && (
-              <p key={from.id} className="text-xs text-neutral-400">
-                {from.name}: {from.storyPromotion ?? from.changeNote}
-              </p>
+              // Held back under the spoiler block, sentence by sentence, as the Roster's notes are.
+              <Held key={from.id} text={`${from.name}: ${from.storyPromotion ?? from.changeNote}`} className="text-xs text-neutral-400" />
             ),
         )}
         {away && (
@@ -1343,6 +1342,15 @@ export function GbaPlanner({ data: game }: { data: GbaData }) {
             {[...new Set(classIds.map((id) => data.classes[id].weaponsNote).filter(Boolean))].map((note) => (
               <span key={note} className="text-neutral-500"> ({note})</span>
             ))}
+          </p>
+        )}
+        {classIds.some((id) => data.classes[id].skills?.length) && (
+          <p className="text-sm text-neutral-300">
+            <span className="text-neutral-500">Class skills: </span>
+            {classIds
+              .filter((id) => data.classes[id].skills?.length)
+              .map((id) => `${data.classes[id].name}: ${data.classes[id].skills!.join('; ')}`)
+              .join(' · ')}
           </p>
         )}
         {Object.keys(unit.ranks).length > 0 && (

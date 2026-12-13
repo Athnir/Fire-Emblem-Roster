@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FE15_DATA } from '../../../games/fe15'
-import { FE15_CLASSES, FE15_SUPPORTS, FE15_UNITS } from '../fe15Units'
+import { FE15_CLASSES, FE15_FATIGUE, FE15_SUPPORTS, FE15_UNITS } from '../fe15Units'
 
 // Serenes Forest's Shadows of Valentia tables, copied here to check the data built from the game's files against them (the DLC's
 // Cipher Legends units aren't in the user's dump and aren't listed).
@@ -31,10 +31,13 @@ describe('Shadows of Valentia units', () => {
   })
 
   it("matches Serenes Forest's class bases and its class paths", () => {
+    // Res in a class's bases is what it adds to the unit's own (a class change doesn't touch Res): the Dread Fighter's 5 alone.
+    const noRes = STATS.filter((s) => s !== 'res')
     for (const c of Object.values(FE15_CLASSES)) {
       const sf = SF_CLASSES[c.name]
+      expect([c.name, c.bases.res]).toEqual([c.name, c.name === 'Dread Fighter' ? 5 : 0])
       if (!sf || c.name === 'Villager' || c.name === 'Mage' || c.name === 'Priestess') continue
-      expect([c.name, ...STATS.map((s) => c.bases[s]), c.bases.mov]).toEqual([c.name, ...sf])
+      expect([c.name, ...noRes.map((s) => c.bases[s]), c.bases.mov]).toEqual([c.name, ...sf.filter((_, i) => i !== 6)])
     }
     const villager = Object.values(FE15_CLASSES).find((c) => c.name === 'Villager')!
     expect(villager.promotions!.map((id) => FE15_CLASSES[id].name)).toEqual(['Cavalier', 'Soldier', 'Mercenary', 'Archer', 'Mage'])
@@ -101,7 +104,46 @@ describe('Shadows of Valentia units', () => {
     }
     // No note keeps Serenes Forest's own place wording; what the files don't settle is credited to it.
     for (const u of FE15_UNITS) expect(u.join.note ?? '', u.name).not.toMatch(/Serenes Forest:|dungeon cell|Mila Shrine|the Pirate Throne\b/)
-    expect(note('Palla')).toBe('At Zofia Harbor (Entrance). Only if she survived the battle (Serenes Forest).')
+    // Palla and Catria both need neither sister to have died at Zofia Coast (the harbor's 出入り口_３姉妹生存チェック).
+    for (const name of ['Palla', 'Catria']) expect(note(name)).toContain('Only if neither Palla nor Catria died in the battle at Zofia Coast')
+    expect(note('Atlas')).toContain("Only before Grieth's Citadel is cleared, unless you talked to him before then")
+    // Celica's army can recruit Kliff and Faye from Act 2 (Ram Village's 村の出入り口_フェード前2章以降).
+    for (const name of ['Kliff', 'Faye']) expect(note(name)).toContain("Celica's army recruit them, from Act 2.")
+  })
+
+  it('reads the class changes, growths and skills from Job.bin (the second audit, 2026-12-13)', () => {
+    const cls = (name: string) => Object.values(FE15_CLASSES).find((c) => c.name === name)!
+    // The change table: the Dread Fighter back to a Villager at Lv 10; the Pitchfork's rows (DLC) left out.
+    const df = cls('Dread Fighter')
+    expect([df.promotions!.map((id) => FE15_CLASSES[id].name), df.promoteLevel]).toEqual([['Villager'], 10])
+    expect(cls('Gold Knight').promotions).toBeUndefined()
+    // Alm's Hero waits for G_アルム転職許可; Celica's Princess is the Temple of Mila's scene.
+    expect(cls('Fighter').storyPromotion).toContain('G_アルム転職許可')
+    expect(cls('Fighter').storyPromotion).toContain('Act 4')
+    expect(FE15_CLASSES[FE15_UNITS.find((u) => u.name === 'Celica')!.classId].storyPromotion).toContain('Temple of Mila')
+    // The class's growth modifiers (成長#2): Genny as a Cleric grows Def at 10%, Python as an Archer Skl at 35%.
+    expect(cls('Cleric').growths).toMatchObject({ hp: -10, lck: 5, def: -10, res: 2 })
+    expect(cls('Archer').growths).toMatchObject({ skl: 10 })
+    expect(cls('Villager').growths).toBeUndefined()
+    // Its skills, by the game's names.
+    expect(df.skills).toEqual(['Resistance +5: increases Resistance by 5', 'Apotrope: halves damage from magic', "(no name) halves the chance a Hex weapon's curse strikes its own wielder"])
+    expect(cls('Baron').skills).toEqual(['Armored: a unit with high defense', 'Heavy Armor: halves damage from bows'])
+    // A class change that lifts nothing adds 1 max HP (0x353ed8).
+    expect(FE15_DATA.promotion!.noneRaised).toEqual({ hp: 1 })
+    expect(FE15_DATA.promotion!.difference).toEqual(['mov', 'res'])
+  })
+
+  it("shows the units' own skills, their fatigue and their food (Person.bin)", () => {
+    const unit = (name: string) => FE15_UNITS.find((u) => u.name === name)!
+    for (const name of ['Palla', 'Catria', 'Est']) expect(unit(name).traits![0]).toMatch(/^Triangle Attack: a combat art of their own \(10 HP, Mt \+8, Hit \+30, Crit \+40\)/)
+    expect(unit('Alm').traits).toEqual(expect.arrayContaining([expect.stringMatching(/^Rigelian Royal: lets Alm wield the Royal Sword and the Falchion/)]))
+    expect(unit('Lukas').traits).toBeUndefined()
+    expect(FE15_FATIGUE['fe15-leon'].tolerance).toBe(0.45)
+    expect(FE15_FATIGUE['fe15-alm'].loves).toEqual(['meat (Sausage, Ham, Dried Meat, Raw Meat)'])
+    // The re-roll is said, not counted (the user's call).
+    expect(FE15_DATA.averagesText).toContain('rolled again')
+    // Only leaving a first-tier class with spells carries levels.
+    expect(FE15_DATA.spellBookText).toContain('a Villager made a Mage carries nothing')
   })
 
   it("asks which desert Celica's army crosses, the other leader leaving every tab", () => {
