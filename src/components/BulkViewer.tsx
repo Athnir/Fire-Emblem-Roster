@@ -4,6 +4,7 @@ import { classesById } from '../data/classes'
 import { skillsById } from '../data/skills'
 import { STAT_KEYS, type PairUpBonus, type Route, type StatBlock } from '../data/types'
 import { isRouteCompatible } from '../logic/eligibility'
+import { useFatesVisible } from '../logic/fatesSpoiler'
 import { classStatCap } from '../logic/levelProjection'
 import { useCorrinBuildStore } from '../state/corrinBuildStore'
 import { useSavedBuildsStore } from '../state/savedBuildsStore'
@@ -79,6 +80,8 @@ function BackpackPicker({
   route: Route | undefined
   onChange: (characterId: string, newBackpackId: string) => void
 }) {
+  // The units the tabs show: no prisoner, and the DLC's and the non-standard ones only with their boxes ticked.
+  const visible = useFatesVisible()
   if (!route) return <span className="text-neutral-600">—</span>
   return (
     <>
@@ -91,7 +94,7 @@ function BackpackPicker({
       >
         <option value="">(none)</option>
         {characters
-          .filter((c) => isRouteCompatible(c.route, route))
+          .filter((c) => isRouteCompatible(c.route, route) && (c.id === backpackId || visible(c)))
           .map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
@@ -254,7 +257,9 @@ function TeamViewerPanel() {
       const classId = getBackpackClassId(id) ?? summaries[id]?.classId
       const character = charactersById[id]
       const cls = classId ? classesById[classId] : undefined
-      if (character && cls) return { stats: classStatCap(cls, character.maxStatModifiers), movement: cls.movement }
+      // The modifiers the unit's own planner resolved (Corrin's boon and bane, a child's from their parents), else the record's.
+      const modifiers = summaries[id]?.maxStatModifiers ?? character?.maxStatModifiers
+      if (character && cls && modifiers) return { stats: classStatCap(cls, modifiers), movement: cls.movement }
       return undefined
     }
     const summary = summaries[id]

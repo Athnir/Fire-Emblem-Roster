@@ -2,10 +2,11 @@ import type { StatBlock } from './types'
 
 /**
  * Per-character Pair Up support-rank stat bonuses — separate from (and additive on top of) each
- * class's own pairUpBonus table in classes.ts. Sourced from Serenes Forest's Pair Up Stats page.
- * Each rank's value is what that rank ALONE contributes, not a running total — per Serenes' own
- * note, the bonuses are cumulative (an S-rank pairing gets C + B + A + S all added together), which
- * the caller is responsible for summing (see cumulativePairUpBonus below).
+ * class's own pairUpBonus table in classes.ts. Sourced from Serenes Forest's Pair Up Stats page, and the game's own: each
+ * person record points to its pair-up table (GameData.bin, the PID pointer's +0x18: 5 levels of HP to Res, the No-support level
+ * empty), which all 47 adults match (the second audit, 2026-12-13).
+ * Each rank's value is what that rank ALONE contributes, not a running total — the bonuses are cumulative (an S-rank pairing gets
+ * C + B + A + S all added together), which the caller is responsible for summing (see cumulativePairUpBonus below).
  *
  * Corrin isn't in this table — their version is keyed by Boon+Bane instead of a character id, since
  * it depends on the player's creation-time picks rather than being fixed. See
@@ -76,7 +77,9 @@ export type RankBonus = Record<'C' | 'B' | 'A' | 'S', Partial<StatBlock>>
 /**
  * Corrin's Pair Up bonus, keyed by [bane][boon] (matching Serenes' own per-bane table layout, to
  * keep this a direct transcription rather than a hand-reorganized one that's easier to introduce a
- * transposition error into). Boon and bane can never be the same stat in-game (enforced at
+ * transposition error into). The game stores no table per combination (Corrin's record points to one default): it builds them
+ * from GameData.bin's boon and bane records (9 of 0x40 bytes from file offset 0x14860, three pair-up stats per boon at +0x38), and
+ * all 56 here fit one rule per bane built from them. Boon and bane can never be the same stat in-game (enforced at
  * character creation), so there's no [x][x] entry for any stat.
  */
 export const CORRIN_PAIR_UP_BY_BANE: Record<Boon, Partial<Record<Boon, RankBonus>>> = {

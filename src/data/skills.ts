@@ -47,7 +47,7 @@ export const skills: Skill[] = [
   skill('draconic_hex', 'Draconic Hex', '-4 to all of the enemy’s stats after combat, recovering 1 per turn.'),
   skill('nohrian_trust', 'Nohrian Trust', 'Lets the user use their support partner’s battle skills in Guard Stance or Attack Stance.'),
   skill('defender', 'Defender', '+1 to all stats while the lead unit in Guard Stance.'),
-  skill('aegis', 'Aegis', '(Skill)% chance to halve damage from bow, tome, dagger, dragonstone, breath, or ballista attacks.'),
+  skill('aegis', 'Aegis', '(Skill)% chance to halve damage from bow, tome, dagger, dragonstone, breath, or rock attacks.'),
   skill('luna', 'Luna', '(Skill)% chance to ignore half the enemy’s Defense (physical attack) or Resistance (magic attack).'),
   skill('armored_blow', 'Armored Blow', '-10 physical damage taken when the user initiates combat.'),
   skill('wary_fighter', 'Wary Fighter', 'Prevents both the user and the enemy from making follow-up attacks.'),
@@ -134,17 +134,17 @@ export const skills: Skill[] = [
   skill('supportive', 'Supportive', 'As the support unit with a C-Rank support or higher, grants the lead unit +10 Hit, +2 damage dealt, and -2 damage taken (Corrin).', personal),
   skill('healing_descant', 'Healing Descant', 'Restores 10% HP to allies within 2 tiles at the start of the user’s turn (Azura).', personal),
   skill('chivalry', 'Chivalry', '+2 damage dealt and -2 damage taken when the enemy is at full HP (Xander).', personal),
-  skill('bushido', 'Bushido', 'As the lead unit with a higher level than the support unit, +10 Critical rate, +2 damage dealt, -2 damage taken (Ryoma).', personal),
+  skill('bushido', 'Bushido', 'As the lead unit, when the support unit’s level is the same or lower, +10 Critical rate, +2 damage dealt, -2 damage taken (Ryoma).', personal),
   skill('roses_thorns', 'Rose’s Thorns', 'Adjacent allies deal 3 extra damage and take 1 less damage (Camilla).', personal),
   skill('rallying_cry', 'Rallying Cry', 'Allies within 2 tiles of the user deal 2 extra damage (Hinoka).', personal),
   skill('pragmatic', 'Pragmatic', '+3 damage dealt and -1 damage taken when the enemy is not at full HP (Leo).', personal),
-  skill('competitive', 'Competitive', 'As the lead unit with a lower level than the support unit, +10 Critical rate, +3 damage dealt, -1 damage taken (Takumi).', personal),
+  skill('competitive', 'Competitive', 'As the lead unit, when the support unit’s level is the same or higher, +10 Critical rate, +3 damage dealt, -1 damage taken (Takumi).', personal),
   skill('lilys_poise', 'Lily’s Poise', 'Adjacent allies deal 1 extra damage and take 3 less damage (Elise).', personal),
   skill('quiet_strength', 'Quiet Strength', 'Allies within 2 tiles of the user take 2 less damage (Sakura).', personal),
   skill('vow_of_friendship', 'Vow of Friendship', '+3 damage dealt and -3 damage taken by the user when Corrin is a deployed ally under half HP, regardless of distance (Silas).', personal),
   skill('miraculous_save', 'Miraculous Save', 'As the support unit, grants the lead unit a (Luck)% chance to survive a lethal hit with 1 HP (Kaze).', personal),
-  skill('evasive_partner', 'Evasive Partner', 'As the lead unit, grants Corrin +15 Avoid and -3 damage taken (Jakob).', personal),
-  skill('devoted_partner', 'Devoted Partner', 'As the lead unit, grants Corrin +2 damage dealt and -2 damage taken (Felicia).', personal),
+  skill('evasive_partner', 'Evasive Partner', 'As Corrin’s support unit, grants Corrin +15 Avoid and -3 damage taken (Jakob).', personal),
+  skill('devoted_partner', 'Devoted Partner', 'As Corrin’s support unit, grants Corrin +2 damage dealt and -2 damage taken (Felicia).', personal),
   skill('fancy_footwork', 'Fancy Footwork', 'On command, grants +1 Strength and +1 Speed for the rest of the turn to allies within 2 tiles (Laslow).', personal),
   skill('aching_blood', 'Aching Blood', '+10 Critical rate when equipped with a forged weapon whose name is at least 12 characters long (Odin).', personal),
   skill('kidnap', 'Kidnap', 'When My Castle has a Prison, grants the Capture command, sending defeated generic enemies there (Niles).', personal),
@@ -164,7 +164,7 @@ export const skills: Skill[] = [
   skill('guarded_bravery', 'Guarded Bravery', '-2 damage taken as the lead unit; +2 damage taken instead when not in Attack Stance or Guard Stance (Ignatius).', personal),
   skill('mischievous', 'Mischievous', '-3 Defense to the enemy and strips their clothing when the user initiates combat and hits (Sophie).', personal),
   skill('lucky_charm', 'Lucky Charm', 'Increases the trigger rate of Luck-based skills by 20% (Midori).', personal),
-  skill('goody_basket', 'Goody Basket', '(Luck)% chance to recover 10% HP at the start of the turn (Velouria).', personal),
+  skill('goody_basket', 'Goody Basket', '(Luck)% chance to recover 10 HP at the start of the turn (Velouria).', personal),
   skill('born_steward', 'Born Steward', 'While fighting in My Castle, +20 Hit rate, +20 Avoid, +2 damage dealt, -2 damage taken (Dwyer).', personal),
   skill('fierce_counter', 'Fierce Counter', '+2 damage dealt when a male enemy initiates combat against the user (Forrest).', personal),
   skill('optimist', 'Optimist', 'On Wait, +4 Speed and +8 Luck for the rest of the turn (Kiragi).', personal),
@@ -176,7 +176,7 @@ export const skills: Skill[] = [
   skill('vendetta', 'Vendetta', '+4 damage dealt when the user initiates against an enemy already fought earlier in the same battle (Rhajat).', personal),
 
   // ---- Personal skills: additional adults (permanently locked to that one character) ----
-  skill('forceful_partner', 'Forceful Partner', 'As the lead unit, grants Corrin +15 Hit rate and +3 damage dealt (Gunter).', personal),
+  skill('forceful_partner', 'Forceful Partner', 'As Corrin’s support unit, grants Corrin +15 Hit rate and +3 damage dealt (Gunter).', personal),
   skill('countercurse', 'Countercurse', 'Reflects half of an enemy’s magic damage back at them when they initiate combat (Nyx).', personal),
   skill('fierce_rival', 'Fierce Rival', 'As the support unit, guarantees a critical hit if the lead unit lands one and the user’s attack connects (Selena).', personal),
   skill('opportunist', 'Opportunist', '+4 damage dealt when the user initiates against an enemy that cannot counterattack (Beruka).', personal),
@@ -191,7 +191,7 @@ export const skills: Skill[] = [
   skill('capture', 'Capture', 'When My Castle has a Prison, grants the Capture command, sending defeated generic enemies there (Orochi).', personal),
   skill('divine_retribution', 'Divine Retribution', 'Counters an adjacent attacker for half damage when the user has no weapon equipped (Azama).', personal),
   skill('optimistic', 'Optimistic', 'Recovers ×1.5 the normal amount of HP when healed by a staff or rod (Setsuna).', personal),
-  skill('pride', 'Pride', '+3 damage dealt against a higher-level enemy, with promoted classes counted as +20 levels (Hayato).', personal),
+  skill('pride', 'Pride', '+4 damage dealt against an enemy of the same or a higher level, with promoted classes counted as +20 levels (Hayato).', personal),
   skill('nohr_enmity', 'Nohr Enmity', '+3 damage dealt against Nohr-affiliated enemies (Oboro).', personal),
   skill('triple_threat', 'Triple Threat', 'Counters a sword, lance, or axe attack that brings the user to half HP or below, for half damage (Hinata).', personal),
   skill('shuriken_mastery', 'Shuriken Mastery', 'Counters a dagger attack for half damage plus the dagger’s stat-lowering effect (Kagero).', personal),
@@ -232,13 +232,15 @@ export const skills: Skill[] = [
   // ---- Amiibo-only skills (Lodestar, Vanguard, Great Lord, Grandmaster) ----
   skill('dancing_blade', 'Dancing Blade', '+3 Speed, -1 Defense.', amiibo),
   skill('charm', 'Charm', 'Allies within 2 tiles of the user deal 2 extra damage in battle.', amiibo),
-  skill('dual_guarder', 'Dual Guarder', 'As the support unit in Guard Stance, +1 to the user’s shield gauge gain.', amiibo),
-  // Also a Scroll-item reward (any character, any class) — unlike Dancing Blade/Charm/Dual Guarder above.
-  skill('speedtaker', 'Speedtaker', '+2 Speed (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...amiibo, ...item }),
-  skill('heavy_blade', 'Heavy Blade', '+3 Strength, -1 Speed.', { ...amiibo, ...item }),
-  skill('veteran_intuition', 'Veteran Intuition', '+15 Critical Evade in combat.', { ...amiibo, ...item }),
-  skill('aether', 'Aether', '(Skill × 0.5)% chance to land a Sol-effect hit followed by a Luna-effect hit.', { ...amiibo, ...item }),
-  skill('strengthtaker', 'Strengthtaker', '+2 Strength (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...amiibo, ...item }),
+  skill('dual_guarder', 'Dual Guardsman', 'As the support unit in Guard Stance, +1 to the user’s shield gauge gain.', amiibo),
+  // Also a scroll (any character, any class), a paid DLC map's reward — unlike Dancing Blade/Charm/Dual Guardsman above: Speedtaker
+  // and Strengthtaker from Heirs of Fate (its scripts, dlc/0000008c and 00000088), Heavy Blade, Veteran Intuition and Aether from
+  // Vanguard Dawn's drops.
+  skill('speedtaker', 'Speedtaker', '+2 Speed (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...amiibo, ...item }),
+  skill('heavy_blade', 'Heavy Blade', '+3 Strength, -1 Speed.', { ...dlc, ...amiibo, ...item }),
+  skill('veteran_intuition', 'Veteran Intuition', '+15 Critical Evade in combat.', { ...dlc, ...amiibo, ...item }),
+  skill('aether', 'Aether', '(Skill × 0.5)% chance to land a Sol-effect hit followed by a Luna-effect hit.', { ...dlc, ...amiibo, ...item }),
+  skill('strengthtaker', 'Strengthtaker', '+2 Strength (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...amiibo, ...item }),
   skill('dual_striker', 'Dual Striker', 'As the support unit during an Attack Stance Dual Strike, +3 damage.', amiibo),
   skill('awakening', 'Awakening', '+30 Hit rate, Avoid, Critical rate, and Critical Evade when the user’s HP is below half.', amiibo),
   skill('tactical_advice', 'Tactical Advice', 'As the support unit in Guard Stance, +10 Hit rate to the lead unit.', amiibo),
@@ -246,17 +248,19 @@ export const skills: Skill[] = [
   skill('ignis', 'Ignis', '(Skill)% chance to add half the Magic stat to Strength on a physical attack, or half the Strength stat to Magic on a magic attack.', amiibo),
   skill('rally_spectrum', 'Rally Spectrum', '+2 to all stats for one turn to all allies within 4 tiles via Rally.', amiibo),
 
-  // ---- Item-only skills (Amiibo-scan rewards) — not tied to any class at all, unlike
+  // ---- Scroll-only skills (paid DLC rewards) — not tied to any class at all, unlike
   // Strengthtaker/Speedtaker/Heavy Blade/Veteran Intuition/Aether/Warp above, which also have a
   // real class (or, for Warp, a DLC class) as an alternate source and so carry both flags instead
-  // of being defined a second time down here. ----
-  skill('point_blank', 'Point Blank', 'User can attack enemies at 1 Range with a Bow.', item),
-  skill('paragon', 'Paragon', 'Experience gained is doubled.', item),
-  skill('magictaker', 'Magictaker', '+2 Magic (up to +10) whenever the user defeats a foe, resetting each chapter.', item),
-  skill('skilltaker', 'Skilltaker', '+2 Skill (up to +10) whenever the user defeats a foe, resetting each chapter.', item),
-  skill('lucktaker', 'Lucktaker', '+2 Luck (up to +10) whenever the user defeats a foe, resetting each chapter.', item),
-  skill('defensetaker', 'Defensetaker', '+2 Defense (up to +10) whenever the user defeats a foe, resetting each chapter.', item),
-  skill('resistancetaker', 'Resistancetaker', '+2 Resistance (up to +10) whenever the user defeats a foe, resetting each chapter.', item),
+  // of being defined a second time down here. Heirs of Fate's scripts give them (Point Blank, Magictaker, Skilltaker, Lucktaker,
+  // Defensetaker, Resistancetaker), Anna's second gift Paragon (Fire Emblem Wiki). Armor Shield, Beast Shield, Winged Shield and Bold
+  // Stance have scroll items in GameData.bin that nothing in the game gives, so they're left out. ----
+  skill('point_blank', 'Point Blank', 'User can attack enemies at 1 Range with a Bow.', { ...dlc, ...item }),
+  skill('paragon', 'Paragon', 'Experience gained is doubled.', { ...dlc, ...item }),
+  skill('magictaker', 'Magictaker', '+2 Magic (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...item }),
+  skill('skilltaker', 'Skilltaker', '+2 Skill (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...item }),
+  skill('lucktaker', 'Lucktaker', '+2 Luck (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...item }),
+  skill('defensetaker', 'Defensetaker', '+2 Defense (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...item }),
+  skill('resistancetaker', 'Resistancetaker', '+2 Resistance (up to +10) whenever the user defeats a foe, resetting each chapter.', { ...dlc, ...item }),
 ]
 
 export const skillsById: Record<string, Skill> = Object.fromEntries(skills.map((sk) => [sk.id, sk]))

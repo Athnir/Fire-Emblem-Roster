@@ -8,7 +8,9 @@ import { getFixedParent, isFamilyBlocked, resolveChildActualParents } from '../l
 import { getClassLine, getOwnClassTree, isCorrinWithoutTalent, weaponRankBonus, withGenderedName } from '../logic/classResolution'
 import { applyCorrinBuild, withCorrinBuild } from '../logic/corrinBuild'
 import { canFriendshipSeal, canMarry, canProduceChild, canSupport, isRouteCompatible } from '../logic/eligibility'
-import { lateRecruitJoin } from '../logic/lateRecruit'
+import { joinsLate, lateRecruitJoin } from '../logic/lateRecruit'
+import { useAvatarGender } from '../state/avatarStore'
+import { useFatesOptionsStore } from '../state/fatesOptionsStore'
 import { classGrowthRate, classStatCap, classStatDelta, getBaseStats, getStartingLevel, projectStats } from '../logic/levelProjection'
 import {
   baseClassPool,
@@ -62,6 +64,9 @@ export interface UnitPlanComputedSummary {
   /** This unit's own stat CAP in their final class (not a leveled estimate) — level-independent, so
    * it doesn't depend on where the story chapter/target-level pickers happen to be set. */
   maxStats: StatBlock | undefined
+  /** The cap modifiers resolved for this unit (Corrin's boon and bane, a child's parents' plus 1): what a backpack-only unit's caps
+   * need on top of its class's maximums. */
+  maxStatModifiers: StatBlock
   /** The final class's own movement stat (fixed by class, not level-dependent) — the two toggle-
    * based bonuses (Movement +1 skill, Boots) aren't included since they're local-only, never saved. */
   movement: number | undefined
@@ -336,7 +341,8 @@ function MechanicsSection({
   headless?: boolean
 }) {
   const [moveSkillOn, setMoveSkillOn] = useState(false)
-  const [bootsOn, setBootsOn] = useState(false)
+  // Boots used: +1 Mov each, held at +2 in all (Fates' item effect routine, 0x3d7b94: the item's +0x2e into unit +0x12c, at most 2).
+  const [boots, setBoots] = useState(0)
   const [givenPairUpRank, setGivenPairUpRank] = useState<PairUpRank>('none')
 
   function selectRank(rank: PairUpRank) {
@@ -427,7 +433,7 @@ function MechanicsSection({
   if (headless) return null
   if (!classData) return null
 
-  const movBonus = (moveSkillOn ? 1 : 0) + (bootsOn ? 2 : 0)
+  const movBonus = (moveSkillOn ? 1 : 0) + boots
   const finalMov = classData.movement + movBonus
 
   // The character-specific layer of the GIVEN bonus (added on top of classData.pairUpBonus below).
@@ -469,8 +475,17 @@ function MechanicsSection({
           Movement +1 skill equipped
         </label>
         <label className="flex items-center gap-2 text-xs text-neutral-300">
-          <input type="checkbox" checked={bootsOn} onChange={(e) => setBootsOn(e.target.checked)} />
-          Boots equipped
+          Boots used
+          <select
+            value={boots}
+            onChange={(e) => setBoots(Number(e.target.value))}
+            className="rounded-md border border-neutral-700 bg-neutral-800 px-1 py-0.5 text-xs text-neutral-200"
+          >
+            {[0, 1, 2].map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+          <span className="text-neutral-500">(+1 Mov each, +2 at most)</span>
         </label>
       </div>
       <div className="text-sm text-neutral-300">
@@ -483,6 +498,11 @@ function MechanicsSection({
         <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
           Guard Stance bonus given (as the partner)
         </h4>
+        {/* The user's call (the second audit, 2026-12-13): the plan shows the most a pairing reaches; C and B are said here. */}
+        <p className="mb-1.5 text-xs text-neutral-500">
+          A partner's own bonus builds up from C: each level adds its stats to the levels before it (C, then B, then A, then S). The
+          picks here show a pairing at its highest, A or S; A+ is the friendship slot, adding nothing over A.
+        </p>
         <div className="mb-1.5 flex gap-1.5">
           {PAIR_UP_RANKS.map((r) => (
             <button
@@ -832,14 +852,17 @@ export function UnitDetail({
   // Deeprealms child can appear), and the level curve (src/data/childLeveling.ts) converts whatever
   // chapter is picked into a level, auto-promoting them once the story passes Ch18. The late
   // recruits (Izana, Flora, Fuga, Yukimura) catch up to the story the same way (lateRecruitJoin).
-  const scalesWithStory = character.isChild || character.joinScalesFrom !== undefined
+  // Felicia or Jakob with a Corrin of their gender joins at Chapter 16 itself (My Castle brings them), so there's no chapter to pick.
+  const avatarGender = useAvatarGender('fates')
+  const scalesWithStory = character.isChild || joinsLate(character, avatarGender)
   const earliestChapter = scalesWithStory ? earliestChapterFor(character.unlockChapter, activeRoute) : undefined
   const [chapter, setChapter] = useState(earliestChapter ?? FINAL_CHAPTER)
-  const chapterOptions = earliestChapter !== undefined ? recruitChapters(earliestChapter, activeRoute) : []
+  const chapterOptions =
+    earliestChapter === undefined ? [] : character.lateWithCorrin ? [earliestChapter] : recruitChapters(earliestChapter, activeRoute)
   const effectiveChapter =
     earliestChapter !== undefined ? (chapterOptions.find((ch) => ch >= chapter) ?? chapterOptions.at(-1)) : undefined
   const chapterInfo = character.isChild && effectiveChapter !== undefined ? levelForChapter(effectiveChapter) : undefined
-  const lateJoin = effectiveChapter !== undefined ? lateRecruitJoin(character, activeRoute, effectiveChapter) : undefined
+  const lateJoin = effectiveChapter !== undefined ? lateRecruitJoin(character, activeRoute, effectiveChapter, avatarGender) : undefined
   const childAutoPromoted = Boolean(chapterInfo?.promoted)
   // Once a child auto-promotes (Ch19+), the story gives them a free Offspring Seal — defaults to
   // used, which only affects what they promote into BY DEFAULT (own line's promotion, e.g. Hero or
@@ -890,9 +913,11 @@ export function UnitDetail({
   // female-only, the other three male-only) — only offer classes this unit could actually reclass
   // into. Mirrors Skill Planner's own unlock toggle exactly, so both tabs agree on what's available.
   const [unlockedItemClassIds, setUnlockedItemClassIds] = useState<string[]>([])
+  // The DLC's and amiibo's classes only with Fates' DLC box ticked.
+  const showDlc = useFatesOptionsStore((s) => s.showDlc)
   const availableItemClasses = useMemo(
-    () => ITEM_CLASSES.filter((c) => !c.genderLock || c.genderLock === character.gender),
-    [character],
+    () => (showDlc ? ITEM_CLASSES.filter((c) => !c.genderLock || c.genderLock === character.gender) : []),
+    [character, showDlc],
   )
   const unlockedItemClasses = availableItemClasses.filter((c) => unlockedItemClassIds.includes(c.id))
   function toggleItemClass(classId: string) {
@@ -1319,7 +1344,7 @@ export function UnitDetail({
   const multiClassResult: StatBlock | undefined = (() => {
     if (!multiClassOn) return undefined
     if (!promotedPhaseUnlocked) {
-      return projectSegments(effectiveBaseStats, effectiveGrowthRates, effectiveMaxStatModifiers, validPreSegments)
+      return projectSegments(effectiveBaseStats, effectiveGrowthRates, effectiveMaxStatModifiers, validPreSegments, originalClass)
     }
     let stageAStats: StatBlock
     let stageAClass: ClassData | undefined
@@ -1334,7 +1359,7 @@ export function UnitDetail({
       stageAStats = effectiveBaseStats
       stageAClass = originalClass
     } else {
-      stageAStats = projectSegments(effectiveBaseStats, effectiveGrowthRates, effectiveMaxStatModifiers, validPreSegments)
+      stageAStats = projectSegments(effectiveBaseStats, effectiveGrowthRates, effectiveMaxStatModifiers, validPreSegments, originalClass)
       stageAClass = validPreSegments.at(-1)?.classData ?? originalClass
     }
 
@@ -1348,7 +1373,7 @@ export function UnitDetail({
       postBump[key] = Math.min(stageAStats[key] + bumpDelta[key], bumpCap[key])
     }
 
-    return projectSegments(postBump, effectiveGrowthRates, effectiveMaxStatModifiers, validPromotedSegments)
+    return projectSegments(postBump, effectiveGrowthRates, effectiveMaxStatModifiers, validPromotedSegments, destinationClass)
   })()
   const displayedProjection = multiClassResult ?? projected
   // A real promotion resets the in-game level counter to 1 (see promotedStartLevel/"resets to 1 at
@@ -1456,6 +1481,7 @@ export function UnitDetail({
       availableClasses: availableClasses.map((c) => ({ id: c.id, name: c.name })),
       weaponRanks: finalClass?.weaponRanks,
       maxStats: roughEstimateCaps,
+      maxStatModifiers: effectiveMaxStatModifiers,
       movement: finalClass?.movement,
       growthRates: effectiveGrowthRates,
       backpackId: pairUpSummary.backpackId,
@@ -1463,7 +1489,7 @@ export function UnitDetail({
       pairUpBonus: pairUpSummary.pairUpBonus,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [character.id, finalMultiClassClass, selectedClass, availableClasses, roughEstimateCaps, effectiveGrowthRates, pairUpSummary])
+  }, [character.id, finalMultiClassClass, selectedClass, availableClasses, roughEstimateCaps, effectiveGrowthRates, effectiveMaxStatModifiers, pairUpSummary])
 
   // MechanicsSection still needs to actually mount even in headless mode — it's the one that
   // resolves the backpack's class and reports the pair-up bonus via its own onComputedSummary,

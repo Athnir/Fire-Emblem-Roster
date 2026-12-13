@@ -55,7 +55,8 @@ describe('data integrity', () => {
   it('no two distinct characters share a personal skill (Corrin M/F and Kana M/F are the only legitimate shared names)', () => {
     const ALLOWED_SHARED = new Set(['Supportive', 'Draconic Heir'])
     const bySkill = new Map<string, string[]>()
-    for (const c of characters) {
+    // The units outside the usual roster have none (the amiibo heroes, the prisoners).
+    for (const c of characters.filter((x) => x.personalSkill)) {
       if (!bySkill.has(c.personalSkill)) bySkill.set(c.personalSkill, [])
       bySkill.get(c.personalSkill)!.push(c.id)
     }

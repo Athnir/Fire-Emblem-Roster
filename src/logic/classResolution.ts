@@ -107,7 +107,7 @@ const DLC_AMIIBO_SKILL_GENDERS: Record<string, Set<Gender>> = (() => {
 
 /**
  * True if `gender` can obtain this skill some way — a genuinely gender-agnostic Scroll item
- * (Skill.isItem, e.g. Aether — an Amiibo-scan reward same as the standalone Taker skills, despite
+ * (Skill.isItem, e.g. Aether — a paid DLC scroll, as the standalone Taker skills are, despite
  * ALSO being Vanguard's class skill), a same-gender DLC/Amiibo class, or simply not being a
  * DLC/Amiibo skill at all (nothing here restricts it).
  */

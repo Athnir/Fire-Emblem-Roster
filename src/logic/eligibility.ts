@@ -71,5 +71,10 @@ export function canFriendshipSeal(
 ): boolean {
   const eitherIsBoth = characterA.gender === 'both' || characterB.gender === 'both'
   if (!eitherIsBoth && !isSameSexPairing(characterA, characterB)) return false
+  // Corrin's own Friendship Seal skips a partner Corrin could reach S with (its Avatar branch, 0x21a284, through 0x534708: their
+  // support entry's S threshold, +7, under 99): Niles for the male Corrin, Rhajat for the female. The game's tutorial says it too:
+  // 'an A rank partner's class (but not potential S ranks)' (MTUTID_H_二次クラスチェンジ_04).
+  const corrin = ['corrin_m', 'corrin_f'].includes(characterA.id) || ['corrin_m', 'corrin_f'].includes(characterB.id)
+  if (corrin && findSupportPair(supports, characterA.id, characterB.id)?.maxRank === 'S') return false
   return canSupport(supports, characterA, characterB, activeRoute)
 }

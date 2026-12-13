@@ -16,14 +16,17 @@ const REV: Route[] = ['Revelation']
 const ALL: Route[] = ['all']
 const BC: Route[] = ['Birthright', 'Conquest']
 const BR_ONLY: Route[] = ['Birthright']
-/** Gunter joins in Revelation but can't hold supports there (Fire Emblem Wiki, Gunter): his supports are Conquest's alone. */
+/** Gunter joins in Revelation but can't hold supports there: his support route mask (person +0x1e) is Conquest's alone, 0x02 (the game's
+ * own rule, as Fire Emblem Wiki's Gunter page says). */
 const CQ_ONLY: Route[] = ['Conquest']
 
 /**
  * S-support (marriage) pairs for the current 21-character adult roster, verified against
  * Fire Emblem Wiki's per-character support pages (exact "S Support" section presence) and
  * cross-checked against Serenes Forest's route recruitment charts (build-plan Phase 1 research
- * pass). Only pairs where BOTH characters are in this roster are included — many characters have
+ * pass), then against the game's own support table (GameData.bin from 0xAF10: a block per support id, person +0x28, of a partner
+ * and its C/B/A/S thresholds, 255 at S for none) in the second audit (2026-12-13): all 616 pairs are there with their top rank, and
+ * it adds one, Corrin (M) and Fuga. Only pairs where BOTH characters are in this roster are included — many characters have
  * additional real marriage options outside this initial roster (e.g. Rinkah, Selena, Nyx) that
  * aren't modeled yet.
  *
@@ -661,6 +664,9 @@ export const supports: SupportPair[] = [
   pairA('corrin_m', 'benny', CR),
   pairA('corrin_m', 'dwyer', ALL),
   pairA('corrin_m', 'forrest', CR),
+  // In the game's support table (GameData.bin from 0xAF10, A at most: thresholds 4/9/14, no S) and its conversations
+  // (m/@E/フウガ_プレイヤー男.bin.lz), though the wikis leave it out (the second audit, 2026-12-13).
+  pairA('corrin_m', 'fuga', REV),
   pairA('corrin_m', 'gunter', CQ_ONLY),
   pairA('corrin_m', 'hayato', BR),
   pairA('corrin_m', 'hinata', BR),

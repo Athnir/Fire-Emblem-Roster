@@ -1,3 +1,4 @@
+import { FATES_EXTRA_UNITS } from './fatesExtraUnits'
 import type { Character, StatBlock } from './types'
 import { getMarriagePartnerIds } from './supports'
 
@@ -8,7 +9,8 @@ function s(hp: number, str: number, mag: number, skl: number, spd: number, lck: 
 const ZERO_MOD = s(0, 0, 0, 0, 0, 0, 0, 0)
 
 /** Felicia and Jakob (the user's rule, 2026-11-03): which one Corrin's gender gives you, and nothing about if or when the other comes. */
-const RETAINER_NOTE = "You get the one of Felicia and Jakob who's the opposite gender to Corrin: Felicia with a male Corrin, Jakob with a female Corrin."
+const RETAINER_NOTE =
+  "You get the one of Felicia and Jakob who's the opposite gender to Corrin from Chapter 2: Felicia with a male Corrin, Jakob with a female Corrin. The other joins My Castle at the start of Chapter 16 (castle/castle_join.bin), at Lv 13: a level for each story level past 5 (person +0x2d), the growth summed and rounded half up (0x3d7164)."
 
 /**
  * Data sourced/verified against Serenes Forest base-stats, growth-rates, maximum-stats, and
@@ -133,7 +135,7 @@ export const characters: Character[] = [
     baseStats: s(21, 8, 6, 12, 9, 10, 7, 6), growthRates: s(50, 30, 15, 40, 35, 45, 25, 25),
     statCaps: s(50, 28, 31, 33, 33, 32, 29, 29), maxStatModifiers: s(0, 2, -2, 2, 0, -1, 0, -1),
     personalSkill: 'Evasive Partner', supportOptions: [], canMarry: [], isChild: false,
-    note: RETAINER_NOTE,
+    note: RETAINER_NOTE, joinScalesFrom: 5, lateWithCorrin: 'M', unlockChapter: {Birthright: 16, Conquest: 16, Revelation: 16},
   },
   {
     id: 'felicia', name: 'Felicia', gender: 'F', route: ['all'], startingLevel: {Birthright: 1, Conquest: 1, Revelation: 1},
@@ -141,7 +143,7 @@ export const characters: Character[] = [
     baseStats: s(19, 5, 9, 10, 10, 12, 5, 9), growthRates: s(40, 10, 35, 30, 40, 55, 15, 35),
     statCaps: s(50, 28, 31, 33, 33, 32, 29, 29), maxStatModifiers: s(0, -2, 2, 0, 1, 0, -1, 1),
     personalSkill: 'Devoted Partner', supportOptions: [], canMarry: [], isChild: false,
-    note: RETAINER_NOTE,
+    note: RETAINER_NOTE, joinScalesFrom: 5, lateWithCorrin: 'F', unlockChapter: {Birthright: 16, Conquest: 16, Revelation: 16},
   },
   {
     id: 'laslow', name: 'Laslow', gender: 'M', route: ['Conquest', 'Revelation'], startingLevel: {Conquest: 12, Revelation: 16},
@@ -392,7 +394,7 @@ export const characters: Character[] = [
     joinScalesFrom: 33, unlockChapter: {Revelation: 19},
     startingClass: 'Samurai', secondaryClass: 'Oni Savage', tertiaryClass: 'Monk', joinClass: 'Master of Arms',
     baseStats: s(41, 29, 0, 27, 25, 18, 29, 15), growthRates: s(20, 20, 0, 15, 5, 20, 10, 10),
-    statCaps: s(65, 35, 24, 31, 30, 30, 33, 26), maxStatModifiers: s(0, 2, -1, 1, 0, -1, 2, -2),
+    statCaps: s(65, 33, 25, 30, 30, 31, 31, 28), maxStatModifiers: s(0, 2, -1, 1, 0, -1, 2, -2),
     personalSkill: 'Wind Disciple', supportOptions: [], canMarry: [], isChild: false,
   },
   {
@@ -407,7 +409,7 @@ export const characters: Character[] = [
     id: 'anna', name: 'Anna', gender: 'F', route: ['all'], startingLevel: {Birthright: 10, Conquest: 10, Revelation: 10},
     startingClass: 'Outlaw', secondaryClass: 'Troubadour', tertiaryClass: 'Apothecary',
     baseStats: s(23, 9, 11, 10, 14, 15, 6, 15), growthRates: s(35, 30, 55, 30, 40, 70, 20, 45),
-    statCaps: s(35, 18, 19, 20, 23, 20, 15, 24), maxStatModifiers: s(0, -1, 1, 0, -1, 2, -2, 2),
+    statCaps: s(35, 19, 18, 20, 24, 18, 17, 22), maxStatModifiers: s(0, -1, 1, 0, -1, 2, -2, 2),
     personalSkill: 'Make a Killing', supportOptions: [], canMarry: [], isChild: false,
   },
 
@@ -606,6 +608,9 @@ for (const character of characters) {
   character.canMarry = partners
   character.supportOptions = partners
 }
+
+// The units outside the usual roster: the amiibo heroes and the bosses the Prison can hold (hidden until their box is ticked).
+characters.push(...FATES_EXTRA_UNITS)
 
 export const charactersById: Record<string, Character> = Object.fromEntries(
   characters.map((c) => [c.id, c]),

@@ -10,6 +10,9 @@ import { getHairSourceInfo } from '../logic/childCalculator'
 import { applyCorrinBuild } from '../logic/corrinBuild'
 import { canProduceChild, isRouteCompatible } from '../logic/eligibility'
 import { getStartingLevel } from '../logic/levelProjection'
+import { fatesJoinLines } from '../logic/fatesJoinInfo'
+import { lateRecruitJoin } from '../logic/lateRecruit'
+import { useAvatarGender, type AvatarGender } from '../state/avatarStore'
 import { getCorrinAppearance, useCorrinAppearanceStore, type CorrinHeight } from '../state/corrinAppearanceStore'
 import { useChildHairParentStore } from '../state/childHairParentStore'
 import { useCorrinBuildStore } from '../state/corrinBuildStore'
@@ -38,6 +41,16 @@ function eligibleHairParents(fixedParentId: string, activeRoute: Route): Charact
 
 const skillIdByName: Record<string, string> = Object.fromEntries(skills.map((s) => [s.name, s.id]))
 
+/** Felicia's or Jakob's recruited level: their own, or the Chapter 16 one with a Corrin of their gender (lateRecruitJoin). */
+function retainerLevel(c: Character, route: Route, gender: AvatarGender | undefined): string {
+  const own = getStartingLevel(c.startingLevel, route)
+  const at = c.unlockChapter?.[route === 'all' ? 'Birthright' : route] ?? 16
+  const late = lateRecruitJoin(c, route, at, c.lateWithCorrin)?.level
+  if (gender === c.lateWithCorrin) return `${late} (Chapter ${at})`
+  if (gender) return `${own}`
+  return `${own}, or ${late} at Chapter ${at} with a ${c.lateWithCorrin === 'M' ? 'male' : 'female'} Corrin`
+}
+
 type ChildFilter = 'all' | 'adults' | 'children'
 type GenderFilter = 'all' | 'M' | 'F'
 
@@ -49,6 +62,7 @@ type GenderFilter = 'all' | 'M' | 'F'
  */
 function CharacterDetail({ character: rawCharacter, activeRoute }: { character: Character; activeRoute: Route }) {
   const spoiler = useFatesSpoiler()
+  const avatarGender = useAvatarGender('fates')
   const build = useCorrinBuildStore((state) => state.build)
   const isCorrin = rawCharacter.id === 'corrin_m' || rawCharacter.id === 'corrin_f'
   const character = isCorrin ? applyCorrinBuild(rawCharacter, build) : rawCharacter
@@ -126,10 +140,21 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
           <span className="text-neutral-500">Recruited level: </span>
           {character.isChild
             ? 'Variable, Min Lvl 10'
-            : character.joinScalesFrom !== undefined
-              ? `Variable, Min Lvl ${getStartingLevel(character.startingLevel, activeRoute)}`
-              : getStartingLevel(character.startingLevel, activeRoute)}
+            : character.extra === 'prisoner'
+              ? "The boss's, when captured"
+            : character.lateWithCorrin
+              ? retainerLevel(character, activeRoute, avatarGender)
+              : character.joinScalesFrom !== undefined
+                ? `Variable, Min Lvl ${getStartingLevel(character.startingLevel, activeRoute)}`
+                : getStartingLevel(character.startingLevel, activeRoute)}
         </div>
+        {/* When and how they join on each route, and any leaving: nothing under the spoiler block, which shows who's there. */}
+        {!spoiler.on && fatesJoinLines(character, avatarGender).length > 0 && (
+          <div>
+            <span className="text-neutral-500">Joins: </span>
+            {fatesJoinLines(character, avatarGender).join(' ')}
+          </div>
+        )}
         {character.note && <div className="text-neutral-400">{character.note}</div>}
         <div>
           <div className="flex items-center gap-1.5">
@@ -284,7 +309,7 @@ export function RosterBrowser() {
   }, [selectedId])
 
   // With the spoiler block on, only who the chapter you're on has brought (src/logic/fatesSpoiler.ts).
-  const visible = useFatesVisible()
+  const visible = useFatesVisible(true)
   const filtered = useMemo(() => {
     return characters.filter((c) => {
       if (!isRouteCompatible(c.route, listRoute) || !visible(c)) return false

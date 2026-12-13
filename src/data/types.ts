@@ -55,6 +55,12 @@ export interface Character {
   /** The late recruits (Izana, Flora, Fuga, Yukimura): the story level past which each further story level adds a level when they
    * join, as the children's does past 10 (person +0x2d in GameData.bin; 0x3d396c). Their startingLevel is the minimum. */
   joinScalesFrom?: number
+  /** Felicia and Jakob: with a Corrin of this gender they join only at the start of Chapter 16 (unlockChapter), at their joinScalesFrom
+   * levels then (Lv 13); with the other Corrin they're there from Chapter 2 at their own level. */
+  lateWithCorrin?: 'M' | 'F'
+  /** Outside the usual roster (fatesExtraUnits.ts), hidden until the Roster's "Show non-standard units" box is ticked: an amiibo
+   * hero, or a boss the Prison can hold (on the Roster tab alone: its join stats are the boss's on the map, not read). */
+  extra?: 'amiibo' | 'prisoner'
   baseStats: StatBlock
   /** Join stats on the routes where the unit joins at another level than baseStats is for: the game keeps a separate join record
    * for that route (Person/*_HANDOVER.bin), e.g. Silas's Lv 18 Revelation stats. Read through getBaseStats. */

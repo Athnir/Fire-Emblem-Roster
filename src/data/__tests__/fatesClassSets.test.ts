@@ -4,7 +4,8 @@ import { supports } from '../supports'
 import { FATES_GAME_CLASS_SETS } from './fatesGameClassSets'
 
 describe("Fates class sets against the game's own data", () => {
-  const adults = characters.filter((c) => !c.isChild && c.id !== 'corrin_m' && c.id !== 'corrin_f')
+  // The units outside the usual roster (the amiibo heroes, the prisoners: fatesExtraUnits.ts) aren't first-generation recruits.
+  const adults = characters.filter((c) => !c.isChild && !c.extra && c.id !== 'corrin_m' && c.id !== 'corrin_f')
 
   it('has every first-generation unit the game has', () => {
     expect(adults.map((c) => c.name).sort()).toEqual(Object.keys(FATES_GAME_CLASS_SETS).sort())

@@ -1,6 +1,6 @@
 import { STAT_KEYS, type Character, type ClassData, type Route, type StatBlock } from '../data/types'
 import { getClassLine, getSealReclassClass } from './classResolution'
-import { classGrowthRate, classStatCap } from './levelProjection'
+import { classGrowthRate, classStatCap, classStatDelta } from './levelProjection'
 
 /** One contributor to a unit's available-class pool, labeled for display in the class picker. */
 export interface ClassSource {
@@ -117,23 +117,32 @@ export interface ClassSegment {
  * individual level in between, since growth only ever increases and a segment's cap is constant
  * throughout it — once a stat is capped mid-segment, further growth in that same class would be
  * wasted every subsequent level too.
+ *
+ * A Fates unit's stat is its own (person +0x30 plus its gains) plus its class's base (+0x14), so every reclass swaps one class's
+ * bases for the other's (the second audit, 2026-12-13): given `fromClass` (the class `startStats` are in), each segment first trades
+ * the class the stats are in for its own, held at its cap, before its growth.
  */
 export function projectSegments(
   startStats: StatBlock,
   personalGrowthRates: StatBlock,
   maxStatModifiers: StatBlock,
   segments: { classData: ClassData; levels: number }[],
+  fromClass?: ClassData,
 ): StatBlock {
   let current: StatBlock = { ...startStats }
+  let inClass = fromClass
   for (const seg of segments) {
     if (seg.levels <= 0) continue
     const growth = classGrowthRate(personalGrowthRates, seg.classData)
     const cap = classStatCap(seg.classData, maxStatModifiers)
+    const delta = inClass && inClass.id !== seg.classData.id ? classStatDelta(seg.classData.statModifiers, inClass.statModifiers) : undefined
     const next = {} as StatBlock
     for (const key of STAT_KEYS) {
-      next[key] = Math.min(current[key] + (growth[key] / 100) * seg.levels, cap[key])
+      const swapped = delta ? Math.min(current[key] + delta[key], cap[key]) : current[key]
+      next[key] = Math.min(swapped + (growth[key] / 100) * seg.levels, cap[key])
     }
     current = next
+    inClass = seg.classData
   }
   const rounded = {} as StatBlock
   for (const key of STAT_KEYS) rounded[key] = Math.round(current[key])

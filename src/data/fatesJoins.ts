@@ -2,7 +2,8 @@
 // as all Fates data is; each value is confirmed in the game's chapter files, castle_join.bin and the DLC pack). Chapters 1-5 are
 // every route's, the Endgame is 28; a join between chapters (My Castle, a paralogue, the DLC) counts from the first chapter the unit
 // can fight in. `first`: a stint before the routes split (Gunter, Kaze, Rinkah, Azura, Sakura; the retainer Corrin's gender keeps,
-// Felicia or Jakob, from Chapter 2). `gone`: lost for good after that chapter (Scarlet on Revelation). The children's chapters are
+// Felicia or Jakob, from Chapter 2). `gone`: lost for good after that chapter (Scarlet on Revelation; Gunter on Revelation, whom Chapter
+// 26's opening sets never to deploy, ev::UnitSetNeverSortie, before it fields him as its boss: C026.cmb). The children's chapters are
 // their own `unlockChapter`.
 import type { Route } from './types'
 
@@ -86,7 +87,10 @@ export const FATES_JOINS: Record<string, FatesJoin> = {
   "gunter": {
     "Conquest": 15,
     "Revelation": 7,
-    "first": 2
+    "first": 2,
+    "gone": {
+      "Revelation": 25
+    }
   },
   "hana": {
     "Birthright": 7,

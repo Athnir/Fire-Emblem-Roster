@@ -22,7 +22,10 @@ function wr(type: string, rank: WeaponRankLetter): WeaponRank {
  * starting/join class for the inheritance formula.
  *
  * statModifiers/movement/weaponRanks(full E-S)/combatBonus/pairUpBonus verified against Serenes
- * Forest's per-class Base Stats (Mov column), Weapon Rank, Class Bonus, and Pair Up Bonus tables.
+ * Forest's per-class Base Stats (Mov column), Weapon Rank, Class Bonus, and Pair Up Bonus tables, then against the game's own
+ * class records (GameData.bin, 128 bytes from the JID pointer: weapon ranks +0x3c by weapon EXP, the bonus +0x44) in the second
+ * audit (2026-12-13), which corrected the Knight's, Wyvern Lord's, Adventurer's, Oni Chieftain's and Great Master's ranks, the
+ * Dread Fighter's Axe B and the Troubadour's Dodge +10.
  * growthModifiers verified against Serenes Forest's per-side Growth Rates pages (DLC/Amiibo
  * classes via Gamer Guides' class listings, since Serenes doesn't have a dedicated page for those)
  * — add the character's own personal growthRates on top to get their real growth % in a class.
@@ -61,7 +64,7 @@ export const classes: ClassData[] = [
     promotesTo: ['general', 'great_knight'], weaponTypes: ['Lance'],
     classSkills: ['defence_2', 'natural_cover'], statModifiers: s(19, 8, 0, 5, 3, 3, 8, 1), maxStats: s(45, 24, 15, 22, 17, 22, 26, 18),
     growthModifiers: s(20, 20, 0, 15, 5, 10, 20, 0), movementType: 'armored',
-    movement: 4, weaponRanks: [wr('Lance', 'A')], pairUpBonus: pu(2, 0, 0, 0, 0, 4, 0, 0),
+    movement: 4, weaponRanks: [wr('Lance', 'B')], pairUpBonus: pu(2, 0, 0, 0, 0, 4, 0, 0),
   },
   {
     id: 'fighter', name: 'Fighter', tier: 'base',
@@ -106,7 +109,7 @@ export const classes: ClassData[] = [
     // other one too, so the planner shouldn't stop someone from selecting both.
     classSkills: ['resistance_2', 'gentilhomme', 'demoiselle'], statModifiers: s(15, 0, 3, 7, 5, 4, 1, 4), maxStats: s(35, 16, 19, 24, 20, 23, 16, 21),
     growthModifiers: s(0, 0, 10, 20, 10, 15, 0, 15), movementType: 'cavalry',
-    movement: 7, weaponRanks: [wr('Staff', 'B')], pairUpBonus: pu(0, 2, 0, 0, 2, 0, 2, 0),
+    movement: 7, weaponRanks: [wr('Staff', 'B')], combatBonus: { dodge: 10 }, pairUpBonus: pu(0, 2, 0, 0, 2, 0, 2, 0),
   },
   {
     id: 'wolfskin', name: 'Wolfskin', tier: 'base',
@@ -171,14 +174,14 @@ export const classes: ClassData[] = [
     weaponTypes: ['Bow', 'Staff'], classSkills: ['lucky_seven', 'pass'],
     statModifiers: s(17, 4, 6, 6, 10, 2, 3, 8), maxStats: s(50, 27, 31, 27, 34, 27, 25, 34),
     growthModifiers: s(0, 5, 15, 5, 20, 0, 0, 20), movementType: 'infantry',
-    movement: 6, weaponRanks: [wr('Bow', 'A'), wr('Tome', 'B')], pairUpBonus: pu(0, 0, 0, 4, 0, 0, 2, 1),
+    movement: 6, weaponRanks: [wr('Bow', 'A'), wr('Staff', 'B')], pairUpBonus: pu(0, 0, 0, 4, 0, 0, 2, 1),
   },
   {
     id: 'wyvern_lord', name: 'Wyvern Lord', tier: 'promoted', promotesFrom: ['wyvern_rider'],
     weaponTypes: ['Lance', 'Axe'], classSkills: ['rally_defence', 'swordbreaker'],
     statModifiers: s(19, 8, 0, 9, 6, 3, 10, 1), maxStats: s(60, 33, 25, 33, 29, 28, 35, 26),
     growthModifiers: s(10, 15, 0, 15, 10, 5, 20, 0), movementType: 'flying',
-    movement: 8, weaponRanks: [wr('Sword', 'B'), wr('Axe', 'A')], pairUpBonus: pu(3, 0, 0, 0, 0, 3, 0, 1),
+    movement: 8, weaponRanks: [wr('Lance', 'B'), wr('Axe', 'A')], pairUpBonus: pu(3, 0, 0, 0, 0, 3, 0, 1),
   },
   {
     id: 'malig_knight', name: 'Malig Knight', tier: 'promoted', promotesFrom: ['wyvern_rider'],
@@ -365,7 +368,7 @@ export const classes: ClassData[] = [
     weaponTypes: ['Axe', 'Tome'], classSkills: ['death_blow', 'counter'],
     statModifiers: s(19, 9, 5, 2, 7, 0, 10, 5), maxStats: s(60, 34, 28, 25, 30, 25, 36, 31),
     growthModifiers: s(10, 20, 15, 0, 10, 0, 20, 5), movementType: 'infantry',
-    movement: 6, weaponRanks: [wr('Axe', 'A'), wr('Bow', 'B')], pairUpBonus: pu(4, 0, 0, 0, 0, 4, 0, 0),
+    movement: 6, weaponRanks: [wr('Axe', 'A'), wr('Tome', 'B')], pairUpBonus: pu(4, 0, 0, 0, 0, 4, 0, 0),
   },
   {
     id: 'blacksmith', name: 'Blacksmith', tier: 'promoted', promotesFrom: ['oni_savage'],
@@ -400,7 +403,7 @@ export const classes: ClassData[] = [
     weaponTypes: ['Lance', 'Staff'], classSkills: ['renewal', 'countermagic'],
     statModifiers: s(19, 8, 6, 6, 8, 5, 6, 7), maxStats: s(55, 32, 30, 31, 33, 32, 28, 32),
     growthModifiers: s(10, 15, 5, 5, 15, 15, 10, 10), movementType: 'infantry',
-    movement: 6, weaponRanks: [wr('Bow', 'B'), wr('Staff', 'A')], pairUpBonus: pu(0, 3, 0, 0, 2, 0, 3, 0),
+    movement: 6, weaponRanks: [wr('Lance', 'B'), wr('Staff', 'A')], pairUpBonus: pu(0, 3, 0, 0, 2, 0, 3, 0),
   },
   {
     id: 'priestess', name: 'Priestess', tier: 'promoted', promotesFrom: ['shrine_maiden'],
@@ -440,10 +443,10 @@ export const classes: ClassData[] = [
 
   // ---- DLC classes (map-reward, unlocked via Scroll item; Witch/Ballistician are gender-locked) ----
   {
-    id: 'dread_fighter', name: 'Dread Fighter', tier: 'promoted', weaponTypes: ['Sword', 'Dagger'],
+    id: 'dread_fighter', name: 'Dread Fighter', tier: 'promoted', weaponTypes: ['Sword', 'Axe', 'Dagger'],
     classSkills: ['even_keel', 'iron_will', 'clarity', 'aggressor'], statModifiers: s(19, 8, 3, 6, 8, 1, 6, 9), maxStats: s(55, 32, 28, 29, 31, 26, 29, 34),
     growthModifiers: s(15, 15, 5, 5, 15, 0, 5, 20),
-    movementType: 'infantry', movement: 6, weaponRanks: [wr('Sword', 'A'), wr('Dagger', 'B')], isDlcClass: true,
+    movementType: 'infantry', movement: 6, weaponRanks: [wr('Sword', 'A'), wr('Axe', 'B'), wr('Dagger', 'B')], isDlcClass: true,
     pairUpBonus: pu(2, 0, 0, 2, 0, 0, 4, 0),
   },
   {

@@ -1,6 +1,7 @@
 import { charactersById } from '../data/characters'
 import { FATES_JOINS, type FatesRoute } from '../data/fatesJoins'
 import type { Character, Route } from '../data/types'
+import { useFatesOptionsStore } from '../state/fatesOptionsStore'
 import { useAvatarGender, type AvatarGender } from '../state/avatarStore'
 import { usePlannerStore } from '../state/plannerStore'
 import { useSpoilerStore } from '../state/spoilerStore'
@@ -86,9 +87,17 @@ export function useFatesListRoute(): Route {
 }
 
 /** Who to show: under the spoiler block, who the chapter has brought (everyone with it off); with Corrin's gender set in the Settings,
- * never the other Corrin or their Kana. */
-export function useFatesVisible(): (c: Character) => boolean {
+ * never the other Corrin or their Kana; Anna only with the DLC box ticked, the units outside the usual roster only with theirs, and a
+ * prisoner only on the Roster tab (`rosterTab`), its join stats being the boss's on the map, not read. */
+export function useFatesVisible(rosterTab = false): (c: Character) => boolean {
   const { on, chapter, route } = useFatesSpoiler()
   const gender = useAvatarGender('fates')
-  return (c) => !fatesAvatarHides(c, gender) && (!on || fatesVisible(c, chapter, route, gender))
+  const showDlc = useFatesOptionsStore((s) => s.showDlc)
+  const showExtra = useFatesOptionsStore((s) => s.showExtraUnits)
+  return (c) =>
+    !fatesAvatarHides(c, gender) &&
+    (showDlc || c.id !== 'anna') &&
+    (showExtra || !c.extra) &&
+    (rosterTab || c.extra !== 'prisoner') &&
+    (!on || fatesVisible(c, chapter, route, gender))
 }

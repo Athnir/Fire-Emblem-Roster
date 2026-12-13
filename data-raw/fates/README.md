@@ -162,3 +162,34 @@ chapters in `src/data/childLeveling.ts`, and `lateRecruitJoin` (`src/logic/lateR
 - **HP.** Neither wiki says so, but a child's +1 skips HP, so a child's HP cap is the class's.
 - **Skills.** Fire Emblem Wiki is right that Inspiring Song and DLC skills never pass, and so do personal skills. Beastbane passes
   only to Selkie and Velouria, whose own records have the beast flag.
+- **The tables the notes credited to the wikis are the game's** (the second audit, 2026-12-13): the support table (GameData.bin from
+  0xAF10, a block per support id, person +0x28: each partner's index and C/B/A/S thresholds, 255 at S for none; all 616 pairs with
+  their top rank, plus Corrin (M) and Fuga's A, which the wikis leave out and its conversations confirm), the personal pair-up tables
+  (the person record's +0x18) and the boon and bane records (from file offset 0x14860). Gunter's Conquest-only supports are his
+  support route mask's (person +0x1e, 0x02).
+
+## The second audit (2026-12-13)
+
+- **Classes:** the class records' weapon ranks (+0x3c, by weapon EXP: 251 S, 161 A, 96 B, 51 C) put the Knight's Lance at B, the
+  Wyvern Lord's at Lance B and Axe A, the Adventurer's Bow A and Staff B, the Oni Chieftain's Axe A and Tome B, the Great Master's
+  Lance B and Staff A, and give the Dread Fighter an Axe B; the bonus (+0x44: Hit, Crit, Avoid, Dodge) gives the Troubadour Dodge
+  +10, as the Monk and Shrine Maiden have.
+- **Skills:** Dual Guardsman (SEID_防陣＋'s name); the partner skills work as Corrin's support unit ('If supporting the main
+  character'); Bushido and Competitive count equal levels; Aegis covers rocks, not ballistae; Pride +4 against the same or a higher
+  level; Goody Basket 10 HP. The skill scrolls are paid DLC's rewards (Heirs of Fate's scripts, Vanguard Dawn's drops, Anna's gift).
+- **The late retainer:** Felicia or Jakob, the one of Corrin's gender, joins My Castle at the start of Chapter 16 (castle_join.bin),
+  a level for each story level past 5 (person +0x2d), summed and rounded half up (0x3d7164): Lv 13, Jakob 27/13/9/19/15/17/11/10,
+  Felicia 24/7/14/15/17/20/7/14, as Fire Emblem Wiki has them.
+- **Gunter** leaves your army for good after Revelation 25: Chapter 26's opening sets him never to deploy (ev::UnitSetNeverSortie)
+  and fields him as its boss.
+- **Boots** add +1 Mov each, held at +2 in all (the item effect routine 0x3d7b94: the item's +0x2e into unit +0x12c).
+- **Class segments** swap class bases at every reclass (a stat is the unit's own plus its class's base: person +0x30, class +0x14).
+- **Corrin's Friendship Seal** skips a partner Corrin could reach S with (0x21a284, 0x534708): Niles or Rhajat.
+- **The Skill Planner's general list** is every skill a unit can get some way on any route, as the Logbook and SpotPass let a unit
+  buy another castle's (the user's call): a first-generation unit misses only the classes no seal lends (Nohr Prince(ss), Songstress,
+  Villager, Kitsune, Wolfskin: inheritance only), a child only what none of their possible parents could hold (every child can reach
+  Nobility, a parent being able to be Corrin).
+- **The DLC box** (off until ticked): Anna, the DLC's and amiibo's classes and their skills, the skill scrolls. **Non-standard units**
+  (their own box, off): the amiibo heroes (Marth, Ike, Lucina, Robin: their person records, Lv 15) and the thirteen bosses the Prison
+  can hold (`scripts/build-fates-extra-units.py`); a prisoner joins with the boss's level and stats from the map, which aren't read,
+  so they're on the Roster tab alone.

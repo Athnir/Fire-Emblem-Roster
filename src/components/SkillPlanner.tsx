@@ -1,3 +1,4 @@
+import { useFatesOptionsStore } from '../state/fatesOptionsStore'
 import { useEffect, useMemo, useState } from 'react'
 import { characters, charactersById } from '../data/characters'
 import { classes as allClasses } from '../data/classes'
@@ -306,9 +307,10 @@ export function SkillPlanner() {
 
   // DLC classes are open to anyone; Amiibo classes are gender-locked (e.g. Witch/Great Lord are
   // female-only, the other three male-only) — only offer classes this unit could actually reclass into.
+  const showDlc = useFatesOptionsStore((s) => s.showDlc)
   const availableItemClasses = useMemo(
-    () => (character ? ITEM_CLASSES.filter((c) => !c.genderLock || c.genderLock === character.gender) : []),
-    [character],
+    () => (character && showDlc ? ITEM_CLASSES.filter((c) => !c.genderLock || c.genderLock === character.gender) : []),
+    [character, showDlc],
   )
   const unlockedItemClasses = availableItemClasses.filter((c) => unlockedItemClassIds.includes(c.id))
 
@@ -341,7 +343,10 @@ export function SkillPlanner() {
   // class's skills (Nohr Prince(ss), Songstress, Villager, Kitsune, Wolfskin) when neither they nor any
   // parent they could have holds the class, the other gender's DLC/Amiibo skills, and for children
   // Inspiring Song, which the game never passes on.
-  const unreachableIds = character ? unreachableSkillIds(character) : []
+  // With the DLC box unticked, the DLC's and amiibo's skills too (their classes and scrolls are the DLC's).
+  const unreachableIds = character
+    ? [...unreachableSkillIds(character), ...(showDlc ? [] : skills.filter((s) => s.isDlc || s.isAmiibo).map((s) => s.id))]
+    : []
 
   function toggleLoadout(skillId: string) {
     setLoadout((prev) => {

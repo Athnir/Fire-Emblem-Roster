@@ -9,7 +9,8 @@ import { STAT_KEYS, type Route } from '../types'
 import { FATES_GAME_JOINS, FATES_GAME_NO_CASTLE_AFTER, FATES_GAME_PARALOGUES, FATES_GAME_PROMOTIONS, FATES_GAME_STORY_LEVELS } from './fatesGameJoins'
 
 const REAL_ROUTES: Route[] = ['Birthright', 'Conquest', 'Revelation']
-const adults = characters.filter((c) => !c.isChild && c.id !== 'corrin_m' && c.id !== 'corrin_f')
+// The units outside the usual roster (the amiibo heroes, the prisoners: fatesExtraUnits.ts) aren't first-generation recruits.
+const adults = characters.filter((c) => !c.isChild && !c.extra && c.id !== 'corrin_m' && c.id !== 'corrin_f')
 const routesOf = (route: Route[]) => (route.includes('all') ? REAL_ROUTES : route)
 
 describe("Fates joins against the game's own files", () => {
@@ -26,7 +27,8 @@ describe("Fates joins against the game's own files", () => {
   })
 
   it('levels up on joining late only the units the game does, from the story level it gives them', () => {
-    // Felicia and Jakob carry one too (5), but they join in Chapter 2 (Dispos/A002.bin), at story level 1, so it never lifts them.
+    // Felicia and Jakob carry one too (5): with a Corrin of the other gender they join in Chapter 2 (Dispos/A002.bin), at story level 1,
+    // so it never lifts them; with their own gender's they join at Chapter 16 (castle_join.bin), where it does (below).
     const exempt = ['Felicia', 'Jakob']
     for (const c of adults) {
       if (exempt.includes(c.name)) continue
