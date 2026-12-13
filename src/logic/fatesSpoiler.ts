@@ -38,6 +38,11 @@ export function fatesAvatarHides(c: Character, gender: AvatarGender | undefined)
  * only from Chapter 16, and Dwyer, whose father Jakob is there early for a female Corrin, opens as Kana's paralogue does (the user's
  * call, 2026-11-26). */
 export function fatesVisible(c: Character, chapter: number, route: FatesRoute | undefined, gender?: AvatarGender, kanaUnlock: Character['unlockChapter'] = KANA_UNLOCK): boolean {
+  // The units outside the usual roster: from the chapter their Hero Battle or capture can come (unlockChapter), once the routes split.
+  if (c.extra) {
+    const at = route ? c.unlockChapter?.[route] : undefined
+    return at !== undefined && at <= chapter
+  }
   if (c.isChild) {
     const unlock = c.id === 'dwyer' && gender === 'F' && kanaUnlock ? kanaUnlock : c.unlockChapter
     const at = route ? unlock?.[route] : undefined

@@ -61,6 +61,8 @@ export interface Character {
   /** Outside the usual roster (fatesExtraUnits.ts), hidden until the Roster's "Show non-standard units" box is ticked: an amiibo
    * hero, or a boss the Prison can hold (on the Roster tab alone: its join stats are the boss's on the map, not read). */
   extra?: 'amiibo' | 'prisoner'
+  /** A prisoner captured in a paralogue: that paralogue's child, whose routes and opening chapters it takes (characters.ts). */
+  paralogueOf?: string
   baseStats: StatBlock
   /** Join stats on the routes where the unit joins at another level than baseStats is for: the game keeps a separate join record
    * for that route (Person/*_HANDOVER.bin), e.g. Silas's Lv 18 Revelation stats. Read through getBaseStats. */

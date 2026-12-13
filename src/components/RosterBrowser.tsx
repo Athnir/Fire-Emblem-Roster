@@ -156,7 +156,7 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
           </div>
         )}
         {character.note && <div className="text-neutral-400">{character.note}</div>}
-        <div>
+        {character.personalSkill && <div>
           <div className="flex items-center gap-1.5">
             <span className="text-neutral-500">Personal skill: </span>
             {skillIdByName[character.personalSkill] && (
@@ -169,7 +169,7 @@ function CharacterDetail({ character: rawCharacter, activeRoute }: { character: 
               {skillsById[skillIdByName[character.personalSkill]].description}
             </div>
           )}
-        </div>
+        </div>}
         {character.isRoyal && <div className="text-violet-400">Royal (dragon vein access)</div>}
       </div>
 

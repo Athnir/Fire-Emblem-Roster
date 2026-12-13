@@ -34,7 +34,9 @@ CAPTURED_ON = {
     'Nichol': 'Paralogue 5', 'Candace': 'Paralogue 6', 'Tarba': 'Paralogue 7', 'Funke': 'Paralogue 9', 'Daichi': 'Paralogue 10',
     'Gazak': 'Paralogue 16', 'Senno': 'Paralogue 20', 'Zhara': 'Paralogue 21',
 }
-ROUTES_OF = {'Birthright': ['Birthright'], 'Conquest': ['Conquest']}
+# A paralogue's boss can be captured on the routes that open it, from the chapter it opens at: its child's (characters.ts resolves
+# them, `paralogueOf`). A story chapter's from the next chapter, on its route.
+PARALOGUE_CHILD = {2: 'kana_f', 5: 'sophie', 6: 'midori', 7: 'shiro', 9: 'asugi', 10: 'selkie', 16: 'forrest', 20: 'ophelia', 21: 'soleil'}
 
 
 def main():
@@ -98,11 +100,19 @@ def main():
         }
         if prisoner:
             where = CAPTURED_ON[name]
-            unit['route'] = ROUTES_OF.get(where.split()[0], ['all'])
+            kind, n = where.split()
+            if kind == 'Paralogue':
+                unit['route'] = ['all']
+                unit['paralogueOf'] = PARALOGUE_CHILD[int(n)]
+            else:
+                unit['route'] = [kind]
+                unit['unlock'] = {kind: int(n) + 1}
             unit['note'] = (f"A boss you can capture in {where} and keep in My Castle's Prison, who then joins: with the level and stats "
                             "they had on the map when captured.")
         else:
             unit['route'] = ['all']
+            # The Hero Battles open in My Castle, which comes first before Chapter 7.
+            unit['unlock'] = {'Birthright': 7, 'Conquest': 7, 'Revelation': 7}
             unit['note'] = "Joins once their Hero Battle is won, which their amiibo opens in My Castle."
         out.append(unit)
     assert len([u for u in out if u['extra'] == 'prisoner']) == 13 and len(out) == 17, [u['name'] for u in out]
@@ -134,6 +144,8 @@ def main():
             f"    statCaps: {block(u['caps'])}, maxStatModifiers: {block(u['modifiers'])},",
             f"    personalSkill: {json.dumps(u['skill'])}, supportOptions: [], canMarry: [], isChild: false, extra: '{u['extra']}',",
             f"    note: {json.dumps(u['note'])},",
+            *([f"    unlockChapter: {json.dumps(u['unlock'])},"] if 'unlock' in u else []),
+            *([f"    paralogueOf: {json.dumps(u['paralogueOf'])},"] if 'paralogueOf' in u else []),
             '  },',
         ]
     lines.append(']')

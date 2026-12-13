@@ -17,6 +17,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(45, 25, 33, 28, 31, 33, 25, 32), maxStatModifiers: s(0, 0, 1, 1, 0, -1, -1, 0),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Birthright 14 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    unlockChapter: {"Birthright": 15},
   },
   {
     id: "x_haitaka", name: "Haitaka", gender: 'M', route: ["Conquest"],
@@ -25,6 +26,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(40, 22, 15, 23, 22, 21, 22, 21), maxStatModifiers: s(0, 1, 0, 2, 2, -2, -2, 0),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Conquest 9 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    unlockChapter: {"Conquest": 10},
   },
   {
     id: "x_kumagera", name: "Kumagera", gender: 'M', route: ["Conquest"],
@@ -33,6 +35,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(60, 34, 28, 25, 30, 25, 36, 31), maxStatModifiers: s(0, 1, 0, 1, 0, -1, 1, -1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Conquest 14 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    unlockChapter: {"Conquest": 15},
   },
   {
     id: "x_lloyd", name: "Lloyd", gender: 'M', route: ["all"],
@@ -41,6 +44,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(70, 40, 25, 32, 33, 25, 27, 25), maxStatModifiers: s(0, 2, -1, 2, -3, 0, 0, 0),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 2 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "kana_f",
   },
   {
     id: "x_llewelyn", name: "Llewelyn", gender: 'M', route: ["all"],
@@ -49,6 +53,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(70, 40, 25, 32, 33, 25, 27, 25), maxStatModifiers: s(0, 1, -1, -3, 2, 0, 3, -2),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 2 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "kana_f",
   },
   {
     id: "x_nichol", name: "Nichol", gender: 'M', route: ["all"],
@@ -57,6 +62,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(55, 31, 30, 28, 27, 25, 31, 31), maxStatModifiers: s(0, 1, -1, 1, 0, -1, 1, -1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 5 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "sophie",
   },
   {
     id: "x_candace", name: "Candace", gender: 'F', route: ["all"],
@@ -65,6 +71,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(50, 27, 31, 27, 34, 27, 25, 34), maxStatModifiers: s(0, 0, 1, -2, -2, 2, 1, 1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 6 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "midori",
   },
   {
     id: "x_tarba", name: "Tarba", gender: 'M', route: ["all"],
@@ -73,6 +80,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(70, 40, 25, 32, 33, 25, 27, 25), maxStatModifiers: s(0, 1, -1, 1, 1, -1, 0, -1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 7 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "shiro",
   },
   {
     id: "x_funke", name: "Funke", gender: 'M', route: ["all"],
@@ -81,6 +89,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(50, 27, 31, 27, 34, 27, 25, 34), maxStatModifiers: s(0, -1, 1, 2, 2, -2, -2, 1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 9 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "asugi",
   },
   {
     id: "x_daichi", name: "Daichi", gender: 'M', route: ["all"],
@@ -89,6 +98,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(65, 31, 30, 30, 31, 35, 30, 32), maxStatModifiers: s(0, 1, 2, 2, -1, -1, -1, -2),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 10 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "selkie",
   },
   {
     id: "x_gazak", name: "Gazak", gender: 'M', route: ["all"],
@@ -97,6 +107,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(45, 25, 15, 23, 22, 21, 19, 18), maxStatModifiers: s(0, 1, -1, -2, -2, -2, 3, 3),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 16 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "forrest",
   },
   {
     id: "x_senno", name: "Senno", gender: 'M', route: ["all"],
@@ -105,6 +116,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(45, 24, 15, 19, 19, 21, 23, 20), maxStatModifiers: s(0, -2, 2, 0, 1, 1, -3, 1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 20 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "ophelia",
   },
   {
     id: "x_zhara", name: "Zhara", gender: 'M', route: ["all"],
@@ -113,6 +125,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(40, 22, 15, 24, 22, 20, 21, 19), maxStatModifiers: s(0, -2, 2, -2, 1, 3, -3, 1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'prisoner',
     note: "A boss you can capture in Paralogue 21 and keep in My Castle's Prison, who then joins: with the level and stats they had on the map when captured.",
+    paralogueOf: "soleil",
   },
   {
     id: "x_marth", name: "Marth", gender: 'M', route: ["all"],
@@ -121,6 +134,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(60, 29, 26, 35, 33, 40, 30, 29), maxStatModifiers: s(0, -1, 0, 1, 1, 1, 0, -1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'amiibo',
     note: "Joins once their Hero Battle is won, which their amiibo opens in My Castle.",
+    unlockChapter: {"Birthright": 7, "Conquest": 7, "Revelation": 7},
   },
   {
     id: "x_ike", name: "Ike", gender: 'M', route: ["all"],
@@ -129,6 +143,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(65, 36, 25, 29, 30, 30, 32, 27), maxStatModifiers: s(0, 2, 0, 0, -1, 0, 1, -1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'amiibo',
     note: "Joins once their Hero Battle is won, which their amiibo opens in My Castle.",
+    unlockChapter: {"Birthright": 7, "Conquest": 7, "Revelation": 7},
   },
   {
     id: "x_lucina", name: "Lucina", gender: 'F', route: ["all"],
@@ -137,6 +152,7 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(60, 30, 25, 32, 34, 35, 29, 31), maxStatModifiers: s(0, 0, 0, 0, 2, 0, -1, 0),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'amiibo',
     note: "Joins once their Hero Battle is won, which their amiibo opens in My Castle.",
+    unlockChapter: {"Birthright": 7, "Conquest": 7, "Revelation": 7},
   },
   {
     id: "x_robin", name: "Robin", gender: 'M', route: ["all"],
@@ -145,5 +161,6 @@ export const FATES_EXTRA_UNITS: Character[] = [
     statCaps: s(55, 31, 33, 33, 29, 26, 28, 33), maxStatModifiers: s(0, 0, 2, 0, 0, -1, -1, 1),
     personalSkill: "", supportOptions: [], canMarry: [], isChild: false, extra: 'amiibo',
     note: "Joins once their Hero Battle is won, which their amiibo opens in My Castle.",
+    unlockChapter: {"Birthright": 7, "Conquest": 7, "Revelation": 7},
   },
 ]

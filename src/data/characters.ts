@@ -9,8 +9,10 @@ function s(hp: number, str: number, mag: number, skl: number, spd: number, lck: 
 const ZERO_MOD = s(0, 0, 0, 0, 0, 0, 0, 0)
 
 /** Felicia and Jakob (the user's rule, 2026-11-03): which one Corrin's gender gives you, and nothing about if or when the other comes. */
+// The late one joins My Castle at the start of Chapter 16 (castle/castle_join.bin), a level for each story level past 5 (person +0x2d),
+// the growth summed and rounded half up (0x3d7164).
 const RETAINER_NOTE =
-  "You get the one of Felicia and Jakob who's the opposite gender to Corrin from Chapter 2: Felicia with a male Corrin, Jakob with a female Corrin. The other joins My Castle at the start of Chapter 16 (castle/castle_join.bin), at Lv 13: a level for each story level past 5 (person +0x2d), the growth summed and rounded half up (0x3d7164)."
+  "You get the one of Felicia and Jakob who's the opposite gender to Corrin from Chapter 2: Felicia with a male Corrin, Jakob with a female Corrin. The other joins My Castle at the start of Chapter 16, at Lv 13."
 
 /**
  * Data sourced/verified against Serenes Forest base-stats, growth-rates, maximum-stats, and
@@ -610,7 +612,12 @@ for (const character of characters) {
 }
 
 // The units outside the usual roster: the amiibo heroes and the bosses the Prison can hold (hidden until their box is ticked).
-characters.push(...FATES_EXTRA_UNITS)
+characters.push(
+  ...FATES_EXTRA_UNITS.map((c) => {
+    const child = c.paralogueOf ? characters.find((x) => x.id === c.paralogueOf) : undefined
+    return child ? { ...c, route: child.route, unlockChapter: child.unlockChapter } : c
+  }),
+)
 
 export const charactersById: Record<string, Character> = Object.fromEntries(
   characters.map((c) => [c.id, c]),
