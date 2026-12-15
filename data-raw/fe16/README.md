@@ -38,26 +38,42 @@ writes `src/data/fe16/fe16Units.ts`. The Armory's `data-raw/fe16/README.md` cove
 - **Section 4** (spells): +0 the Faith ranks, +5 the Reason spells, +10 the Faith spells, +15 the Reason ranks (five each).
 - **Section 5** (abilities): +0 skill x20, +20/+21 the personal ability before and after the time skip, +22 ability x20, +42 rank x20.
 - **Section 7** (combat arts): art x10, skill x10, rank x10.
-- **Section 10** (support list, 270 x 12): u16 person A, u16 person B, u16 flags at +9: bits 0-6 the conversations S, A+, A, B+, B, C+,
-  C; with Byleth, bit 7 an S with a male Byleth and bit 8 with a female one; bit 9 an ending together (the endings script, file 362,
-  agrees). Byleth's pairs name person 0.
-- **Section 11** (budding talents): u16 person, a parameter (12; 6 Byleth's: unconfirmed), skill, art, ability.
+- **Section 10** (support list, 270 x 12): u16 person A, u16 person B, +6 a starting support (the setup `0x3da660` gives the twelve
+  pairs with 1, Byleth with each house leader, Edelgard and Linhardt, Dimitri and Ashe, Claude and Hilda and the Ashen Wolves among
+  themselves, the support state 2 x it - 1 through `0x3dcad0`), +8 the pair's support point bonus in percent (the adder `0x41c0f0`
+  scales every gain by (100 + it) / 100 at `0x41c394`, all 28 of its callers passing the flag: 0 for Byleth with the students, 45 with
+  the faculty, 75 most student pairs, 90 the closest, 105 across houses, 120 two pairs; +7, a loss's, is 0 on every pair), u16 flags
+  at +9: bits 0-6 the conversations S, A+, A, B+, B, C+, C; with Byleth, bit 7 an S with a male Byleth and bit 8 with a female one;
+  bit 9 an ending together (the endings script, file 362, agrees; past A the points go on only with it, `0x41c37c`); bit 10 read by a
+  menu alone (`0x665f48`). Byleth's pairs name person 0.
+- **Section 11** (budding talents): u16 person, the training sessions in the skill it buds after (12; 6 Byleth's: `0x22308c` compares
+  it with a counter at unit +0xc6 + skill that instruction and faculty training raise, `0x4149a0`; the menu's three stars at a third,
+  two thirds and all of it, `0x6642f4`), skill, art, ability.
+- **Section 13** (51 x 6): u16 a skill bit mask (the person's strengths), u16 the person, +4 1 for those who tutor Byleth in faculty
+  training, in those skills (the staff and knights, Jeralt, Rhea, Jeritza, Anna).
+- **Section 14** (51 x 6): u16 a skill bit mask (the person's two study goals), u16 the person; the join raises them (`0x3d48f0`).
 - **Section 12** (12 x 22): what every unit learns at each rank, E to S+: +0..+10 the combat art, +11..+21 the ability, by skill.
 
 ## Classes (file 11, fixed_classdata.bin)
 
 - **Section 0** (100 x 118): +16 HP boost, +20 the growth modifiers HP to Res, Mov, Cha (signed), +39 the stat boosts Str to Cha
-  (signed), +48 the mount's bonus (signed; lost on foot), +57 skill EXP bonus x11, +69 tier (0 starting, 1 beginner, 2 intermediate,
+  (signed), +48 the mount's bonus (signed; lost on foot), +57 skill EXP bonus x11 (added to each action's skill EXP after Discipline's,
+  `0xd5448`), +74 the class EXP to master it, +69 tier (0 starting, 1 beginner, 2 intermediate,
   3 advanced, 4 master, 5 DLC, 6 unique), +75 base HP, +77 movement type, +78 on foot, +79 weapon type, +81 class types (infantry,
   armoured, cavalry, flying, dragon, monster bits), +85 base Str to Res.
-- **Section 1** (certification): item, exam type, gender (0 male, 1 female, 2 any), the skill ranks the exam asks for.
+- **Section 1** (certification): item, exam type, gender (0 male, 1 female, 2 any), the skill ranks the exam asks for (a unit joining
+  partway in the class is raised to them, `0x3d1ba0`). The Lord's (class 6: persons 2-4 alone, `0x651160`) is an Intermediate Seal,
+  Sword D+ and Authority C; the Trickster's exam needs the Thief certified (`0x64e840`) as the Dark Bishop's the Dark Mage
+  (`0x632c90`); Noble and Commoner have no exam.
 - **Section 2**: the level each tier needs: 5 beginner, 10 intermediate, 20 advanced, 30 master, 20 DLC.
 - **Section 3**: the mastery ability and combat art, the class abilities.
 - The playable Pegasus Knight is class 54 (intermediate); 23 is the foes'. Jeritza's Death Knight is 91 (59 is the foes').
 
 ## Recruitment (file 24, fixed_lobby_common.bin section 4)
 
-101 x 14: u16 person, u16 an item (probably what they drop as a foe: unconfirmed), u16, u8 the class if recruited early, u8 Byleth's
+101 x 14: u16 person, u16 and u16 two items the join adds as they join (`0x3d1758`: Bullion for most nobles, a greenhouse booster for
+most commoners, an Intermediate Seal for the staff, an Abyssian Exam Pass for the Ashen Wolves, a Large Bullion for Anna; not for a
+house's own students at the start, whose join passes the fourth argument, `0x3d20ac`), u8 the class if recruited early, u8 Byleth's
 level needed (the staff; 255 none), u8 the class if recruited late, u8 stat (Str to Cha; 9 none), u8 skill (11 none), u8 rank, u8 1:
 joins a female Byleth with no requirement (Sylvain), u8 the stat's value. The monastery script (file 360, LO08_00.bsi) holds a
 `RecruitTalk` event per recruitable unit, under its chapter and route conditions.
@@ -91,8 +107,19 @@ riding). GameData +0x2427c is the chapter, +0x2449c the difficulty, +0x2449e the
   32, 10, 19, 12, 9, 9, 7, 15, 11) matches exactly (`src/houses/__tests__/housesRules.test.ts`).
 - **Story joins** (`0x3d7720`, at chapter changes; `0x3d91b0`, the time skip): Flayn after Chapter 6 (Lv 11); on Silver Snow,
   Catherine, Cyril and Shamir (not yet yours) at the Chapter 11 change (Lv 21) as Edelgard and Hubert leave (`0x3d8400`); Seteth on
-  Silver Snow, or on Azure Moon and Verdant Wind with Flayn yours; Gilbert on Azure Moon (Lv 25, then his time-skip level); Jeritza
-  on Crimson Flower with the Expansion Pass.
+  Silver Snow, or on Azure Moon and Verdant Wind with Flayn yours (Chapter 12's level, 23: the chapter variable has moved on by then,
+  `0x3d8ac8`); Gilbert on Azure Moon (Lv 25, then his time-skip level); Jeritza on Crimson Flower at the time skip (`0x3d9648`: his
+  unlock bit, bit 5 of the add-on word +0x64, the free update 1.1.0's), Chapter 13's level, 27. No monastery talk recruits him.
+- **Joining partway's ranks** (`0x3d0dc0`): the two study goals get 2 x the chapter x the instruction gain in skill EXP (`0x3d1a08`),
+  every skill is raised to each carried weapon's rank (`0x3d1aa8`) and to the joining class's certification ranks (`0x3d1ba0`). The
+  Unit Planner applies the last.
+- **Shown stats** (`0xb0240`): Str to Cha held at 0-99, Mov 1-19; max HP (`0xc3530`: own HP + the class's HP boost + equipment) at
+  0-199, as the level-up holds it (`0x3d3ab0`).
+- **Recruiting the DLC's people** (`0x2423c0`): the check returns before any stat, skill or level for persons 1040-1043 (their unlock
+  bits, then an event flag through `0x3e9090`: Yuri 1913, Balthus 1911, Constance 1909, Hapi 1912, 1907 + the Cindered Shadows
+  chapter Fire Emblem Wiki gives) and for Anna (her unlock bit, `0x242494`). Anna's talk is the update's added monastery script
+  LO11_00.bsi, event 3 (RecruitTalk for 1046 under HasDLC(0) and chapter >= 3, no route); the Ashen Wolves' are LO11_01.bsi's events
+  221-226, under HasDLC(2) alone (`scripts/fe16_extract.py` copies both).
 - **The Ashen Wolves in the main story** (the DLC's Abyss scripts: DLC file 720 for White Clouds, Chapters 2 to 12 in every house;
   722, 724, 726 and 728 for Crimson Flower's, Silver Snow's, Azure Moon's and Verdant Wind's Part II; 730 the Abyss's own people from
   Chapter 2): each chapter places them in the Abyss (PlaceCharacterInAbyss) and gives each a talk by whether they've joined
@@ -155,7 +182,17 @@ Uses and Range abilities use), +7 max range (100 or more: worked out from Mag, a
 range, +11 uses, +12 the status it inflicts (0x60 none), +14 effective against (the class-type bits), +16 Mt (a healing spell's heal),
 +17 Hit, +18 Crit, +19 Wt, +22 the weapons' flags (0x10 no follow-up, 0x04 leaves 1 HP, 0x08 not fliers). Each unit's own spells are
 persondata section 4. Classdata +83/+84 name two spells per class (a Mage's Fire, a Bishop's Physic and Abraxas): what foes of the class
-carry, unconfirmed; a unit isn't given them.
+carry, unconfirmed; a unit isn't given them. Three class abilities give a spell to anyone in the class, twice the uses for one who knows
+it (their help texts): 130 Fire (Mage), 131 Miasma Δ (Dark Mage, Dark Bishop), 132 Heal (Priest, War Monk or Cleric). A range of 100 to
+150 is worked out from the caster's shown Mag (`0xaffe0`, its table at `0xcda108`): 100, 110 and 120 Mag / 2, 1 below Mag 4; 101, 111
+and 121 Mag / 4, 1 below Mag 8; 130 the whole map; 150 the Creator swords'. A heal is the spell's Mt + Mag / 3, rounded down, + White
+Magic Heal's 5 or 10 (`0x128914`).
+
+The combat arts (fixed_data.bin section 7, 80 x 18): u16 +0 the weapon a relic's art needs, +2 Avo, +3 Mt, +4 Crit, +5 Hit, +8 the class
+it works in alone (255 none), +10 the uses it costs, +11/+12 its range, +15 effective against, +16 flags (1 magic). The Crests' rates
+(fixed_skill.bin section 1, 22 x 12: +4 the effect, +5 when it can trigger, +6/+7/+8 the chance as a major Crest, a minor one and from
+a Dragon Sign): Fire Emblem Wiki's Crest table gives the same; the effects' amounts (Mt +5 and the like) aren't traced. The support
+levels' thresholds are fixed_growthdata.bin section 4: 100, 200, 300, 450, 600, 800, 1,000 points (C to S).
 
 ## Tea parties, gifts and lost items (the Affection tab)
 
@@ -196,12 +233,15 @@ Jeritza's personal ability is Murderous Intent, and he learns Mastermind at Swor
 
 ## Unconfirmed
 
-- The chapter Seteth's join counts its level from (Serenes Forest: 12), and whether the chapter variable during a month is that
-  month's chapter (Hanneman's and Gilbert's numbers say so).
-- What ends recruiting after Part I; the odds of a student's request at B; the Cindered Shadows chapter each Ashen Wolf needs
-  cleared (Fire Emblem Wiki's), Anna's and Jeritza's flags.
-- Which saint each statue is; what clears the riding bit; Ashe's and Lorenz's levels when they come back.
-- The support flag at +6, the value at +8, bit 10; the budding talent's parameter; the classes at section 3 +31..+33.
+- What ends recruiting after Part I: no talk or the Recruit command tests a chapter; each month's script places its people
+  (SetOrderThisCharacterAppearsInScript), and Part II's Chapter 13 places persons 2-31 with no condition, so the engine's filter isn't
+  found yet (the planner still offers Part I's months). The odds of a student's request at B.
+- When each support conversation opens: the program asks a block of the script store (+0x5848: per talk the two persons, a Part flag
+  and per-route first and last chapters) whose file isn't found yet.
+- The support point amounts the Affection tab gives (gifts, tea, meals, choir, faculty training) are Fire Emblem Wiki's; which meals
+  each unit likes (the meal table's file isn't in the extraction).
+- Which saint each statue is; what clears the riding bit; Ashe's and Lorenz's levels when they come back; the classes at section 3
+  +31..+33.
 
 ## Portraits (`scripts/fe16_portraits.py`)
 

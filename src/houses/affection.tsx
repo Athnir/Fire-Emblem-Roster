@@ -130,6 +130,14 @@ export function Fe16Affection({ data }: { data: Fe16Data }) {
           A liked gift, their flower or the Owl Feather (liked by everyone) draws their pleased reply; a disliked one their displeased one;
           any other the plain one (0x209a30, fixed_presentdata.bin section 1). A lost item is theirs to return.
         </p>
+        <p>
+          Support points with Byleth: a liked gift 20, any other 10, a disliked one none; their flower on their birthday 5; a lost item
+          returned 20; a tea party 30 (perfect), 20, 10 or 5; a meal both like 30; choir 30; faculty training 7 (Fire Emblem Wiki's
+          amounts, not traced). Each pair's bonus (the Supports tab) adds its share to every gain. A level needs {data.supportThresholds
+            .map((n, k) => `${['C', 'C+', 'B', 'B+', 'A', 'A+', 'S'][k]} ${n.toLocaleString()}`)
+            .join(', ')}{' '}
+          points in all (fixed_growthdata.bin section 4), and points stop at the pair's top level. Which meals each unit likes isn't read yet.
+        </p>
       </div>
     </div>
   )

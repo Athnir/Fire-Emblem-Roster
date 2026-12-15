@@ -3,6 +3,7 @@ import {
   FE16_SKILL_LABELS,
   FE16_SKILLS,
   type Fe16Affection,
+  type Fe16ArtStat,
   type Fe16Class,
   type Fe16House,
   type Fe16Learn,
@@ -34,6 +35,12 @@ export interface Fe16Data {
   /** Each unit's tea party, gifts and lost items (the Affection tab); no Byleth. */
   affection: Record<string, Fe16Affection>
   tea: Fe16TeaParty
+  /** Each combat art's numbers. */
+  artStats: Record<string, Fe16ArtStat>
+  /** Each Crest's activation chance: major, minor, from a Dragon Sign. */
+  crestRates: Record<string, [number, number, number]>
+  /** The support points each level needs, C to S. */
+  supportThresholds: number[]
   /** The paid DLC is off (its switch above the tabs): its classes stay for saved plans, but no tab offers them. */
   noDlc?: boolean
 }
@@ -195,10 +202,16 @@ export function learnsOf(data: Fe16Data, unit: Fe16Unit): Fe16Learn[] {
 }
 
 /** A unit's supports, each with the partner and the conversations. */
-export function supportsOf(data: Fe16Data, unitId: string): { partner: string; npc?: string; talks: string[]; pairedEnding: boolean }[] {
+export function supportsOf(data: Fe16Data, unitId: string): { partner: string; npc?: string; talks: string[]; pairedEnding: boolean; bonus?: number }[] {
   return data.supports
     .filter((s) => s.a === unitId || s.b === unitId)
-    .map((s) => ({ partner: s.a === unitId ? s.b : s.a, npc: s.npc, talks: s.talks, pairedEnding: !!s.pairedEnding }))
+    .map((s) => ({ partner: s.a === unitId ? s.b : s.a, npc: s.npc, talks: s.talks, pairedEnding: !!s.pairedEnding, bonus: s.bonus }))
+}
+
+/** A unit's chance to activate a Crest: the major rate, or the minor one for a minor Crest ("Minor Crest of Seiros"). */
+export function crestRate(data: Fe16Data, crest: { name: string; minor: boolean }): number | undefined {
+  const rates = data.crestRates[crest.name.replace(/^Minor /, '')]
+  return rates ? rates[crest.minor ? 1 : 0] : undefined
 }
 
 
@@ -228,7 +241,27 @@ export function groupsFor(house?: Fe16House): string[] {
 
 /** The help text of an ability, combat art or spell. */
 export function helpOf(data: Fe16Data, l: Pick<Fe16Learn, 'kind' | 'name'>): string | undefined {
-  return l.kind === 'art' ? data.arts[l.name] : l.kind === 'spell' ? data.spells[l.name] : data.abilities[l.name]
+  return l.kind === 'art' ? artHelp(data, l.name) : l.kind === 'spell' ? data.spells[l.name] : data.abilities[l.name]
+}
+
+const signedNum = (v: number) => (v < 0 ? `${v}` : `+${v}`)
+
+/** A combat art's numbers in a line (fixed_data.bin section 7): "Mt +5, Hit +10; costs 3 uses; range 1". */
+export function artNumbers(data: Fe16Data, name: string): string | undefined {
+  const a = data.artStats[name]
+  if (!a) return undefined
+  const adds = (['mt', 'hit', 'avo', 'crit'] as const).filter((k) => a[k]).map((k) => `${{ mt: 'Mt', hit: 'Hit', avo: 'Avo', crit: 'Crit' }[k]} ${signedNum(a[k])}`)
+  const parts = [adds.join(', '), `costs ${a.cost} use${a.cost === 1 ? '' : 's'}`, `range ${a.range}`]
+  if (a.effective.length) parts.push(`effective against ${a.effective.join(' and ')}`)
+  if (a.classOnly) parts.push(`${data.classes[a.classOnly]?.name ?? 'its class'} only`)
+  return parts.filter(Boolean).join('; ')
+}
+
+/** A combat art's help text with its numbers. */
+export function artHelp(data: Fe16Data, name: string): string | undefined {
+  const text = data.arts[name]
+  const nums = artNumbers(data, name)
+  return text && nums ? `${text} (${nums}.)` : text ?? nums
 }
 
 

@@ -4,6 +4,7 @@ import { unseenTest } from '../logic/spoilerText'
 import { useSpoilerStore } from '../state/spoilerStore'
 import { selectClass, useArmy, useScreenshotUnit } from './hooks'
 import {
+  crestRate,
   groupOf,
   groupsFor,
   HOUSE_CHOICE,
@@ -23,7 +24,7 @@ import {
   type Fe16Data,
   type Fe16Picks,
 } from './logic'
-import type { Fe16Route } from './types'
+import { FE16_SKILL_LABELS, type Fe16Route } from './types'
 import { useFe16Store } from './store'
 import type { Fe16Unit } from './types'
 import { ChoicePicker, SkillIcon, UnitPortrait, UnitSelect } from './ui'
@@ -53,6 +54,7 @@ function UnitDetail({ data, unit, picks, chapter }: { data: Fe16Data; unit: Fe16
                 <span key={c.name} title={data.crests[c.name]}>
                   {i > 0 && ', '}
                   {c.name}
+                  {crestRate(data, c) !== undefined && <span className="text-xs text-neutral-500"> ({crestRate(data, c)}% to activate)</span>}
                 </span>
               ))}
             </div>
@@ -266,7 +268,8 @@ export function Fe16Supports({ data }: { data: Fe16Data }) {
         <p className="text-xs text-neutral-500">
           Each pair's support levels, one per conversation in the game's support list. Besides C, B, A and S, some pairs have the half
           levels C+, B+ or A+ (Byleth and Edelgard: C, C+, B, A, S), and some stop at B. Only Byleth has S supports, each with the
-          genders the list allows. What supports give in battle is in the Armory.
+          genders the list allows. What supports give in battle is in the Armory. A pair's bonus (+75% and the like) adds that share
+          to every support point it gains (persondata section 10 +8).
         </p>
         {rows.length === 0 ? (
           <p className="text-sm text-neutral-500">No supports.</p>
@@ -299,6 +302,7 @@ export function Fe16Supports({ data }: { data: Fe16Data }) {
                           ) : (
                             <span className="text-neutral-400">{s.npc} (not a unit)</span>
                           )}
+                          {s.bonus ? <span className="text-[10px] text-neutral-500">+{s.bonus}%</span> : null}
                         </div>
                       </td>
                       {TALKS.map((t) => (
@@ -339,7 +343,7 @@ const TIME_SKIP: InfoLine[] = [
   { text: 'On Silver Snow, Catherine, Cyril and Shamir (if not yours yet) join at the Chapter 11 change, at Lv 21, as Edelgard and Hubert leave.', from: SPLIT_CHAPTER, routes: ['ss'] },
   { text: 'Seteth joins on Silver Snow, or on Azure Moon and Verdant Wind with Flayn yours.', from: SPLIT_CHAPTER, routes: ['ss', 'am', 'vw'] },
   { text: 'Gilbert joins on Azure Moon.', from: PART_TWO, routes: ['am'] },
-  { text: 'Jeritza joins on Crimson Flower with the Expansion Pass.', from: PART_TWO, routes: ['cf'] },
+  { text: 'Jeritza joins on his own on Crimson Flower at the time skip (Lv 27), with the free update 1.1.0.', from: PART_TWO, routes: ['cf'] },
 ]
 
 export function Fe16Info({ data }: { data: Fe16Data }) {
@@ -366,10 +370,17 @@ export function Fe16Info({ data }: { data: Fe16Data }) {
       {section('Recruiting', [
         "A unit's requirements are a stat of Byleth's and a skill rank of Byleth's, or for the staff Byleth's level (the Roster lists each). They're Byleth's own: class boosts and abilities don't count.",
         "A support with Byleth cuts each requirement by a fifth of it per support level, the cut rounded down: C one fifth, C+ two fifths, B three, B+ four; at A there are none. A skill rank counts as its place from E (0) to S+ (11). The support level counted is the lower of the pair's points and their top level.",
-        'A student who asks to join (the request a B support can bring) joins at once, and Sylvain joins a female Byleth with no requirement. The Ashen Wolves need Cindered Shadows cleared and its events, and Anna the Expansion Pass, beyond their requirements.',
+        'A student who asks to join (the request a B support can bring) joins at once, and Sylvain joins a female Byleth with no requirement.',
+        'The Ashen Wolves ask for no stat or skill: each joins once their chapter of Cindered Shadows is cleared (Constance Chapter 2, Balthus 4, Hapi 5, Yuri 6), by a talk in the Abyss. Anna asks for nothing but the Expansion Pass, by a talk from Chapter 3.',
         "A unit recruited joins at the chapter's level (2 × the chapter − 1 in Part I), in the class their record gives for it (the first from Lv 5, the second from Lv 10), with stats averaged the same way every time: the Unit Planner works them out.",
       ])}
       {section(chapter !== undefined && chapter < PART_TWO ? 'Story changes' : 'The time skip and the story', TIME_SKIP.filter(shown).map((l) => l.text))}
+      {section(
+        'Faculty training',
+        data.units
+          .filter((u) => u.tutors && inArmy(u, picks, chapter))
+          .map((u) => `${labelOf(u)} tutors Byleth in ${u.tutors!.map((s) => FE16_SKILL_LABELS[s]).join(', ')}.`),
+      )}
       {section('Level-ups', [
         "Each stat rolls 0-99 against the unit's growth plus the class's, from the unit's own seed (a reload doesn't change it). A growth over 100 gives a sure point per full 100.",
         'Most units get at least two points a level: when a level gains 0 or 1, the stats that missed by the least make it up to 2. Seteth, Hanneman, Manuela, Gilbert, Alois, Catherine and Shamir can level with fewer.',

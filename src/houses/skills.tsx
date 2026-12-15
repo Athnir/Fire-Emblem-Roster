@@ -3,7 +3,8 @@ import { AllLevelsToggle, Loadout, SkillRow, type PoolSkill } from '../component
 import { topLevels } from '../logic/skillChains'
 import { useAllLevels } from '../state/allLevelsStore'
 import { chip, useArmy, useScreenshotUnit, useSpoiler, useUnitPlan } from './hooks'
-import { canTake, CLASS_TIERS, classesFor, kindOf, starsOf, labelOf, learnsOf, MAX_ABILITIES, MAX_ARTS, personalNow, type Fe16Data } from './logic'
+import { artHelp, canTake, CLASS_TIERS, classesFor, kindOf, starsOf, labelOf, learnsOf, MAX_ABILITIES, MAX_ARTS, personalNow, type Fe16Data } from './logic'
+import { legalSteps, project, startOf } from './plan'
 import { FE16_RANKS, FE16_SKILL_LABELS, FE16_SKILLS } from './types'
 import { Fe16PlanSets, SkillIcon, UnitSelect } from './ui'
 
@@ -29,7 +30,7 @@ export function Fe16SkillPlanner({ data }: { data: Fe16Data }) {
 
   const chosen = { ability: plan.abilities ?? [], art: plan.arts ?? [] }
   const max = { ability: MAX_ABILITIES, art: MAX_ARTS }
-  const help = (name: string) => data.abilities[name] ?? data.arts[name]
+  const help = (name: string) => data.abilities[name] ?? artHelp(data, name)
   const skill = (name: string, tag?: string, stars?: number): PoolSkill => ({ name, tag, stars, help: help(name), icon: <SkillIcon data={data} skill={name} size={18} /> })
   function shown<T extends PoolSkill>(items: T[]): T[] {
     return allLevels ? items : topLevels(items, (s) => s.name, data.chains)
@@ -54,6 +55,11 @@ export function Fe16SkillPlanner({ data }: { data: Fe16Data }) {
   const classNames = (c: (typeof classes)[number]) => [...(c.alsoTeaches ?? []), ...c.mastery]
   const showRanks = (sk: string) => view !== 'class' || has(rankNames(sk))
   const showClass = (c: (typeof classes)[number]) => view !== 'weapon' || has(classNames(c))
+  // A class-only art (its record's class: Hunter's Volley, Assassinate...) works only in that class: said when the plan ends elsewhere.
+  const start = startOf(data, unit, plan, picks)
+  const stages = project(data, unit, { ...plan, steps: legalSteps(data, unit, plan, start) }, picks)
+  const finalClass = stages[stages.length - 1].classId
+  const elsewhere = chosen.art.filter((n) => data.artStats[n]?.classOnly && data.artStats[n].classOnly !== finalClass)
 
   return (
     <div className="space-y-4">
@@ -76,6 +82,12 @@ export function Fe16SkillPlanner({ data }: { data: Fe16Data }) {
         <p className="text-xs text-neutral-500">
           The personal ability and the class's own abilities come on their own. Tap a skill below to equip it, tap it above to take it off.
         </p>
+        {elsewhere.length > 0 && (
+          <p className="text-sm text-amber-400">
+            {elsewhere.map((n) => `${n} works only as a ${data.classes[data.artStats[n].classOnly!]?.name}`).join('; ')}: the Unit Planner's
+            plan ends as a {data.classes[finalClass]?.name}.
+          </p>
+        )}
       </div>
 
       <div className="space-y-2 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
@@ -89,7 +101,8 @@ export function Fe16SkillPlanner({ data }: { data: Fe16Data }) {
         </div>
         <AllLevelsToggle on={allLevels} onChange={setAllLevels} example="Sword Prowess Lv 1 to 5" />
         <p className="text-xs text-neutral-500">
-          By skill, then by the rank that teaches it; a budding talent (✦) once the weakness it starts as is trained. ★ marks a skill
+          By skill, then by the rank that teaches it; a budding talent (✦) once the skill has had its training sessions (12; Byleth's
+          6, at faculty training), which turns the skill into a strength. ★ marks a skill
           that isn't standard (half the units or fewer can learn it), ★★ one three units or fewer can; personal abilities aren't counted.
         </p>
         {FE16_SKILLS.filter(showRanks).map((sk) => {

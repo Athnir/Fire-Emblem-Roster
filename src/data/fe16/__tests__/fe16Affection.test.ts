@@ -99,7 +99,7 @@ describe('Three Houses spells', () => {
     expect(FE16_SPELL_STATS['Seraphim'].effective).toEqual(['monsters'])
     expect(FE16_SPELL_STATS['Bolting'].notes).toEqual(['Cannot make follow-up attacks.'])
     expect(FE16_SPELL_STATS['Meteor'].notes).toBeUndefined()
-    expect(FE16_SPELL_STATS['Physic'].range).toBe('1 to a range from Mag')
+    expect(FE16_SPELL_STATS['Physic'].range).toBe("1 to half its caster's Mag (1 below Mag 4)")
     expect(FE16_SPELL_STATS['Quake Σ'].range).toBe('the whole map')
     expect(FE16_SPELL_STATS['Recover']).toMatchObject({ kind: 'White magic', heals: true, mt: 30, uses: 5 })
     expect(FE16_SPELL_STATS['Fire']).toMatchObject({ kind: 'Black magic', mt: 3, hit: 90, crit: 0, wt: 3, range: '1-2', uses: 10 })

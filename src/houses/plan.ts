@@ -120,12 +120,12 @@ function lift(own: Fe16StatsMov, cls: Fe16Class): Fe16StatsMov {
 }
 
 /** What the game shows in a class (0xb0240): the unit's own stats plus the class's boosts, and the mount's while mounted; held to 0-99
- * (Mov 1-19). A boost can take a stat past its maximum. */
+ * (Mov 1-19), max HP to 0-199 (0xc3530). A boost can take a stat past its maximum. */
 export function shownStats(cls: Fe16Class, own: Fe16StatsMov, mounted = true): Fe16StatsMov {
   const out = {} as Fe16StatsMov
   for (const s of [...FE16_STATS, 'mov'] as (Fe16Stat | 'mov')[]) {
     const v = own[s] + (cls.boosts[s] ?? 0) + (mounted ? (cls.mount?.[s] ?? 0) : 0)
-    out[s] = s === 'mov' ? Math.min(19, Math.max(1, v)) : Math.min(99, Math.max(0, v))
+    out[s] = s === 'mov' ? Math.min(19, Math.max(1, v)) : Math.min(s === 'hp' ? 199 : 99, Math.max(0, v))
   }
   return out
 }
@@ -147,9 +147,10 @@ export function joinOptions(unit: Fe16Unit, picks: Fe16Picks): number[] {
   return Array.from({ length: Math.max(1, LAST_RECRUIT_CHAPTER - from + 1) }, (_, i) => from + i)
 }
 
-/** The month a story join's level comes from (0x3d7720 at the chapter changes, 0x3d91b0 at the time skip): Flayn after Chapter 6;
- * Seteth at the time skip (Serenes Forest's Chapter 12); Gilbert, Azure Moon (his level is Chapter 13's, then a time-skip level-up);
- * Jeritza, Crimson Flower's time skip; Catherine and Cyril on the Black Eagles' path, Silver Snow at the Chapter 11 change. */
+/** The month a story join's level comes from (0x3d7720 at the chapter changes, 0x3d91b0 at the time skip, each after the chapter
+ * variable has moved on, 0x3d8ac8): Flayn after Chapter 6; Seteth at the time skip, Chapter 12's (Lv 23); Gilbert, Azure Moon (his level
+ * is Chapter 13's, then a time-skip level-up); Jeritza, Crimson Flower's time skip, Chapter 13's (Lv 27); Catherine and Cyril on the
+ * Black Eagles' path, Silver Snow at the Chapter 11 change. */
 function storyJoin(unit: Fe16Unit, picks: Fe16Picks): number | undefined {
   const route = routeOf(picks)
   switch (unit.id) {
@@ -160,7 +161,7 @@ function storyJoin(unit: Fe16Unit, picks: Fe16Picks): number | undefined {
     case 'fe16-gilbert':
       return 13
     case 'fe16-jeritza':
-      return route === 'cf' ? 12 : undefined
+      return route === 'cf' ? 13 : undefined
     case 'fe16-catherine':
     case 'fe16-cyril':
       return picks.house === 'be' ? 11 : undefined
@@ -307,6 +308,18 @@ export function pathTo(data: Fe16Data, unit: Fe16Unit, start: { classId: string;
 export function estimate(data: Fe16Data, unit: Fe16Unit, plan: Fe16Plan, picks: Fe16Picks, targetId: string, level: number): Fe16Stage[] {
   const steps = pathTo(data, unit, startOf(data, unit, plan, picks), targetId)
   return project(data, unit, { ...plan, steps, targetLevel: level }, picks)
+}
+
+/** The skill ranks a unit joins with: their own Lv 1 ranks, raised to the joining class's certification ranks (the join, 0x3d1ba0)
+ * for a unit joining partway. The join also raises their two study goals and the skills of the weapons they carry (0x3d1a08,
+ * 0x3d1aa8), which this leaves out. */
+export function joinRanks(data: Fe16Data, unit: Fe16Unit, join?: Fe16Join): Partial<Record<Fe16Skill, string>> {
+  const out = { ...unit.ranks }
+  const floor = join ? data.classes[join.classId]?.ranks : undefined
+  for (const [sk, r] of Object.entries(floor ?? {}) as [Fe16Skill, string][]) {
+    if (!out[sk] || rankIndex(r) > rankIndex(out[sk]!)) out[sk] = r
+  }
+  return out
 }
 
 /** The highest rank each skill must reach for the plan's exams. */

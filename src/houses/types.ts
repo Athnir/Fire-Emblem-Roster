@@ -81,8 +81,13 @@ export interface Fe16Unit {
   ranks: Partial<Record<Fe16Skill, string>>
   strengths: Fe16Skill[]
   weaknesses: Fe16Skill[]
-  /** A hidden talent: a weakness that turns into a strength, with what it teaches. */
-  budding?: { skill: Fe16Skill; name: string; kind: 'ability' | 'art' }
+  /** A budding talent: a skill that becomes a strength once trained enough, with what it teaches and how many training sessions in
+   * the skill it takes (persondata section 11 +2: 12, Byleth's 6). */
+  budding?: { skill: Fe16Skill; name: string; kind: 'ability' | 'art'; sessions: number }
+  /** Their two study goals (persondata section 14), which a join partway raises too. */
+  goals?: Fe16Skill[]
+  /** The skills they tutor Byleth in at faculty training (persondata section 13). */
+  tutors?: Fe16Skill[]
   /** Their personal ability, and its Part II form where they have one. */
   personal: string[]
   /** What they learn at their skill ranks, beyond what every unit learns. */
@@ -152,8 +157,14 @@ export interface Fe16Class {
   joinGrowths: Fe16StatsMov
   /** How the story gives a unique class. */
   given?: string
-  /** A class that must be certified first (the Dark Bishop's Dark Mage). */
+  /** A class that must be certified first (the Dark Bishop's Dark Mage, the Trickster's Thief). */
   requires?: string
+  /** Its certification ranks (classdata section 1): a unit joining partway in it is raised to them. */
+  ranks?: Partial<Record<Fe16Skill, string>>
+  /** The skill EXP it adds to each action in a skill (classdata +57..+67). */
+  skillBonus?: Partial<Record<Fe16Skill, number>>
+  /** The class EXP it takes to master it (classdata +74). */
+  masteryExp: number
 }
 
 export interface Fe16Support {
@@ -164,6 +175,23 @@ export interface Fe16Support {
   /** Not a unit (Rhea, Sothis): their name. */
   npc?: string
   pairedEnding?: true
+  /** The pair's support point bonus in percent (persondata section 10 +8), on every gain. */
+  bonus?: number
+}
+
+/** A combat art's numbers (fixed_data.bin section 7). */
+export interface Fe16ArtStat {
+  mt: number
+  hit: number
+  avo: number
+  crit: number
+  /** The weapon uses it costs. */
+  cost: number
+  range: string
+  effective: string[]
+  /** The class it works in alone (Hunter's Volley, Assassinate...). */
+  classOnly?: string
+  magic?: true
 }
 
 /** A spell's numbers and help text (fixed_data.bin section 1). */

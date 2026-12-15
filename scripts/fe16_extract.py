@@ -8,8 +8,8 @@ never printed), and writes only the small files the readers need:
   <OUT>/romfs/index.json  every DATA0 entry: size, stored size, compressed, and the update's path for the files it replaces
   <OUT>/romfs/info1.json  the files the update adds (INFO1), in order
   <OUT>/romfs/main.bin    the update's program (main NSO) as it sits in memory, relocated to 0
-  <OUT>/romfs/scrdataDLC.bin  the update's added file of the DLC characters' monastery lines (ADDED_WANTED); `--added` copies
-                          only these into an extraction already made
+  <OUT>/romfs/scrdataDLC.bin  the update's added file of the DLC characters' monastery lines, LO11_00.bsi and LO11_01.bsi its
+                          added monastery scripts (ADDED_WANTED); `--added` copies only these into an extraction already made
   <OUT>/dlc/<n>.bin       DLC archive file n (files up to 256 KB: data, text, scripts, unit tables), owners.json who holds each
 
     python fe16_extract.py [out_dir]
@@ -29,7 +29,10 @@ UPDATE = 'Fire Emblem_ Three Houses 1.2.0 [010055D009F78800][v327680][UPD].nsp'
 OUT = os.path.join(os.path.expanduser('~'), 'Documents', 'FE Games', 'Switch dumps', 'extracted', 'fe16')
 WANTED = range(0, 407)   # 0-82 data tables and text, 83-364 unit tables and scripts, 365-406 map grids
 # Files the update adds (INFO1) that the readers need, written under their own names: the DLC characters' monastery lines.
-ADDED_WANTED = ['/patch4/common/common/scrdataDLC.bin']
+# The update's added monastery scripts: Anna's recruit talk (LO11_00.bsi, event 3) and the Ashen Wolves' (LO11_01.bsi, events
+# 221-226).
+ADDED_WANTED = ['/patch4/common/common/scrdataDLC.bin', '/patch3/common/scenario/castle/LO11_00.bsi',
+                '/patch4/common/scenario/castle/LO11_01.bsi']
 DLC_LIMIT = 0x40000
 
 

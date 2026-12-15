@@ -8,6 +8,7 @@ data-raw/fe16/README.md.
 import json
 import os
 import re
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -52,8 +53,9 @@ GIVEN = {
     43: 'Certified for the White Heron Cup\'s winner (Chapter 9, 0x1ffaf0), its only source: one unit a playthrough, a student or Flayn.',
     91: 'The class Jeritza joins in; no one else is offered it.',
 }
-# A class whose exam needs another class certified first (0x632c90): the Dark Bishop, the Dark Mage.
-REQUIRES = {29: 15}
+# A class whose exam needs another class certified first (0x632c90; the DLC's in 0x64e590): the Dark Bishop the Dark Mage, the
+# Trickster the Thief (0x64e840).
+REQUIRES = {29: 15, 84: 8}
 # The units whose growths Aptitude raises by 20 (ability property 58, summed by 0x3d3020): Cyril's personal ability is the only one.
 APTITUDE = 'Aptitude'
 # fixed_flow.bin's route tables (file 7, sections 0-3) and fixed_scenario.bin (file 22): the level a unit recruited, or joining by
@@ -80,11 +82,9 @@ ROUTES = {
     30: ['am'],                                           # Gilbert
     32: ['ss', 'am', 'vw'], 34: ['ss', 'am', 'vw'],       # Catherine, Cyril (monastery script: not on the Black Eagles' path before 12)
     24: ['ss', 'am', 'vw'],                               # Hilda (the same)
-    # Jeritza joins on Crimson Flower alone (the paralogues after The Secret Merchant place him), and Anna where The Secret Merchant
-    # opens: not on Silver Snow (the Armory's FE16_OPENS, Fire Emblem Wiki's windows: no script read opens the DLC's paralogues). The
-    # user's call, 2026-11-26.
+    # Jeritza joins on Crimson Flower alone (the time skip, 0x3d91b0: his unlock bit, bit 5 of the add-on word +0x64). Anna's talk
+    # (the update's LO11_00.bsi, event 3) has no route condition: every route.
     1045: ['cf'],
-    1046: ['cf', 'am', 'vw'],
 }
 # The chapter each unit can first be yours in, by the house taught (what the spoiler block opens; 1 when not listed): the monastery
 # script's recruitment windows (file 360's RecruitTalk events), and for those who join on their own the program's (0x3d7720, run as each
@@ -105,15 +105,22 @@ JOINS_AT = {
     32: {'be': 12, 'bl': 4, 'gd': 4},        # Catherine
     33: {'be': 5, 'bl': 5, 'gd': 5},         # Shamir
     34: {'be': 12, 'bl': 5, 'gd': 5},        # Cyril
-    1045: {'be': 13},                        # Jeritza: Crimson Flower, Part II
-    1046: {'be': 13, 'bl': 9, 'gd': 9},      # Anna: The Secret Merchant's month (Crimson Flower's Chapter 13)
+    1045: {'be': 13},                        # Jeritza: Crimson Flower's time skip
+    1046: {'be': 3, 'bl': 3, 'gd': 3},       # Anna: her talk (LO11_00 event 3: HasDLC(0), chapter >= 3)
 }
 AUTO = {
     26: 'Joins on his own after Chapter 11, so from Chapter 12 (0x3d7720). On Azure Moon and Verdant Wind only if Flayn is in your '
         'army; never on Crimson Flower.',
     27: 'Joins on her own after Chapter 6, in every house, so from Chapter 7 (0x3d7720).',
     30: 'Joins on his own at the time skip, Azure Moon only (0x3d91b0); Chapter 13\'s script brings him onto the map on turn 3.',
+    # The time skip adds him through the join (0x3d0dc0) after the chapter variable has moved on (0x3d8ac8): Chapter 13's level, 27.
+    1045: 'Joins on his own at the time skip on Crimson Flower, so from Chapter 13, at Lv 27.',
 }
+# The units no stat, skill or level asks anything of (the recruit check, 0x2423c0, returns before them): the Ashen Wolves on the
+# Cindered Shadows chapter their event flag stands for (1907 + the chapter: 0x2424d4, the table at 0xcdf6f8), Anna on her DLC alone
+# (0x242494).
+WOLF_CHAPTER = {1040: 6, 1041: 4, 1042: 2, 1043: 5}
+NO_REQUIREMENT = set(WOLF_CHAPTER) | {1046}
 NOTES = {
     15: 'Joins a female Byleth with no requirements (the recruitment record\'s flag).',
     24: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow (the monastery script).',
@@ -123,21 +130,20 @@ NOTES = {
     34: 'On the Black Eagles\' path, only from Chapter 12 on Silver Snow (the monastery script), where he joins on his own after '
         'Chapter 11 (0x3d7720).',
     1040: 'Cindered Shadows (DLC). In the main story he is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
-          'and talking to him there recruits him once Chapter 6 of Cindered Shadows is cleared (Fire Emblem Wiki). The paralogue A '
+          'and talking to him there recruits him once Chapter 6 of Cindered Shadows is cleared, with no stat or skill to meet. The paralogue A '
           'Cursed Relic places him as your unit or a green one.',
     1041: 'Cindered Shadows (DLC). In the main story he is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
-          'and talking to him there recruits him once Chapter 4 of Cindered Shadows is cleared (Fire Emblem Wiki). His paralogue '
+          'and talking to him there recruits him once Chapter 4 of Cindered Shadows is cleared, with no stat or skill to meet. His paralogue '
           'is Black Market Scheme.',
     1042: 'Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
-          'and talking to her there recruits her once Chapter 2 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is '
+          'and talking to her there recruits her once Chapter 2 of Cindered Shadows is cleared, with no stat or skill to meet. Her paralogue is '
           'A Cursed Relic.',
     1043: 'Cindered Shadows (DLC). In the main story she is in the Abyss from Chapter 2, in every house (the DLC\'s Abyss script), '
-          'and talking to her there recruits her once Chapter 5 of Cindered Shadows is cleared (Fire Emblem Wiki). Her paralogue is '
+          'and talking to her there recruits her once Chapter 5 of Cindered Shadows is cleared, with no stat or skill to meet. Her paralogue is '
           'Black Market Scheme.',
-    1045: 'Added by the free update 1.1.0 (not DLC). He joins your army on Crimson Flower from Chapter 13 (Fire Emblem Wiki); the '
-          'conditions aren\'t traced.',
-    1046: 'Expansion Pass (DLC). Joins after the paralogue The Secret Merchant, which places her as your unit; the conditions '
-          'aren\'t traced.',
+    1045: 'Added by the free update 1.1.0 (not DLC).',
+    1046: 'Expansion Pass (DLC). Recruited by talking to her at the monastery from Chapter 3, in every house, with no stat or '
+          'skill to meet; her paralogue The Secret Merchant needs her recruited.',
 }
 # The chapter units leave in for good, by route (with the spoiler block on, they drop out from then). Serenes Forest's, not traced.
 LEAVES_AT = {2: {'ss': 12}, 5: {'ss': 12}, 27: {'cf': 12}}
@@ -266,6 +272,8 @@ def build():
     learn_kind = {}
 
     units = []
+    GOALS.update(study_goals())
+    TUTORS.update(tutors())
     for c in chars:
         p = c['person']
         uid = unit_id(c)
@@ -275,6 +283,8 @@ def build():
             how = 'lord'
         elif p in AUTO:
             how = 'auto'
+        elif p in NO_REQUIREMENT:
+            how = 'recruit'
         elif house and p not in NO_RECRUIT:
             how = 'student'
         elif house:
@@ -282,7 +292,12 @@ def build():
         else:
             how = 'recruit'
         recruit = None
-        if rec and p not in NO_RECRUIT:
+        if p in NO_REQUIREMENT:
+            recruit = {'window': f'once Chapter {WOLF_CHAPTER[p]} of Cindered Shadows is cleared' if p in WOLF_CHAPTER
+                       else 'from Chapter 3'}
+        elif p in AUTO:
+            recruit = None
+        elif rec and p not in NO_RECRUIT:
             recruit = {}
             if rec['stat']:
                 recruit['stat'] = {'stat': STAT_OF[rec['stat']['stat']], 'value': rec['stat']['value']}
@@ -329,7 +344,14 @@ def build():
             'join': {'how': how, **({'house': house} if house else {}), **({'note': AUTO[p]} if p in AUTO else {})},
         }
         if bud:
-            u['budding'] = {'skill': SKILL_OF[bud['skill']], 'name': bud['unlocks']['name'], 'kind': bud['unlocks']['kind']}
+            # Section 11's +2: the training sessions in the skill it buds after (0x22308c: a counter at unit +0xc6 + skill, raised by
+            # instruction and faculty training, 0x4149a0), its three stars at a third, two thirds and all of it (0x6642f4).
+            u['budding'] = {'skill': SKILL_OF[bud['skill']], 'name': bud['unlocks']['name'], 'kind': bud['unlocks']['kind'],
+                            'sessions': bud['param']}
+        if p in GOALS:
+            u['goals'] = GOALS[p]
+        if p in TUTORS:
+            u['tutors'] = TUTORS[p]
         if recruit is not None:
             u['recruit'] = recruit
         if p in NOTES:
@@ -375,7 +397,16 @@ def build():
         mount = {STAT_OF[k]: v for k, v in c['mount_bonus'].items() if v}
         if mount:
             cls['mount'] = mount
-        if n in GENERAL:
+        # The class's certification ranks (classdata section 1 +4..+14): a unit joining partway in it is raised to them (0x3d1ba0).
+        if cert['ranks']:
+            cls['ranks'] = ranks_of(cert['ranks'])
+        # The skill EXP it adds to each action in a skill (+57..+67, after Discipline's: 0xd5448), and the class EXP to master it (+74).
+        bonus = {SKILL_OF[k]: v for k, v in c['skill_bonus'].items() if v}
+        if bonus:
+            cls['skillBonus'] = bonus
+        cls['masteryExp'] = c['mastery_exp']
+        # Every exam class's, and the Lord's (class 6: persons 2-4 alone, 0x651160, at Lv 10 with an Intermediate Seal).
+        if n in GENERAL or n == 6:
             cls['exam'] = {'seal': cert['item']['name'] if cert['item'] else None, 'ranks': ranks_of(cert['ranks']), 'cost': cert['cost']}
             # The pass rate (0x633f60) takes a beginner exam's (tier 1) smallest shortfall, any one skill being enough; the others add
             # every skill's up.
@@ -415,12 +446,18 @@ def build():
                 sup['npc'] = s['b_name']
             if s['paired_ending']:
                 sup['pairedEnding'] = True
+            # +8: the pair's support point bonus in percent (0x41c394 scales every gain the adder 0x41c0f0 makes by (100 + it) / 100).
+            if s['value8']:
+                sup['bonus'] = s['value8']
             supports.append(sup)
 
     abilities = {a['name']: a['description'] for a in U.abilities() if a['name']}
     # fixed_skill.bin section 0 +3: the upgrade group (255: none).
     chains = level_chains([(a['upgrade_group'], a['id'], a['name']) for a in U.abilities() if a['name'] and a['upgrade_group'] != 255])
     arts = {a['name']: a['description'] for a in U.arts() if a['name']}
+    art_stats = {a['name']: art_stat(a) for a in U.arts() if a['name']}
+    crest_rates = {c['name']: [c['rate_major'], c['rate_minor'], c['rate_item']] for c in U.crests() if c['name'] and 'rate_major' in c
+                   and not c['minor']}
     spells = {s['name']: s['description'] for s in U.spells() if s['name']}
     rank_rewards = [{'skill': SKILL_OF[r['skill']], 'rank': r['rank'], 'name': r['name'], 'kind': r['kind']} for r in U.rank_rewards()]
     crests = {c['name']: c['description'] for c in U.crests() if c['name']}
@@ -433,14 +470,59 @@ def build():
         join_levels[route] = levels
     spell_stats = {s['name']: spell_stat(s) for s in U.spells() if s['name']}
     affection, tea = affection_of(chars, names)
+    # The support points each level needs (fixed_growthdata.bin section 4: C, C+, B, B+, A, A+, S).
+    thresholds = [struct.unpack_from('<H', r, 0)[0] for r in D.table(9, 4)]
     return (units, out_classes, supports, abilities, arts, spells, rank_rewards, crests, join_levels, chains, spell_stats,
-            affection, tea)
+            affection, tea, art_stats, crest_rates, thresholds)
 
 
 # How the Spells tab names what a spell is effective against (the class types, fixed_data.bin section 1 +14).
 EFFECTIVE_WORDS = {'Infantry': 'infantry', 'Armored': 'armored units', 'Cavalry': 'cavalry', 'Flying': 'flying units',
                    'Dragon': 'dragons', 'Monster': 'monsters'}
 QUAKE = 13   # +4: the whole map
+# A max range of 100 or more is worked out from the caster's shown Mag (the range function 0xaffe0, its table at 0xcda108): 100, 110
+# and 120 half of it, 1 below Mag 4; 101, 111 and 121 a quarter of it, 1 below Mag 8.
+MAG_RANGES = {**{v: 'half its caster\'s Mag (1 below Mag 4)' for v in (100, 110, 120)},
+              **{v: 'a quarter of its caster\'s Mag (1 below Mag 8)' for v in (101, 111, 121)}}
+
+
+def art_stat(a):
+    """A combat art's numbers (fixed_data.bin section 7): Mt, Hit, Avo and Crit it adds, the uses it costs, its range, what it's
+    effective against and the class it needs (a class-only art works only in that class)."""
+    lo, hi = a['range']
+    out = {'mt': a['mt'], 'hit': a['hit'], 'avo': a['avo'], 'crit': a['crit'], 'cost': a['cost'],
+           'range': str(lo) if lo == hi else f'{lo}-{hi}', 'effective': [EFFECTIVE_WORDS[e] for e in a['effective']]}
+    if a['class_needed']:
+        out['classOnly'] = str(a['class_needed']['id'])
+    if a['flags'] & 1:
+        out['magic'] = True
+    return out
+
+
+GOALS = {}
+TUTORS = {}
+
+
+def study_goals():
+    """persondata section 14 (51 x 6): u16 a skill bit mask, the person's two study goals, u16 the person (the join raises them:
+    0x3d48f0)."""
+    out = {}
+    for r in D.table(12, 14):
+        mask, p = struct.unpack_from('<HH', r, 0)
+        if mask and p != 0xFFFF:
+            out.setdefault(p, [SKILL_OF[U.SKILLS[k]] for k in range(11) if mask >> k & 1])
+    return out
+
+
+def tutors():
+    """persondata section 13 (51 x 6): u16 a skill bit mask (the person's strengths), u16 the person, +4 1 for those who tutor Byleth
+    in faculty training, in those skills."""
+    out = {}
+    for r in D.table(12, 13):
+        mask, p, flag = struct.unpack_from('<HHB', r, 0)
+        if flag == 1 and mask and p != 0xFFFF:
+            out.setdefault(p, [SKILL_OF[U.SKILLS[k]] for k in range(11) if mask >> k & 1])
+    return out
 
 
 def spell_stat(s):
@@ -448,7 +530,8 @@ def spell_stat(s):
     says; Quake's the whole map) and the help text, with what the flags add where the text doesn't say it."""
     text = ' '.join(s['description'].split())
     lo, hi = s['range']
-    rng = 'the whole map' if s['does'] == QUAKE else f'{lo} to a range from Mag' if hi >= 100 else str(lo) if lo == hi else f'{lo}-{hi}'
+    rng = ('the whole map' if s['does'] == QUAKE else f'{lo} to {MAG_RANGES[hi]}' if hi in MAG_RANGES
+           else str(lo) if lo == hi else f'{lo}-{hi}')
     notes = []
     if s['flags'] & 0x10 and 'follow-up' not in text:
         notes.append('Cannot make follow-up attacks.')
@@ -519,10 +602,10 @@ def ts(v):
 
 def main():
     (units, classes, supports, abilities, arts, spells, rank_rewards, crests, join_levels, chains, spell_stats, affection,
-     tea) = build()
+     tea, art_stats, crest_rates, thresholds) = build()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     body = f'''// Generated by scripts/build-fe16-units.py from the user's own Three Houses dump (1.2.0 and the DLC). Don't edit by hand.
-import type {{ Fe16Affection, Fe16Class, Fe16Learn, Fe16SpellStat, Fe16Support, Fe16TeaParty, Fe16Unit }} from '../../houses/types'
+import type {{ Fe16Affection, Fe16ArtStat, Fe16Class, Fe16Learn, Fe16SpellStat, Fe16Support, Fe16TeaParty, Fe16Unit }} from '../../houses/types'
 
 export const FE16_UNITS: Fe16Unit[] = {ts(units)}
 
@@ -554,6 +637,15 @@ export const FE16_AFFECTION: Record<string, Fe16Affection> = {ts(affection)}
 
 /** Every general topic of a tea party, the final phase's reactions, and what everyone likes as a gift. */
 export const FE16_TEA: Fe16TeaParty = {ts(tea)}
+
+/** Each combat art's numbers (fixed_data.bin section 7). */
+export const FE16_ART_STATS: Record<string, Fe16ArtStat> = {ts(art_stats)}
+
+/** Each Crest's chance to activate (%): as a major Crest, a minor one, and from a Dragon Sign (fixed_skill.bin section 1 +6..+8). */
+export const FE16_CREST_RATES: Record<string, [number, number, number]> = {json.dumps(crest_rates, ensure_ascii=False)}
+
+/** The support points each level needs, C to S (fixed_growthdata.bin section 4). */
+export const FE16_SUPPORT_THRESHOLDS: number[] = {json.dumps(thresholds)}
 '''
     open(OUT, 'w', encoding='utf-8', newline='\n').write(body)
     print(f'{len(units)} units, {len(classes)} classes, {len(supports)} supports, {len(abilities)} abilities, {len(arts)} arts, '

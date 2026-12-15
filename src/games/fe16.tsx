@@ -3,13 +3,16 @@ import {
   FE16_ABILITIES,
   FE16_ABILITY_CHAINS,
   FE16_AFFECTION,
+  FE16_ART_STATS,
   FE16_ARTS,
   FE16_CLASSES,
+  FE16_CREST_RATES,
   FE16_CRESTS,
   FE16_JOIN_LEVELS,
   FE16_RANK_REWARDS,
   FE16_SPELL_STATS,
   FE16_SPELLS,
+  FE16_SUPPORT_THRESHOLDS,
   FE16_SUPPORTS,
   FE16_TEA,
   FE16_UNITS,
@@ -46,6 +49,9 @@ export const FE16_DATA: Fe16Data = {
   spellStats: FE16_SPELL_STATS,
   affection: FE16_AFFECTION,
   tea: FE16_TEA,
+  artStats: FE16_ART_STATS,
+  crestRates: FE16_CREST_RATES,
+  supportThresholds: FE16_SUPPORT_THRESHOLDS,
 }
 
 // The bulk upload matches portraits by unit name: "byleth_male.png" and "byleth_female.png" for the two Byleths.

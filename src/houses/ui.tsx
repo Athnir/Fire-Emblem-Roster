@@ -6,7 +6,7 @@ import { skillIconId } from '../tellius/art'
 import { artId, chip, selectClass } from './hooks'
 import { artNameOf, fmt, groupOf, groupsFor, labelOf, type Fe16Choice, type Fe16Data, type Fe16Picks } from './logic'
 import { useFe16Builds, useFe16Store } from './store'
-import { FE16_SKILL_LABELS, FE16_SKILLS, FE16_STATS, FE16_STAT_LABELS, type Fe16Stats, type Fe16Unit } from './types'
+import { FE16_SKILL_LABELS, FE16_SKILLS, FE16_STATS, FE16_STAT_LABELS, type Fe16Skill, type Fe16Stats, type Fe16Unit } from './types'
 
 // Three Houses' shared components.
 
@@ -117,8 +117,12 @@ export function ChoicePicker({ choice, onPick }: { choice: Fe16Choice; onPick?: 
   )
 }
 
-/** The ranks a unit starts with, their strengths and weaknesses, and a budding talent. */
-export function SkillRanks({ data, unit }: { data: Fe16Data; unit: Fe16Unit }) {
+/** A budding talent's three stars: at a third, two thirds and all of its sessions, rounded (0x6642f4). */
+const budStars = (n: number) => [Math.round(n / 3), Math.round((2 * n) / 3), n]
+
+/** The ranks a unit starts with (or joins with, `ranks`), their strengths and weaknesses, and a budding talent. */
+export function SkillRanks({ data, unit, ranks, joined }: { data: Fe16Data; unit: Fe16Unit; ranks?: Partial<Record<Fe16Skill, string>>; joined?: boolean }) {
+  const shown = ranks ?? unit.ranks
   return (
     <div className="space-y-1">
       <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm sm:grid-cols-4">
@@ -133,7 +137,7 @@ export function SkillRanks({ data, unit }: { data: Fe16Data; unit: Fe16Unit }) {
                 {strong ? ' ▲' : weak ? ' ▼' : ''}
                 {bud ? ' ✦' : ''}
               </span>
-              <span className="tabular-nums text-neutral-200">{unit.ranks[sk] ?? 'E'}</span>
+              <span className="tabular-nums text-neutral-200">{shown[sk] ?? 'E'}</span>
             </div>
           )
         })}
@@ -143,8 +147,17 @@ export function SkillRanks({ data, unit }: { data: Fe16Data; unit: Fe16Unit }) {
         {unit.budding && (
           <>
             {' '}
-            ✦ a budding talent: {FE16_SKILL_LABELS[unit.budding.skill]}, which teaches {unit.budding.name}
+            ✦ a budding talent: {FE16_SKILL_LABELS[unit.budding.skill]}, which buds after {unit.budding.sessions} training sessions in it
+            {unit.id.startsWith('fe16-byleth') ? ' (faculty training)' : ''}, its three stars at {budStars(unit.budding.sessions).join(', ')}, and teaches {unit.budding.name}
             {data.abilities[unit.budding.name] || data.arts[unit.budding.name] ? ` (${data.abilities[unit.budding.name] ?? data.arts[unit.budding.name]})` : ''}.
+          </>
+        )}
+        {unit.goals && unit.goals.length > 0 && <> Study goals: {unit.goals.map((g) => FE16_SKILL_LABELS[g]).join(' and ')}.</>}
+        {joined && (
+          <>
+            {' '}
+            Joining partway, they're raised to their class's certification ranks; the game raises their study goals and the skills of the
+            weapons they carry too, which isn't counted here.
           </>
         )}
       </p>

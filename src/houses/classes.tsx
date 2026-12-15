@@ -45,10 +45,25 @@ function ClassDetail({ data, cls }: { data: Fe16Data; cls: Fe16Class }) {
             <span className="text-neutral-500">Needs: </span>
             Lv {cls.level}
             {cls.exam.seal && `, ${/^[AEIOU]/.test(cls.exam.seal) ? 'an' : 'a'} ${cls.exam.seal}`}, {ranks.map(([sk, r]) => `${FE16_SKILL_LABELS[sk]} ${r}`).join(' and ')}
+            {/* Master exams also need professor level C (0x3dca00: GameData +0x25623 bit 4). */}
+            {cls.tier === 'Master' && ', and professor level C'}
           </div>
           <ExamCalculator key={cls.id} cls={cls} />
         </div>
       )}
+      <div className="space-y-1 text-sm text-neutral-300">
+        {cls.skillBonus && (
+          <div>
+            <span className="text-neutral-500">Skill EXP bonus: </span>
+            {(Object.entries(cls.skillBonus) as [Fe16Skill, number][]).map(([sk, v]) => `${FE16_SKILL_LABELS[sk]} +${v}`).join(', ')}
+            <span className="text-xs text-neutral-500"> (added to every action's skill EXP in that skill while in the class)</span>
+          </div>
+        )}
+        <div>
+          <span className="text-neutral-500">Mastering it takes: </span>
+          {cls.masteryExp} class EXP
+        </div>
+      </div>
       {(cls.abilities.length > 0 || cls.mastery.length > 0 || cls.alsoTeaches) && (
         <div className="space-y-1 text-sm text-neutral-300">
           {cls.abilities.length > 0 && (

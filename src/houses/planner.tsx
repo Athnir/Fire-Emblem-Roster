@@ -10,6 +10,7 @@ import {
   growthsIn,
   isMounted,
   joinOptions,
+  joinRanks,
   legalSteps,
   MAX_LEVEL,
   pathTo,
@@ -26,11 +27,15 @@ import { Fe16PlanSets, SkillChips, SkillRanks, StatTable, UnitSelect } from './u
 
 const TIERS = ['Starting', 'Beginner', 'Intermediate', 'Advanced', 'Master', 'DLC', 'Unique'] as const
 
-/** A class's name as the unit sees it, and what its exam asks for. */
-function examText(cls: Fe16Class): string {
+/** What changing into a class asks: nothing for one certified by then (or Noble and Commoner, which have no exam), else its seal, level
+ * and ranks (a Master exam also needs professor level C), or how the story gives it. */
+function examText(cls: Fe16Class, certified: boolean): string {
+  if (certified) return 'Certified by then: no seal or exam.'
+  if (cls.tier === 'Starting') return 'No exam: only the one a unit joins with.'
   if (cls.given) return cls.given
   const ranks = Object.entries(cls.exam?.ranks ?? {}).map(([sk, r]) => `${FE16_SKILL_LABELS[sk as Fe16Skill]} ${r}`)
-  return `${cls.exam?.seal ?? 'No seal'}, from Lv ${cls.level}${ranks.length ? `; the exam asks for ${ranks.join(', ')}` : ''}.`
+  const master = cls.tier === 'Master' ? ', and professor level C' : ''
+  return `${cls.exam?.seal ?? 'No seal'}, from Lv ${cls.level}${master}${ranks.length ? `; the exam asks for ${ranks.join(', ')}` : ''}.`
 }
 
 /** One unit's average stats through their class changes, from Lv 1 or the month they join in. Saved per unit. */
@@ -101,7 +106,7 @@ export function Fe16Planner({ data }: { data: Fe16Data }) {
               group: c.tier === 'Starting' || c.tier === 'Unique' ? c.tier : `${c.tier} (Lv ${c.level})`,
               disabled: !canChange(unit, c, from, had),
             })),
-      note: k === 0 ? (start.join ? 'The class they join in.' : undefined) : blocked ? `The game doesn't allow this change at Lv ${from}; it and the classes after it aren't counted.` : cls ? examText(cls) : undefined,
+      note: k === 0 ? (start.join ? 'The class they join in.' : undefined) : blocked ? `The game doesn't allow this change at Lv ${from}; it and the classes after it aren't counted.` : cls ? examText(cls, had.has(cls.id)) : undefined,
       blocked,
     }
   })
@@ -189,7 +194,7 @@ export function Fe16Planner({ data }: { data: Fe16Data }) {
         </div>
         <div className="space-y-1">
           <h4 className="text-sm font-semibold text-neutral-200">Skill levels as they join</h4>
-          <SkillRanks data={data} unit={unit} />
+          <SkillRanks data={data} unit={unit} ranks={joinRanks(data, unit, start.join)} joined={!!start.join} />
         </div>
         {Object.keys(needed).length > 0 && (
           <div className="space-y-1 text-sm">
