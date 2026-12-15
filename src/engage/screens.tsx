@@ -3,7 +3,7 @@ import { UnseenContext, useHeld } from '../components/Held'
 import { unseenOf, unseenTest } from '../logic/spoilerText'
 import { chip, selectClass, useArmy, useEngageReached, useScreenshotUnit } from './hooks'
 import { bondTop, chapterLabel, controlled, labelOf, supportsOf, type Fe17Data } from './logic'
-import { FE17_STAT_LABELS, type Fe17BondRingSet, type Fe17StatsMov, type Fe17Unit } from './types'
+import { FE17_STAT_LABELS, type Fe17BondRingSet, type Fe17Emblem, type Fe17StatsMov, type Fe17Unit } from './types'
 import { EmblemFace, RingFace, SkillChips, SkillIcon, SkillList, UnitPortrait, UnitSelect } from './ui'
 
 /** Who the unit is (user, 2026-11-05, as Fates' Roster): their stats, growths, caps, proficiencies, SP and supports are in the planners
@@ -26,6 +26,13 @@ function UnitDetail({ data, unit }: { data: Fe17Data; unit: Fe17Unit }) {
             <span className="text-neutral-500">Joins: </span>
             {chapterLabel(data, unit.joinChapter)}. {unit.join.note}
           </div>
+          {(unit.types?.length || cls.types?.length) && (
+            <div>
+              <span className="text-neutral-500">Vulnerable to effective weapons against: </span>
+              {[...new Set([...(unit.types ?? []), ...(cls.types ?? [])])].join(', ')}
+              {unit.types?.length ? <span className="text-neutral-500"> ({unit.types.join(', ')} in any class)</span> : null}
+            </div>
+          )}
           {unit.protected && (
             <div className="text-neutral-400">
               {unit.protected === 'always'
@@ -112,7 +119,8 @@ export function Fe17Supports({ data }: { data: Fe17Data }) {
           {unit.supportType}
         </div>
         <p className="text-xs text-neutral-500">
-          Each pair's ranks, C to A, from the game's support table (reliance.xml). What supports give in battle is in the Armory.
+          Each pair's ranks, C to A, with the support points each needs in all, from the game's support table (reliance.xml). What
+          supports give in battle is in the Armory.
           {reached && ' With the spoiler block on, partners show once they join.'}
         </p>
         {rows.length === 0 ? (
@@ -142,7 +150,7 @@ export function Fe17Supports({ data }: { data: Fe17Data }) {
                     </td>
                     {RANKS.map((r) => (
                       <td key={r} className="px-1 py-1 text-center text-emerald-400">
-                        {RANKS.indexOf(r) <= RANKS.indexOf(s.top) ? '●' : <span className="text-neutral-700">·</span>}
+                        {RANKS.indexOf(r) <= RANKS.indexOf(s.top) ? (s.points?.[r as 'C' | 'B' | 'A'] ?? '●') : <span className="text-neutral-700">·</span>}
                       </td>
                     ))}
                   </tr>
@@ -151,6 +159,12 @@ export function Fe17Supports({ data }: { data: Fe17Data }) {
             </tbody>
           </table>
         )}
+        <p className="text-xs text-neutral-500">
+          Points come from fighting beside each other: a battle next to the partner, a heal and a dance each add {data.bondRules.supportGain.adjacent}{' '}
+          to a score, and after the battle each unit's three highest partners gain {data.bondRules.supportGain.top.join(', ')} points
+          (params.xml); sparring in the Arena gives {data.bondRules.supportGain.arena}, and dining together at the Café Terrace and gifts give
+          more (the game's tutorials).
+        </p>
       </div>
     </div>
   )
@@ -280,6 +294,90 @@ function RingSet({ data, set }: { data: Fe17Data; set: Fe17BondRingSet }) {
 /** The chapter that opens the Pact Ring: the end of Paralogue "The Connector" (S015) sets its permit (data-raw/fe17/README.md 2.9). */
 const PACT_RING_CHAPTER = 'CID_S015'
 
+/** A skill with its help and its other forms: engaged, for each wearer, and what each class type adds (skill.xml). */
+function SkillWithForms({ data, e, name, note }: { data: Fe17Data; e: Fe17Emblem; name: string; note?: string }) {
+  const f = e.forms?.[name]
+  return (
+    <li className="space-y-0.5">
+      <div className="flex items-start gap-2">
+        <SkillIcon data={data} skill={name} />
+        <span>
+          <span className="font-medium text-neutral-200">{name}</span>
+          {note && <span className="text-neutral-500"> {note}</span>}
+          {data.skills[name] && <span className="text-neutral-400">: {data.skills[name]}</span>}
+        </span>
+      </div>
+      {f && (
+        <ul className="ml-7 space-y-0.5 text-xs text-neutral-400">
+          {f.engaged && (
+            <li>
+              <span className="text-neutral-500">Engaged: </span>
+              {f.engaged}
+              {data.skills[f.engaged] && f.engaged !== name ? `: ${data.skills[f.engaged]}` : ''}
+            </li>
+          )}
+          {f.wearers?.map((w) => (
+            <li key={w.who}>
+              <span className="text-neutral-500">{w.who}: </span>
+              {w.name}
+              {data.skills[w.name] && w.name !== name ? `: ${data.skills[w.name]}` : ''}
+            </li>
+          ))}
+          {f.types?.map((x) => <li key={x}>{x}</li>)}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+/** The bond table (god.xml 絆レベル) and the bond EXP each action earns (params.xml), folded away until opened. */
+function BondTable({ data }: { data: Fe17Data }) {
+  const [open, setOpen] = useState(false)
+  const rules = data.bondRules
+  return (
+    <div className="space-y-2">
+      <button type="button" onClick={() => setOpen(!open)} className="text-xs text-violet-300 hover:text-violet-200">
+        {open ? 'Hide' : 'Show'} how bonds rise
+      </button>
+      {open && (
+        <div className="space-y-2 text-xs text-neutral-400">
+          <p>
+            Bond EXP comes with the ring on: {rules.bondExp.map(([what, n]) => `${n} for ${what}`).join(', ')} (params.xml). A level needs the
+            bond EXP in all below; at 5, 10 and 20 the bond holds until that level's support conversation with the Emblem is seen
+            (GodBond.IsLevelCapTalk). The Arena's Emblem Training buys a level for Bond Fragments instead.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="text-xs">
+              <thead>
+                <tr className="text-neutral-500">
+                  <th className="py-0.5 pr-3 text-left font-normal">Bond</th>
+                  <th className="py-0.5 pr-3 text-right font-normal">EXP in all</th>
+                  <th className="py-0.5 pr-3 text-right font-normal">Emblem Training</th>
+                  <th className="py-0.5 text-left font-normal">Conversation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rules.bond.map((b) => (
+                  <tr key={b.level} className="border-t border-neutral-800 text-neutral-300">
+                    <td className="py-0.5 pr-3">{b.level}</td>
+                    <td className="py-0.5 pr-3 text-right tabular-nums">{b.exp}</td>
+                    <td className="py-0.5 pr-3 text-right tabular-nums">{b.cost}</td>
+                    <td className="py-0.5">{b.talk ? `${b.talk} support` : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Emblem Training from 1 to 20 costs {rules.bond.reduce((n, b) => n + b.cost, 0).toLocaleString()} Bond Fragments. Emblem Alear's bond
+            follows its wearer's support with Alear instead.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> }) {
   const emblems = data.emblems.filter(
     (e) => e.levels.some((l) => l.inherit.length || l.sync.length) && (!reached || reached.has(e.joinChapter)),
@@ -308,14 +406,28 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
             <div className="font-medium text-neutral-100">{e.name}</div>
             {e.ring && <div>{e.ring}</div>}
             <div className="text-neutral-500">{yours ? 'From' : 'Yours from'} {chapterLabel(data, yours ? e.joinChapter : (e.controlFrom ?? e.joinChapter))}</div>
-            {yours && e.engageAttack && (
-              <div>
-                <span className="text-neutral-500">Engage attack: </span>
-                {e.engageAttack}
-              </div>
-            )}
           </div>
         </div>
+        {yours && e.engageAttack && (
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold text-neutral-200">Engage attack</h4>
+            <ul className="space-y-1.5 text-sm">
+              <SkillWithForms data={data} e={e} name={e.engageAttack} />
+              {e.engageAttackLink && (
+                <SkillWithForms
+                  data={data}
+                  e={e}
+                  name={e.engageAttackLink.name}
+                  note={
+                    e.engageAttackLink.with
+                      ? `(in its place beside an ally synced or engaged with ${e.engageAttackLink.with})`
+                      : '(in its place while Emblem Alear and the ally its Engage+ engaged are adjacent)'
+                  }
+                />
+              )}
+            </ul>
+          </div>
+        )}
         {yours ? (
           <p className="text-xs text-neutral-500">
             {e.name === 'Alear'
@@ -323,6 +435,8 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
               : 'Bond levels 1-20 (a base game ring stops at 10 until its paralogue).'}{' '}
             Syncing adds the stats and sync skills of the bond level reached, on top of the caps; skills can be inherited from bond 5, for
             SP, two at a time; a level's proficiency is the unit's for good once the bond reaches it.
+            {e.name === 'Alear' &&
+              ' Engage+: Emblem Alear can engage any ally with its wearer, putting both in an engaged state without the ally needing a sync (the game\'s tutorial).'}
           </p>
         ) : (
           <p className="text-xs text-neutral-400">Its bond levels and its world's Bond Rings show once it's yours.</p>
@@ -341,7 +455,7 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
           {e.levels.filter((lv) => lv.level <= top).map((lv, i) => {
             const before = e.levels[i - 1]
             const fresh = [
-              ...lv.sync.filter((s) => !before?.sync.includes(s)).map((name) => ({ name })),
+              ...lv.sync.filter((s) => !before?.sync.includes(s)).map((name) => ({ name, note: undefined as string | undefined })),
               ...lv.engage.filter((s) => !before?.engage.includes(s)).map((name) => ({ name, note: '(engaged)' })),
             ]
             const stats = Object.entries(lv.stats).map(([s, v]) => `${FE17_STAT_LABELS[s as keyof typeof FE17_STAT_LABELS]} +${v}`)
@@ -356,14 +470,18 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
                     </div>
                   )}
                   {fresh.length > 0 && (
-                    <div>
-                      <span className="text-neutral-500">New skills: </span>
-                      <SkillChips data={data} skills={fresh} />
+                    <div className="space-y-1">
+                      <span className="text-neutral-500">New skills:</span>
+                      <ul className="space-y-1">
+                        {fresh.map((s) => (
+                          <SkillWithForms key={s.name + (s.note ?? '')} data={data} e={e} name={s.name} note={s.note} />
+                        ))}
+                      </ul>
                     </div>
                   )}
                   {lv.inherit.length > 0 && (
                     <div>
-                      <span className="text-neutral-500">Inherit (SP): </span>
+                      <span className="text-neutral-500">{lv.level < 5 ? 'Inherit (SP, from bond 5): ' : 'Inherit (SP): '}</span>
                       <SkillChips data={data} skills={lv.inherit.map((s) => ({ name: s.name, note: `(${s.sp})` }))} />
                     </div>
                   )}
@@ -380,6 +498,7 @@ function EmblemRings({ data, reached }: { data: Fe17Data; reached?: Set<string> 
         </div>
         )}
         {yours && top < Infinity && <p className="text-xs text-neutral-500">The bond levels past {top} show once its paralogue can be played.</p>}
+        {yours && <BondTable data={data} />}
       </div>
     </div>
   )
@@ -401,19 +520,20 @@ export function Fe17Info() {
     <div className="space-y-4">
       <p className="text-xs text-neutral-500">The rules behind class changes, emblems and the rest, from the game's program (methods in data-raw/fe17/README.md).</p>
       {section('Class changes', [
-        "A base class's promotions take a Master Seal from Lv 10. A Second Seal changes into any other class the unit may be in at any level (a special class's advanced ones from Lv 21), or the same class at its top level.",
-        "The unit needs the class's weapons: every one it always uses, and enough of its choices. A unit's proficiencies are what they join with, plus each one an emblem bond grants. The Mage Cannoneer needs only the Mage Cannon; the Enchanter the Mystic Satchel, with Knife and Arts.",
+        "A base class reaches an advanced class only by its own promotions, with a Master Seal from Lv 10. A Second Seal changes into any other base or special class at any level, a special class into advanced ones from Lv 21, an advanced class into any other advanced class, or a unit into the same class at its top level.",
+        "The unit needs the class's weapons: every one it always uses, and enough of its choices. A unit's proficiencies are what they join with, plus each one an emblem bond grants. The Mage Cannoneer takes the Mage Cannon and no proficiency; the Enchanter the Mystic Satchel, with Knife and Arts; either from Lv 10 in a base or special class, at any level in an advanced one.",
         'Any class change starts the new class at Lv 1 (into a class that goes to Lv 40, at Lv 21 from an advanced class), with EXP 0. The levels so far go into the internal level, at most 30 on Normal, 40 on Hard, 50 on Maddening.',
-        "The unit's own stats don't change: the shown ones move by the classes' bases, and a stat over a lower cap comes back under a higher one. A class skill is learned at Lv 5 (25 in a class to Lv 40) and lost on leaving the class.",
+        "The unit's own stats don't change: the shown ones move by the classes' bases, and a stat over a lower cap comes back under a higher one. A class skill is learned at Lv 5 (25 in a class to Lv 40) and lost on leaving the class; a change back into the same class keeps it.",
       ])}
       {section('Level-ups', [
-        "Each stat's growth is the unit's own plus the class's (Jean's Expertise counts the class's twice; Tiki's Starsphere adds 15 to all). A point per full 100, then a roll at the rest; a stat at its cap gains nothing.",
+        "Each stat's growth is the unit's own plus the class's (Jean's Expertise, his alone, counts the class's twice; Tiki's Starsphere, synced or inherited, adds 15 to all). A point per full 100, then a roll at the rest; a stat at its cap gains nothing.",
         'A level with fewer than 2 points is rolled again, up to four tries, and the try with the most points is kept. In Fixed mode each stat keeps a running total that starts at the growth rate, and gains a point at every 100.',
         'Skill points: the EXP gained with an emblem ring on, half that with a bond ring, none without a ring; at most 9,999.',
       ])}
       {section('Emblems', [
         "A base game emblem's bond stops at 10 until its paralogue is cleared; the Expansion Pass's go to 20. Emblem Alear's has no cap: its bond is set by the wearer's support with Alear (C 5, B 10, A 20, the Pact Ring's rank 21). Inheriting opens at bond 5, two skills at a time.",
-        'The engage meter needs 7 (one less at bond 20); an engage lasts 3 turns (4 from bond 11).',
+        'The engage meter needs 7 (one less at bond 20); an engage lasts 3 turns (4 from bond 11). Emblem Alear\'s engage lasts 4 turns only from bond 20, and its meter stays at 7; the Divine Dragon\'s Divine Spirit shortens any meter by one.',
+        'Inheriting a higher level of a skill already inherited at a lower one costs only the difference (SkillInheritanceMenuItem.ResetCost). The Novice, Adept and Expert Books give 100, 500 and 1,000 SP.',
       ])}
       {section('Stat boosters', [
         "Each adds its amount to the unit's own stat, but only while the stat is below its cap (a +2 one point short goes one over). Boots work twice at most.",

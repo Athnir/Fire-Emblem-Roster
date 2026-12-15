@@ -51,6 +51,8 @@ export interface Fe17Unit {
   expansionPass?: true
   /** When they can't be lost (they retreat instead): 'always', or until a chapter. */
   protected?: string
+  /** The types their own record adds in any class (person.xml Attrs: Dragon, Fell Dragon), for effective weapons. */
+  types?: string[]
 }
 
 export interface Fe17ClassWeapon {
@@ -92,6 +94,8 @@ export interface Fe17Class {
   enemySkill?: string
   /** The item that changes a unit into it (the Mystic Satchel, the Mage Cannon). */
   items?: string[]
+  /** The types its units are, for effective weapons (job.xml Attrs: Cavalry, Armored, Flying, Dragon, Fell Dragon). */
+  types?: string[]
 }
 
 /** A class type (battle style) and what it gives. */
@@ -118,6 +122,13 @@ export interface Fe17BondLevel {
   weapons?: unknown
 }
 
+/** A skill's other forms (skill.xml): while engaged, for each wearer of a ring worn by several, and the clause each class type adds. */
+export interface Fe17SkillForms {
+  engaged?: string
+  wearers?: { who: string; name: string }[]
+  types?: string[]
+}
+
 export interface Fe17Emblem {
   id: string
   name: string
@@ -134,8 +145,13 @@ export interface Fe17Emblem {
   ring?: string
   expansionPass?: true
   engageAttack?: string
+  /** The linked engage attack: with the Emblem named synced or engaged on an adjacent ally (Emblem Alear's Bond Blast: beside the
+   * ally its Engage+ engaged). */
+  engageAttackLink?: { name: string; with?: string }
   bondCap: number
   levels: Fe17BondLevel[]
+  /** Its skills' and engage attacks' other forms, by the name shown. */
+  forms?: Record<string, Fe17SkillForms>
 }
 
 /** A bond ring at one rank: what it adds while worn, and the skill an S rank can carry. */
@@ -169,6 +185,35 @@ export interface Fe17Support {
   b: string
   /** The highest rank: C, B or A. */
   top: string
+  /** The support points in all each rank needs (reliance.xml 必要経験値). */
+  points?: { C: number; B: number; A: number }
+}
+
+/** Bonds and supports (god.xml 絆レベル, params.xml). */
+export interface Fe17BondRules {
+  /** Each bond level from 2: the bond EXP in all, the support conversation that holds it until seen, Emblem Training's fragments. */
+  bond: { level: number; exp: number; talk?: string; cost: number }[]
+  /** What each action gives in bond EXP. */
+  bondExp: [string, number][]
+  /** Support points: the score a battle beside, a heal and a dance add, what each unit's top three partners gain after a battle, the
+   * Arena's sparring and how many times it can be done between battles. */
+  supportGain: { adjacent: number; staff: number; dance: number; top: number[]; arena: number; arenaTimes: number }
+}
+
+/** The Somniel's gifts and meals (item.xml 贈り物, cook.xml). */
+export interface Fe17Somniel {
+  gifts: string[]
+  dishes: { name: string; stats: Partial<Record<'str' | 'spd' | 'def' | 'mag' | 'res', number>> }[]
+  units: Record<
+    string,
+    {
+      likes?: string[]
+      dislikes?: string[]
+      likesDishes?: string[]
+      dislikesDishes?: string[]
+      cooks?: { best: string[]; good: string[]; worst: string[] }
+    }
+  >
 }
 
 export interface Fe17Booster {

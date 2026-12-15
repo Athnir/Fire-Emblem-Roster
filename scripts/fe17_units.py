@@ -679,12 +679,19 @@ JOINS = {
     'PID_ジェーデ': ('M009', 'talk', 'Chapter 9: green; joins when Alear or Diamant talks to her. If she survives without being '
                                   'talked to, she joins after the chapter (m009_kizuna Ending).',
                   [('m009', 'ジェーデ加入'), ('m009_kizuna', 'Ending')]),
-    'PID_アイビー': ('M011', 'event', 'Chapter 11: placed mid-map as a green group (Ally_Add0) and joins by event; if that event '
-                                  'never plays, MapEnding adds her.', [('m011', 'アイビー隊仲間入り'), ('m011', 'MapEnding')]),
-    'PID_カゲツ': ('M011', 'event', 'Chapter 11: arrives with Ivy (Ally_Add0) and joins in the same event.',
-                 [('m011', 'アイビー隊仲間入り'), ('m011', 'MapEnding')]),
-    'PID_ゼルコバ': ('M011', 'event', 'Chapter 11: arrives with Ivy (Ally_Add1) and joins in the same event.',
-                  [('m011', 'アイビー隊仲間入り'), ('m011', 'MapEnding')]),
+    # m011.lua's 青軍ターン直前イベント, at the start of your phase once one of your units has entered EventEntryArea(1, 1, 16, 7),
+    # the map's (2, 2) to (17, 8), or once the escape point's guards are gone (g_key_escapePointEmpty): 四狗とアイビー登場, then
+    # アイビー隊仲間入り (UnitJoin of Ivy, Zelkov and Kagetsu).
+    'PID_アイビー': ('M011', 'event', 'Chapter 11: arrives with Kagetsu and Zelkov and joins at the start of your phase after one of your '
+                                  'units enters the area from (2, 2) to (17, 8), or once the Lance Cavalier at (8, 2) or the Archer at '
+                                  '(9, 2) has left its tile or been defeated; if that never happens, the chapter\'s end adds her.',
+                [('m011', 'アイビー隊仲間入り'), ('m011', 'MapEnding')]),
+    'PID_カゲツ': ('M011', 'event', 'Chapter 11: arrives with Ivy and joins with her, at the start of your phase after one of your units '
+                                 'enters the area from (2, 2) to (17, 8), or once the Lance Cavalier at (8, 2) or the Archer at (9, 2) '
+                                 'has left its tile or been defeated.', [('m011', 'アイビー隊仲間入り'), ('m011', 'MapEnding')]),
+    'PID_ゼルコバ': ('M011', 'event', 'Chapter 11: arrives with Ivy and joins with her, at the start of your phase after one of your units '
+                                  'enters the area from (2, 2) to (17, 8), or once the Lance Cavalier at (8, 2) or the Archer at (9, 2) '
+                                  'has left its tile or been defeated.', [('m011', 'アイビー隊仲間入り'), ('m011', 'MapEnding')]),
     'PID_フォガート': ('M012', 'event', 'Chapter 12: green at the start; joins in the turn-1 event.',
                    [('m012', '自軍ターン前_自警団仲間入り')]),
     'PID_パンドロ': ('M012', 'event', 'Chapter 12: green at the start; joins with Fogado in the turn-1 event.',

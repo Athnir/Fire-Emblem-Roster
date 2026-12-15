@@ -1,4 +1,4 @@
-import { FE17_STATS, type Fe17BondRingSet, type Fe17Booster, type Fe17Chapter, type Fe17Class, type Fe17ClassType, type Fe17Emblem, type Fe17Stat, type Fe17Stats, type Fe17StatsMov, type Fe17Support, type Fe17Unit } from './types'
+import { FE17_STATS, type Fe17BondRingSet, type Fe17BondRules, type Fe17Booster, type Fe17Chapter, type Fe17Class, type Fe17ClassType, type Fe17Emblem, type Fe17Somniel, type Fe17Stat, type Fe17Stats, type Fe17StatsMov, type Fe17Support, type Fe17Unit } from './types'
 
 // Fire Emblem Engage's units, as the program works them out (methods and addresses in data-raw/fe17/README.md).
 
@@ -16,6 +16,10 @@ export interface Fe17Data {
   chains: string[][]
   /** The class types and what each gives. */
   classTypes: Fe17ClassType[]
+  /** The bond table, the bond EXP each action earns, how support points are earned. */
+  bondRules: Fe17BondRules
+  /** The Somniel's gifts and meals. */
+  somniel: Fe17Somniel
 }
 
 const MOV_KEYS = [...FE17_STATS, 'mov'] as (Fe17Stat | 'mov')[]
@@ -37,17 +41,18 @@ export function shownStats(cls: Fe17Class, unit: Fe17Unit, own: Fe17StatsMov): F
 }
 
 export interface Fe17GrowthOptions {
-  /** Jean's Expertise: the class's growths count twice (JobGrowChange). */
-  expertise?: boolean
   /** Tiki's Starsphere: +15 to every growth (TotalGrowChange). */
   starsphere?: boolean
 }
 
-/** A unit's growths in a class (GetCapabilityGrow 0x1a2ff20): their own plus the class's, held at 0 to 255. */
+/** Jean's Expertise (SID_努力の才, JobGrowChange x2): his own personal skill, no one else's, so it always counts for him. */
+export const hasExpertise = (unit: Fe17Unit) => unit.personal.includes('Expertise')
+
+/** A unit's growths in a class (GetCapabilityGrow 0x1a2ff20): their own plus the class's (twice with Expertise), held at 0 to 255. */
 export function growthsIn(unit: Fe17Unit, cls: Fe17Class, opts: Fe17GrowthOptions = {}): Fe17Stats {
   const out = {} as Fe17Stats
   for (const s of FE17_STATS) {
-    const g = unit.growths[s] + cls.growths[s] * (opts.expertise ? 2 : 1) + (opts.starsphere ? 15 : 0)
+    const g = unit.growths[s] + cls.growths[s] * (hasExpertise(unit) ? 2 : 1) + (opts.starsphere ? 15 : 0)
     out[s] = Math.min(255, Math.max(0, g))
   }
   return out
@@ -110,7 +115,6 @@ export interface Fe17Plan {
   bonds?: Record<string, number>
   /** Skills inherited from the emblems (two slots). */
   inherited?: string[]
-  expertise?: boolean
   starsphere?: boolean
 }
 
@@ -174,7 +178,9 @@ export function changesFrom(data: Fe17Data, unit: Fe17Unit, fromId: string, have
   for (const cls of Object.values(data.classes)) {
     if (!canBe(cls, unit)) continue
     if (cls.items?.length) {
-      if (cls.id !== from.id) out.push({ to: cls.id, minLevel: from.tier === 'advanced' ? 1 : 10, seal: 'item' })
+      // Its own item, from Lv 10 out of a base or special class (any level out of an advanced one), with the class's proficiencies
+      // (the Enchanter's Knife and Arts; the Mage Cannoneer asks for none).
+      if (cls.id !== from.id && meetsNeeds(cls, have)) out.push({ to: cls.id, minLevel: from.tier === 'advanced' ? 1 : 10, seal: 'item' })
       continue
     }
     if (!meetsNeeds(cls, have)) continue
@@ -342,6 +348,28 @@ export function classSkill(cls: Fe17Class, level: number): string | undefined {
   return cls.learns && level >= cls.learns.level ? cls.learns.skill : undefined
 }
 
+/** The class skill at the end of a plan: learned at its level, kept through a change back into the same class (Unit.ClassChange
+ * 0x1a3c7b0 clears it only when the new class differs), lost on a change to another. */
+export function planClassSkill(data: Fe17Data, stages: Fe17Stage[]): string | undefined {
+  let learned: string | undefined
+  stages.forEach((st, i) => {
+    if (st.how === 'change' && stages[i - 1]?.classId !== st.classId) learned = undefined
+    learned = classSkill(data.classes[st.classId], st.level) ?? learned
+  })
+  return learned
+}
+
+/** Emblem Alear's bond follows the wearer's support with Alear (GodBond.SetLevelFromUnitReliance 0x2b4e2b0): none 1, C 5, B 10,
+ * A 20, the Pact Ring's rank 21; no other level is reached. */
+export const ALEAR_BONDS: { level: number; label: string }[] = [
+  { level: 1, label: 'No support (bond 1)' },
+  { level: 5, label: 'C support (bond 5)' },
+  { level: 10, label: 'B support (bond 10)' },
+  { level: 20, label: 'A support (bond 20)' },
+  { level: 21, label: 'Pact Ring (bond 21)' },
+]
+export const isEmblemAlear = (e: Fe17Emblem) => e.name === 'Alear'
+
 /** Every skill a unit can inherit from the emblems, with the bond level and SP each needs. */
 export function inheritable(data: Fe17Data): { name: string; emblem: string; level: number; sp: number }[] {
   const out: { name: string; emblem: string; level: number; sp: number }[] = []
@@ -349,9 +377,11 @@ export function inheritable(data: Fe17Data): { name: string; emblem: string; lev
   return out
 }
 
-/** A unit's supports, with each partner and the highest rank. */
-export function supportsOf(data: Fe17Data, unitId: string): { partner: string; top: string }[] {
-  return data.supports.filter((s) => s.a === unitId || s.b === unitId).map((s) => ({ partner: s.a === unitId ? s.b : s.a, top: s.top }))
+/** A unit's supports, with each partner, the highest rank and the points each rank needs. */
+export function supportsOf(data: Fe17Data, unitId: string): { partner: string; top: string; points?: Fe17Support['points'] }[] {
+  return data.supports
+    .filter((s) => s.a === unitId || s.b === unitId)
+    .map((s) => ({ partner: s.a === unitId ? s.b : s.a, top: s.top, points: s.points }))
 }
 
 /** A stat as shown: its decimals dropped (user, 2026-11-05: an estimate shows 20, not 20.4). */

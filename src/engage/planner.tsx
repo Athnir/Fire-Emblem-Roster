@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { ClassSegments, type Segment, type SegmentRow } from '../components/ClassSegments'
 import { chip, selectClass, useArmy, useScreenshotUnit, useUnitPlan } from './hooks'
 import {
+  ALEAR_BONDS,
   bondTop,
   capsOf,
   changesFrom,
-  classSkill,
   controlled,
   estimate,
   growthsIn,
+  hasExpertise,
+  isEmblemAlear,
   INTERNAL_CAP,
   legalSteps,
   levelAfter,
+  planClassSkill,
   pathTo,
   proficienciesOf,
   project,
@@ -97,6 +100,9 @@ function Estimate({ data, unit, plan, defaultClass, defaultLevel }: { data: Fe17
   )
 }
 
+/** The chapter that opens the Pact Ring (Paralogue "The Connector"), and with it Emblem Alear's bond 21. */
+const PACT_RING_CHAPTER = 'CID_S015'
+
 /** One unit's stats through their class changes, with an emblem synced and its bonds. Saved per unit. (No stat boosters: a unit's
  * own items are left out, user 2026-11-05.) */
 export function Fe17Planner({ data }: { data: Fe17Data }) {
@@ -117,6 +123,9 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
   const label = (st: Fe17Stage) =>
     `${data.classes[st.classId].name} Lv ${st.level}${st.internal ? ` (int. ${st.internal})` : ''}${st.how === 'joins' ? ' (joins)' : st.how === 'change' ? ' (changes)' : ''}`
   const lastLevel = last.level
+  // The class skill, kept through a Second Seal back into the same class at its top level (Unit.ClassChange clears it only on a change
+  // to another class).
+  const learned = planClassSkill(data, stages)
   // The plan as Fates' segments: the class they join in, then each change's class, with the levels gained in each; saved as the steps.
   const rawLevelAt = (k: number): number => {
     if (k === 0) return unit.level
@@ -161,7 +170,7 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
       options: prev
         ? changesFrom(data, unit, prev.id, have).map((c) => ({
             id: c.to,
-            label: `${data.classes[c.to].name} (${SEAL_NAMES[c.seal]}${c.minLevel > 1 ? `, Lv ${c.minLevel}` : ''})`,
+            label: `${data.classes[c.to].name} (${c.seal === 'item' ? (data.classes[c.to].items?.[0] ?? SEAL_NAMES.item) : SEAL_NAMES[c.seal]}${c.minLevel > 1 ? `, Lv ${c.minLevel}` : ''})`,
             disabled: at < c.minLevel,
           }))
         : undefined,
@@ -238,11 +247,18 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
               <>
                 <span className="text-neutral-500">bond</span>
                 <select value={bond} onChange={(e) => update({ bonds: { ...(plan.bonds ?? {}), [emblem.id]: Number(e.target.value) } })} className={selectClass}>
-                  {levels(1, Math.min(20, bondTop(emblem, reached))).map((lv) => (
-                    <option key={lv} value={lv}>
-                      {lv}
-                    </option>
-                  ))}
+                  {/* Emblem Alear's bond is the wearer's support with Alear: 1, 5, 10, 20 and the Pact Ring's 21 alone. */}
+                  {isEmblemAlear(emblem)
+                    ? ALEAR_BONDS.filter((b) => b.level < 21 || !reached || reached.has(PACT_RING_CHAPTER)).map((b) => (
+                        <option key={b.level} value={b.level}>
+                          {b.label}
+                        </option>
+                      ))
+                    : levels(1, Math.min(20, bondTop(emblem, reached))).map((lv) => (
+                        <option key={lv} value={lv}>
+                          {lv}
+                        </option>
+                      ))}
                 </select>
               </>
             )}
@@ -254,13 +270,13 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => update({ expertise: !plan.expertise })} className={chip(!!plan.expertise)}>
-            Expertise (class growths ×2)
-          </button>
+        {/* Starsphere stays a choice (the user's call, 2026-12-14: a plan can level with it and end without it); Jean's Expertise is his
+            own skill and always counts. */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => update({ starsphere: !plan.starsphere })} className={chip(!!plan.starsphere)}>
             Starsphere (+15 growths)
           </button>
+          {hasExpertise(unit) && <span className="text-xs text-neutral-500">Expertise, {unit.name}'s own: the class's growths count twice.</span>}
         </div>
         <p className="text-xs text-neutral-500">
           {plan.fixed ? "Fixed growths: each stat's running total starts at the unit's growth rate and gains a point at every 100." : 'Average stats: a level with fewer than two points is rolled again, up to four tries, the best kept.'}{' '}
@@ -288,9 +304,9 @@ export function Fe17Planner({ data }: { data: Fe17Data }) {
           <h4 className="text-sm font-semibold text-neutral-200">Skills as a {finalCls.name}</h4>
           <SkillList
             data={data}
-            skills={[...unit.personal, ...finalCls.skills, ...(classSkill(finalCls, lastLevel) ? [classSkill(finalCls, lastLevel)!] : []), ...(plan.inherited ?? [])]}
+            skills={[...unit.personal, ...finalCls.skills, ...(learned ? [learned] : []), ...(plan.inherited ?? [])]}
           />
-          {finalCls.learns && lastLevel < finalCls.learns.level && (
+          {finalCls.learns && !learned && (
             <p className="text-xs text-neutral-500">
               {finalCls.learns.skill} comes at Lv {finalCls.learns.level} in the class.
             </p>

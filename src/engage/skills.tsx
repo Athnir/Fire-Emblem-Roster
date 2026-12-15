@@ -49,14 +49,18 @@ export function Fe17SkillPlanner({ data }: { data: Fe17Data }) {
         <Loadout title="Inherited skills" max={SLOTS} skills={chosen.map((n) => skill(n, `${sp.get(n) ?? 0} SP`))} onRemove={toggle}>
           <p className="text-xs text-neutral-500">
             {total} SP in all. {labelOf(unit)} starts with {unit.sp} SP; SP comes from EXP earned with an Emblem Ring on (half with a Bond
-            Ring).
+            Ring), and the Novice, Adept and Expert Books give 100, 500 and 1,000. A higher level of a skill already inherited at a lower one
+            costs only the difference, so climbing a chain costs the same as its top level.
           </p>
         </Loadout>
       </div>
 
       <div className="space-y-2 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
         <h3 className="text-base font-semibold text-neutral-100">What the Emblems teach</h3>
-        <p className="text-xs text-neutral-500">Each skill once the bond with its Emblem reaches the level shown, for its SP. Open a ring to see what it teaches.</p>
+        <p className="text-xs text-neutral-500">
+          Each skill once the bond with its Emblem reaches the level shown, for its SP: inheriting opens at bond 5, so a skill the bond
+          brings earlier waits for 5 (SkillInheritanceMenuItem: the larger of its level and 5). Open a ring to see what it teaches.
+        </p>
         <AllLevelsToggle on={allLevels} onChange={setAllLevels} example="Sword Agility 1 to 5" />
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => setOpen(new Set(emblems.map((e) => e.id)))} className={chip(emblems.every((e) => open.has(e.id)))}>
@@ -84,7 +88,7 @@ export function Fe17SkillPlanner({ data }: { data: Fe17Data }) {
         {emblems.filter((e) => open.has(e.id)).map((e) => {
           const items = e.levels
             .filter((lv) => lv.level <= bondTop(e, reached))
-            .flatMap((lv) => lv.inherit.map((s) => skill(s.name, `Bond ${lv.level} · ${s.sp} SP`)))
+            .flatMap((lv) => lv.inherit.map((s) => skill(s.name, `Bond ${Math.max(lv.level, 5)} · ${s.sp} SP`)))
           return (
             <SkillRow
               key={e.id}

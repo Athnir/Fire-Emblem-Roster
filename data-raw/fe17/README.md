@@ -141,6 +141,37 @@ offsets in the update's program (`main.bin`, IL2CPP; `global-metadata.dat` names
   The Expansion Pass's three (DLC1コモン) are given by ContentsRewardSequence.RewordAll (0x253d8d0), which HubSequence.ContentsEvent
   (0x23f41c0) starts only while GameUserData.Sequence is Hub (4): the first visit to the Somniel, after the first chapter whose
   chapter.xml Flag has Hub (16; App.ChapterData.Flags, Kizuna 8 the exploration after the battle): Chapter 3.
+- **2.13 The second audit (2026-12-14)**:
+  - The Enchanter and Mage Cannoneer take the Mystic Satchel and Mage Cannon (CCCheck: ItemData.EnchantProof, GunnerProof), from
+    Lv 10 in a base or special class, any level in an advanced one, the Enchanter with Knife and Arts; job.xml's CCItems is empty for
+    both, so `items` comes from fe17_units' seals.
+  - A unit's types (Unit.GetAttrs 0x1a24090): the person's Attrs ORed with the class's (App.SkillData.Attrs: Walk 1, Horse 2, Heavy 4,
+    Fly 8, Dragon 16, Evil 32, Morph 64), written as Cavalry, Armored, Flying, Dragon and Fell Dragon (`types` on a class and on the
+    five units whose record adds one: Alear and Zelestia Dragon, Veyle, Nel and Rafal Fell Dragon).
+  - Expertise (SID_努力の才, Work 2 JobGrowChange x2) is Jean's personal skill alone, so it always counts for him (`hasExpertise`);
+    Starsphere stays a tick box (the user's call: a plan may level with it and end without it).
+  - Unit.ClassChange 0x1a3c7b0 clears the learned class skill only when the class differs (`planClassSkill`).
+  - Each skill's forms (skill.xml): EngageSid the engaged form; ChangeSids one per wearer in the order of the ring's Change list (Eirika
+    and Ephraim; Edelgard, Dimitri and Claude; Combat Arts' per wearer from its SyncSids); CooperationSkill, HorseSkill, CovertSkill,
+    HeavySkill, FlySkill, MagicSkill, PranaSkill and DragonSkill a class type's form, its help the base help with a tagged clause
+    ('[Dragon] +2 attacks.'). Ephraim's sync skills are his own forms (Solar Brace, Bravery); his stats and inheritable list the ring's.
+  - The linked engage attacks (god.xml EngageAttackLink, LinkGid): Houses Unite+ (Byleth), Divine Blessing+ (Marth), Storm's Eye+
+    (Lyn), Cataclysm+ (Ike), Dark Inferno+ (Corrin), Giga Levin Sword+ (Lucina); Emblem Alear's Bond Blast names none (beside the ally
+    its Engage+ engaged, the tutorial MID_TUT_ENGAGE_PLUS_*).
+  - Bonds: god.xml 絆レベル's Exp is the bond EXP in all (GodBond.GetLevelFromExp 0x2b4d600 compares the stored u16 at +0x2a with each
+    level's +0x28, from the top); 5, 10 and 20 carry a RelianceLevel, where the bond holds until that conversation is seen
+    (IsLevelCapTalk 0x2b4e510); Cost is Emblem Training's fragments (6,900 from 1 to 20). params.xml's 絆経験加算* give the EXP per
+    action. Emblem Alear's bond options are its support ranks: 1, 5, 10, 20 and the Pact Ring's 21.
+  - Inheriting needs bond max(level, 5) (SkillInheritanceMenuItem 0x24a33c0); a higher level costs the difference once a lower one is
+    inherited (ResetCost 0x24a64a0); the SP books give 100, 500 and 1,000 (item.xml UseType 42).
+  - Support points: reliance.xml 必要経験値's ExpC, ExpB and ExpA are totals (UnitRelianceData.LevelUp 0x1c5aa20 raises the rank and
+    keeps the points); params.xml: 支援スコア加算隣接, 回復杖 and 踊る 1 each, 支援値加算１位-３位 3, 2 and 1, 闘技場:支援値 5,
+    闘技場:回数制限 3.
+  - The Somniel: item.xml 贈り物 (a row per person, V00-V49: GiftData.GetValue 0x2522bb0 reads column item index minus
+    GetGiftStartIndex, the first item whose UseType is 33, so V00-V44 are the 45 gifts in the item table's order; 0 dislike, 1 neutral,
+    2 like); cook.xml 料理番 (LikeFood, DislikeFood, VeryGoodFood, GoodFood, ChallengingFood), 料理 (each dish's Enhance.Str, Quick,
+    Def, Magic, Mdef), 出来栄え (the grades, by chef and diner: not modelled); muscleexercisedata.xml 報酬設定 (push-ups Str, sit-ups
+    HP, squats Dex, +1 to +3 by score and difficulty).
 
 ## 3. Joins (UnitJoin calls; the reader asserts each site)
 
@@ -195,15 +226,22 @@ Rings page, which also gives the forging chances (60/30/7/3); its heading spells
 ## Unconfirmed
 
 1. Whether emblem-earned proficiencies survive a class change (Unit.ResetWeaponMask 0x1a0b9b0 resets to innate + additional, on a
-   copy of the unit in UnitGrowSequence.ClassChange; where the copy replaces the unit wasn't found). Check in game.
+   copy of the unit in UnitGrowSequence.ClassChange; where the copy replaces the unit wasn't found). The user sees them kept in the
+   game (2026-12-14: Yunaka as a Thief keeps the staff rank Emblem Micaiah gave her, which the class can't use), as the planner keeps
+   them.
 2. The Xenologue units' starting-class proficiencies.
 3. Whether the Pact Ring needs an A support (only the item text says so).
 4. Bond ring Enhance stats assumed to be enhancements (past the cap, not stored).
 5. AptitudeCost* (100) has no reader.
 6. Second Seal on a base class below Lv 10: CCCheck allows it, the item menus (GetJobList) don't.
 7. HP after a class change: set to max except under an unidentified flag test (0x1f7f6c0).
-8. Ivy's group's join condition (Serenes: the turn after an ally is 6 squares from the end).
+8. Ivy's group's join condition: read since (m011.lua 青軍ターン直前イベント, the area (1, 1)-(16, 7), the map's (2, 2) to (17, 8),
+   or g_key_escapePointEmpty), its area's corners converted as the Armory converts them.
 9. What DieType.Exist does in Classic.
+10. The Enchanter's Enchant has no English help of its own (MSID_H_JobSkill_Enchant1); its commands Item Surge and Weapon Surge do:
+    set aside to check in the game.
+11. params.xml's 絆経験リュール倍率 (3): whose bond EXP it multiplies isn't traced, so the bond EXP lines leave it out. A dish's
+    boosts by its grade (cook.xml 出来栄え: Augment, OtherEnhance and their own Enhance) aren't modelled.
 
 
 ## Portraits (`scripts/fe17_portraits.py`)

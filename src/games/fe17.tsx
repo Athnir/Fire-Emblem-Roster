@@ -1,5 +1,5 @@
 import { UploadSection } from '../components/BulkAssetUpload'
-import { FE17_BOND_RINGS, FE17_BOOSTERS, FE17_CHAPTERS, FE17_CLASS_TYPES, FE17_CLASSES, FE17_EMBLEMS, FE17_SKILL_CHAINS, FE17_SKILLS, FE17_SUPPORTS, FE17_UNITS } from '../data/fe17/fe17Units'
+import { FE17_BOND_RINGS, FE17_BOND_RULES, FE17_BOOSTERS, FE17_CHAPTERS, FE17_CLASS_TYPES, FE17_CLASSES, FE17_EMBLEMS, FE17_SKILL_CHAINS, FE17_SKILLS, FE17_SOMNIEL, FE17_SUPPORTS, FE17_UNITS } from '../data/fe17/fe17Units'
 import { FEMALE_ALEAR, fe17Art, matchEmblemFaces, matchRingFaces, matchSkillIcons } from '../engage/art'
 import { Fe17BulkViewer } from '../engage/bulk'
 import { Fe17Classes } from '../engage/classes'
@@ -7,6 +7,7 @@ import type { Fe17Data } from '../engage/logic'
 import { Fe17Planner } from '../engage/planner'
 import { Fe17Emblems, Fe17Info, Fe17Roster, Fe17Supports } from '../engage/screens'
 import { Fe17SkillPlanner } from '../engage/skills'
+import { Fe17Somniel } from '../engage/somniel'
 import { Fe17ExpansionBox, Fe17SpoilerBar, useFe17View } from '../engage/spoiler'
 import { TelliusBulkUpload } from '../tellius/TelliusBulkUpload'
 import type { TelliusData } from '../tellius/types'
@@ -24,6 +25,8 @@ export const FE17_DATA: Fe17Data = {
   boosters: FE17_BOOSTERS,
   chains: FE17_SKILL_CHAINS,
   classTypes: FE17_CLASS_TYPES,
+  bondRules: FE17_BOND_RULES,
+  somniel: FE17_SOMNIEL,
 }
 
 // The bulk upload matches portraits by unit name (and the female Alear's, alear_female.png), Bond Ring faces (in a "rings" folder)
@@ -47,6 +50,7 @@ const fe17: GameParts = {
     { id: 'emblems', label: 'Emblems', component: () => <Fe17Emblems data={useFe17View(FE17_DATA)} /> },
     { id: 'classes', label: 'Classes', component: () => <Fe17Classes data={useFe17View(FE17_DATA)} /> },
     { id: 'skills', label: 'Skill Planner', component: () => <Fe17SkillPlanner data={useFe17View(FE17_DATA)} /> },
+    { id: 'somniel', label: 'Somniel', component: () => <Fe17Somniel data={useFe17View(FE17_DATA)} /> },
     { id: 'viewer', label: 'Bulk Viewer', component: () => <Fe17BulkViewer data={useFe17View(FE17_DATA)} /> },
     { id: 'info', label: 'Info', component: () => <Fe17Info /> },
   ],

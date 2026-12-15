@@ -70,6 +70,12 @@ function ClassDetail({ data, cls }: { data: Fe17Data; cls: Fe17Class }) {
           {cls.style}
           {type && <span className="text-neutral-400">: {type.help}</span>}
         </div>
+        {cls.types?.length ? (
+          <div>
+            <span className="text-neutral-500">Vulnerable to effective weapons against: </span>
+            {cls.types.join(', ')}
+          </div>
+        ) : null}
         {(who?.length || cls.femaleOnly) && (
           <div>
             <span className="text-neutral-500">Who: </span>
@@ -83,7 +89,8 @@ function ClassDetail({ data, cls }: { data: Fe17Data; cls: Fe17Class }) {
         {cls.items?.length ? (
           <div>
             <span className="text-neutral-500">Changed into with: </span>
-            {cls.items.join(', ')}
+            {cls.items.join(', ')}, from Lv 10 in a base or special class or at any level in an advanced one
+            {needs.length > 0 ? `; proficiency needed: ${needs.join(', ')}` : ''}
           </div>
         ) : (
           needs.length > 0 && (

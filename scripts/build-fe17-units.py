@@ -76,6 +76,56 @@ def chapter_label(c):
 
 ALEAR, ALEAR_FEMALE = 'fe17-alear', 'fe17-alear-female'
 
+# What a unit is vulnerable to, by its types (Unit.GetAttrs 0x1a24090: the person's Attrs ORed with the class's; App.SkillData.Attrs:
+# Walk 1, Horse 2, Heavy 4, Fly 8, Dragon 16, Evil 32, Morph 64), in the game's words (MSID_H_Effect_*: 'Vulnerable to weapons with
+# Effective: ...'). Walk is no vulnerability, and Morph (the Corrupted) no unit of yours has.
+TYPES = [(2, 'Cavalry'), (4, 'Armored'), (8, 'Flying'), (16, 'Dragon'), (32, 'Fell Dragon')]
+# skill.xml's class-type columns: a skill's form for a unit of that class type, its help the base help with the type's clause added.
+TYPE_COLUMNS = ['CooperationSkill', 'HorseSkill', 'CovertSkill', 'HeavySkill', 'FlySkill', 'MagicSkill', 'PranaSkill', 'DragonSkill']
+
+
+def types_of(attrs):
+    return [name for bit, name in TYPES if int(attrs or 0) & bit]
+
+
+class Forms:
+    """Each skill's other forms (skill.xml): engaged (EngageSid), per wearer of a ring worn by several (ChangeSids, in the order of
+    the ring's Change list: Eirika and Ephraim, Edelgard, Dimitri and Claude), and per class type (its help's added clause)."""
+
+    def __init__(self):
+        self.rows = {r['Sid']: r for r in D.rows('skill')}
+
+    def name(self, sid):
+        r = self.rows.get(sid)
+        return U.text(r['Name']) if r and r['Name'] else None
+
+    def of(self, sid, wearers=None):
+        r = self.rows.get(sid)
+        if not r:
+            return None
+        out = {}
+        if r['EngageSid'] and r['EngageSid'] != 'SID_無し' and self.name(r['EngageSid']):
+            out['engaged'] = self.name(r['EngageSid'])
+        ch = U.lst(r['ChangeSids'])
+        if wearers and len(ch) == len(wearers) and len(set(ch)) > 1:
+            out['wearers'] = [{'who': w, 'name': self.name(s)} for w, s in zip(wearers, ch) if self.name(s)]
+        # Combat Arts: one art for each of the three (its SyncSids, in the same order).
+        syncs = [s for s in U.lst(r['SyncSids']) if self.name(s)]
+        if wearers and len(syncs) == len(wearers) and 'wearers' not in out and len(set(syncs)) > 1:
+            out['wearers'] = [{'who': w, 'name': self.name(s)} for w, s in zip(wearers, syncs)]
+        base = U.text(r['Help']) or ''
+        types = []
+        for col in TYPE_COLUMNS:
+            f = self.rows.get(r[col]) if r[col] else None
+            if f and f['Help']:
+                # The clause the form adds, from its type's tag on ("[Dragon] +2 attacks."); a form with no tag adds nothing.
+                m = re.search(r'\[[^\]]+\].*$', U.text(f['Help']), re.S)
+                if m:
+                    types.append(m.group(0).strip())
+        if types:
+            out['types'] = types
+        return out or None
+
 
 def build():
     d = U.build(None)
@@ -126,8 +176,14 @@ def build():
             cls['uniqueTo'] = [pid_id[p] for p in c['unique_to'] if p in pid_id]
         if c['expansion_pass']:
             cls['expansionPass'] = True
-        if c['class_change_items']:
-            cls['items'] = [i['name'] for i in c['class_change_items']]
+        # The Enchanter and Mage Cannoneer take their own items (CCCheck 0x19c6700: ItemData.EnchantProof, GunnerProof), never a seal;
+        # job.xml's CCItems is empty for both, so the item comes from fe17_units' seals.
+        items = [i['name'] for i in c['class_change_items']] or [re.sub(r' \(IID_.*$', '', s) for s in c['seals']
+                                                                if 'Satchel' in s or 'Cannon' in s]
+        if items:
+            cls['items'] = items
+        if types_of(c['attrs']):
+            cls['types'] = types_of(c['attrs'])
         classes[cls['id']] = cls
 
     order = chapter_order(d['chapters'])
@@ -163,6 +219,9 @@ def build():
         if cid.startswith('CID_S') and m:
             paralogue_of[m.group(1)] = cid
 
+    person_attrs = {r['Pid']: r['Attrs'] for r in D.rows('person')}
+    forms = Forms()
+    gods = {r['Gid']: r for r in D.rows('god', '神将')}
     units = []
     for u in d['units']:
         cls = next(c for c in d['classes'] if c['jid'] == u['class']['jid'])
@@ -196,6 +255,9 @@ def build():
         }
         if u['expansion_pass']:
             unit['expansionPass'] = True
+        # The person's own types, in any class (person.xml Attrs: Alear and Zelestia Dragon, Veyle, Nel and Rafal Fell Dragon).
+        if types_of(person_attrs.get(u['pid'])):
+            unit['types'] = types_of(person_attrs.get(u['pid']))
         dp = u['death_protection']
         if dp:
             # Unit.IsExistDie (0x1a22540): until then they can't be lost (UnitUtil.GetDieType gives Exist, not Die).
@@ -208,13 +270,37 @@ def build():
     for e in d['emblems']:
         if not e.get('levels'):
             continue
+        # A ring worn by several (god.xml Change): the wearers in its order. A switched half's skills are its own forms (ChangeSids at
+        # its place: Ephraim's Solar Brace and Bravery for Eirika's Lunar Brace and Gentility); its stats and inheritable list are the
+        # ring's.
+        change = [g for g in U.lst(gods[e['gid']]['Change'])]
+        wearers = [U.text(gods[g]['Mid']) for g in change] if len(change) > 1 else None
+        # Only a switched half with no ring of its own (Ephraim) takes its own forms; the bracelet's three share one ring and one list.
+        half = change.index(e['gid']) if e['gid'] in change and not e['ring_name'] else 0
+
+        def own(s):
+            if half and s.get('sid'):
+                ch = U.lst(forms.rows[s['sid']]['ChangeSids']) if s['sid'] in forms.rows else []
+                if len(ch) == len(change) and forms.name(ch[half]):
+                    return {'sid': ch[half], 'name': forms.name(ch[half])}
+            return s
+        skill_forms = {}
+
+        def note(s):
+            s = own(s)
+            if s.get('name') and s['name'] not in skill_forms:
+                # A switched half shows its own forms alone, not the others'.
+                f = forms.of(s['sid'], None if half else wearers)
+                if f:
+                    skill_forms[s['name']] = f
+            return s.get('name')
         levels = []
         for lv in e['levels']:
             levels.append({
                 'level': lv['bond_level'],
                 'inherit': [{'name': s['name'], 'sp': s['sp']} for s in lv['inheritable_new'] if s.get('name')],
-                'sync': [s['name'] for s in lv['sync_skills'] if s.get('name')],
-                'engage': [s['name'] for s in lv['engage_skills'] if s.get('name')],
+                'sync': [n for n in (note(s) for s in lv['sync_skills']) if n],
+                'engage': [n for n in (note(s) for s in lv['engage_skills']) if n],
                 'stats': stats(lv['sync_stat_bonus']),
                 'proficiency': lv['proficiency_granted'],
                 **({'weapons': lv['engage_weapons_new']} if lv.get('engage_weapons_new') else {}),
@@ -229,9 +315,24 @@ def build():
             **({'ring': e['ring_name']} if e['ring_name'] else {}),
             **({'expansionPass': True} if e['expansion_pass'] else {}),
             **({'engageAttack': e['engage_attack']['name']} if (e['engage_attack'] or {}).get('name') else {}),
+            # The linked engage attack (god.xml EngageAttackLink, LinkGid): with the emblem it names synced or engaged on an adjacent
+            # ally; Emblem Alear's (Bond Blast) with no emblem named, beside the ally its Engage+ engaged.
+            **({'engageAttackLink': {'name': e['engage_attack_linked']['name'],
+                                     **({'with': U.text(gods[e['engage_attack_linked']['with']]['Mid'])}
+                                        if e['engage_attack_linked'].get('with') in gods else {})}}
+               if (e['engage_attack_linked'] or {}).get('name') else {}),
             'bondCap': e['bond_level_cap'],
             'levels': levels,
+            **({'forms': skill_forms} if skill_forms else {}),
         })
+        if (e['engage_attack'] or {}).get('sid'):
+            f = forms.of(e['engage_attack']['sid'])
+            if f:
+                emblems[-1].setdefault('forms', {})[e['engage_attack']['name']] = f
+        if (e['engage_attack_linked'] or {}).get('sid'):
+            f = forms.of(e['engage_attack_linked']['sid'])
+            if f:
+                emblems[-1].setdefault('forms', {})[e['engage_attack_linked']['name']] = f
 
     # One bracelet, one Emblem (user, 2026-11-05): Edelgard, Dimitri and Claude (the Bracelet of the Three Houses) and Chrom and Robin
     # (the Bracelet of the Shepherd Exalt) are one item each, their bonds, skills and stats the same, so each is listed once, under its
@@ -259,7 +360,9 @@ def build():
     supports = []
     for p in d['supports']['pairs']:
         if p['a'] in pid_id and p['b'] in pid_id:
-            supports.append({'a': pid_id[p['a']], 'b': pid_id[p['b']], 'top': p['max_rank']})
+            # The support points in all for C, B and A (reliance.xml 必要経験値: the pair's ExpType pattern; UnitRelianceData.LevelUp
+            # 0x1c5aa20 raises the rank and keeps the points, so each is a total).
+            supports.append({'a': pid_id[p['a']], 'b': pid_id[p['b']], 'top': p['max_rank'], 'points': p['exp_needed']})
 
     # Alear is one person record (male, Gender 1) and the player picks a man or a woman, so the female Alear is a unit of her own,
     # as Fates' two Corrins are (user, 2026-11-04): the same record, female, with the same supports and classes.
@@ -313,7 +416,52 @@ def build():
         key = keys.get(r['Style'])
         lines = [U.clean(v) for k, v in tutorial.items() if key and k.startswith(f'MID_TUT_STYLE_{key}_') and not k.endswith('TITLE')]
         class_types.append({'name': name, 'help': U.text(r['Help']), 'more': lines, 'classes': members})
-    return units, classes, emblems, supports, skills, boosters, chapters, names, bond_rings, chains, class_types
+    # The bond table (god.xml 絆レベル): the bond EXP in all for each level (GodBond.GetLevelFromExp 0x2b4d600 compares the stored
+    # EXP with each level's), the support conversation that holds the bond at 5, 10 and 20 until it's seen (GodBond.IsLevelCapTalk
+    # 0x2b4e510), and what Emblem Training costs in Bond Fragments (ArenaBondLevelSelectMenu reads GodLevelData +0x38).
+    bond = [{'level': b['level'], 'exp': b['exp'], **({'talk': b['support_conversation']} if b['support_conversation'] else {}),
+             'cost': b['cost']} for b in d['bond_levels'] if b['level'] >= 2]
+    params = {r['Name']: r['Value'] for r in D.rows('params')}
+    bond_exp = [(label, int(params[k])) for label, k in [
+        ('a battle', '絆経験加算戦闘'), ('a battle while engaged', '絆経験加算戦闘ENG'), ('a staff', '絆経験加算杖'),
+        ('a staff while engaged', '絆経験加算杖ENG'), ('a command skill', '絆経験加算コマンドスキル'),
+        ('a command skill while engaged', '絆経験加算コマンドスキルENG'), ('an engage attack', '絆経験加算エンゲージ技ENG'),
+        ('waiting while engaged', '絆経験加算待機ENG'), ('defeating a foe', '絆経験加算撃破')]]
+    support_gain = {'adjacent': int(params['支援スコア加算隣接']), 'staff': int(params['支援スコア加算回復杖']),
+                    'dance': int(params['支援スコア加算踊る']),
+                    'top': [int(params[f'支援値加算{n}位']) for n in '１２３'], 'arena': int(params['闘技場:支援値(仲間・勝利)']),
+                    'arenaTimes': int(params['闘技場:回数制限'])}
+    return (units, classes, emblems, supports, skills, boosters, chapters, names, bond_rings, chains, class_types,
+            {'bond': bond, 'bondExp': bond_exp, 'supportGain': support_gain}, somniel(pid_id))
+
+
+def somniel(pid_id):
+    """The Somniel's gifts and meals: each unit's taste for each gift (item.xml 贈り物: V00 on, by the gifts' place in the item table,
+    GiftData.GetValue 0x2522bb0 taking the item's index less the first gift's, GetGiftStartIndex: the first item of UseType 33; 0
+    dislike, 1 neutral, 2 like), their liked and disliked dishes and what they cook (cook.xml 料理番), and each dish's stat boosts for
+    the next battle (料理, Str, Spd, Def, Mag, Res, as prepared well: the tutorial's 'If the meal is prepared well')."""
+    items = D.rows('item')
+    gifts = [U.text(r['Name']) for r in items if r['UseType'] == '33']
+    dish_rows = D.rows('cook', '料理')
+    dish_name = {r['Fid']: U.text(r['Name']) for r in dish_rows}
+    keys = [('Enhance.Str', 'str'), ('Enhance.Quick', 'spd'), ('Enhance.Def', 'def'), ('Enhance.Magic', 'mag'), ('Enhance.Mdef', 'res')]
+    dishes = [{'name': dish_name[r['Fid']], 'stats': {k: int(r[f]) for f, k in keys if int(r[f] or 0)}} for r in dish_rows]
+    units = {}
+    for r in D.rows('item', '贈り物'):
+        uid = pid_id.get(r['Name'])
+        if not uid:
+            continue
+        vals = [int(r[f'V{k:02d}'] or 1) for k in range(len(gifts))]
+        units[uid] = {'likes': [g for g, v in zip(gifts, vals) if v == 2], 'dislikes': [g for g, v in zip(gifts, vals) if v == 0]}
+    for r in D.rows('cook', '料理番'):
+        uid = pid_id.get(r['Pid'])
+        if not uid:
+            continue
+        names = lambda k: [dish_name[f] for f in U.lst(r[k]) if f in dish_name]
+        units.setdefault(uid, {}).update({
+            'likesDishes': names('LikeFood'), 'dislikesDishes': names('DislikeFood'),
+            'cooks': {'best': names('VeryGoodFood'), 'good': names('GoodFood'), 'worst': names('ChallengingFood')}})
+    return {'gifts': gifts, 'dishes': dishes, 'units': units}
 
 
 def level_stem(name):
@@ -342,10 +490,13 @@ def ts(v):
 
 
 def main():
-    units, classes, emblems, supports, skills, boosters, chapters, _, bond_rings, chains, class_types = build()
+    units, classes, emblems, supports, skills, boosters, chapters, _, bond_rings, chains, class_types, bond, somniel_data = build()
+    # The female Alear's tastes are the male's (one person record).
+    if ALEAR in somniel_data['units']:
+        somniel_data['units'][ALEAR_FEMALE] = somniel_data['units'][ALEAR]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     body = f'''// Generated by scripts/build-fe17-units.py from the user's own Engage dump (2.0.0, the Expansion Pass included). Don't edit by hand.
-import type {{ Fe17BondRingSet, Fe17Booster, Fe17Chapter, Fe17Class, Fe17ClassType, Fe17Emblem, Fe17Support, Fe17Unit }} from '../../engage/types'
+import type {{ Fe17BondRingSet, Fe17BondRules, Fe17Booster, Fe17Chapter, Fe17Class, Fe17ClassType, Fe17Emblem, Fe17Somniel, Fe17Support, Fe17Unit }} from '../../engage/types'
 
 /** The story as the spoiler block walks it: the chapters, each paralogue after the chapter that opens it, the Expansion Pass's after
  * Chapter 6. */
@@ -369,6 +520,13 @@ export const FE17_SUPPORTS: Fe17Support[] = {ts(supports)}
 export const FE17_SKILLS: Record<string, string> = {ts(skills)}
 
 export const FE17_BOOSTERS: Fe17Booster[] = {ts(boosters)}
+
+/** Bonds and supports: the bond table (EXP in all, the conversations, Emblem Training's cost), the bond EXP each action earns and how
+ * support points are earned (params.xml). */
+export const FE17_BOND_RULES: Fe17BondRules = {ts(bond)}
+
+/** The Somniel: each unit's liked and disliked gifts and dishes, what they cook, and each dish's stat boosts. */
+export const FE17_SOMNIEL: Fe17Somniel = {ts(somniel_data)}
 
 /** The skills that come in levels, each chain lowest first (Sword Agility 1 to 5, Unyielding to Unyielding++): the game's skill
  * groups (App.SkillData.GroupAssign, 0x248d0c0), a higher level replacing a lower. The Skill Planner shows a chain's top level unless
